@@ -33,7 +33,7 @@ const base = 'http://127.0.0.1:5081';
 const log = fs.openSync('.runtime/features-server.log', 'w');
 let server, token;
 async function start() {
-  server = spawn('dotnet', ['backend/src/FaizaCash.Api/bin/Debug/net10.0/FaizaCash.Api.dll'], {env: {...process.env, ...cfg}, stdio: ['ignore', log, log]});
+  server = spawn('dotnet', [(process.env.FAIZA_API_DLL||'backend/src/FaizaCash.Api/bin/Debug/net10.0/FaizaCash.Api.dll')], {env: {...process.env, ...cfg}, stdio: ['ignore', log, log]});
   for (let i = 0; i < 120; i++) {
     try {if ((await fetch(base + '/health')).ok) return;} catch {}
     await new Promise(resolve => setTimeout(resolve, 250));
@@ -131,8 +131,13 @@ try {
     auth = (await expect('/auth/2fa/enable', {method: 'POST', auth, body: {code: totp(setup.secret)}})).session.accessToken;
     await expect(`/users/${me.id}/two-factor-reset`, {method: 'POST', auth}, 403);
     await expect('/auth/login', {method: 'POST', body: changed, auth: null}, 401);
-    await expect(`/users/${person.id}/two-factor-reset`, {method: 'POST'}, 204);
+    // V8.1: сброс требует пароль администратора и основание; 2FA обязательна для всех ролей, поэтому сотрудник подключает её заново.
+    await expect(`/users/${person.id}/two-factor-reset`, {method: 'POST'}, 400);
+    await expect(`/users/${person.id}/two-factor-reset`, {method: 'POST', body: {password, reason: 'Утерян телефон, личность проверена'}}, 204);
     person.auth = (await expect('/auth/login', {method: 'POST', body: changed, auth: null})).accessToken;
+    await expect('/reports/representatives?from=2026-01-01&to=2026-01-02', {auth: person.auth}, 403);
+    const again = await expect('/auth/2fa/setup', {method: 'POST', auth: person.auth, body: {password: changed.password}});
+    person.auth = (await expect('/auth/2fa/enable', {method: 'POST', auth: person.auth, body: {code: totp(again.secret)}})).session.accessToken;
   });
 
   await test('Representative report follows receipt states and cashbox access', async () => {
@@ -183,6 +188,10 @@ try {
     const result = await expect(`/backups/${backup.id}/restore-test`, {method: 'POST'});
     // Повторное восстановление даёт тот же результат, итоги совпадают с рабочей базой.
     const again = await expect(`/backups/${backup.id}/restore-test`, {method: 'POST'});
+    const backupAudit = await expect('/audit?action=backup_created');
+    const restoreAudit = await expect('/audit?action=backup_restore_tested');
+    assert.ok(backupAudit.items.some(x => JSON.parse(x.details).backupId === backup.id));
+    assert.equal(restoreAudit.items.filter(x => JSON.parse(x.details).backupId === backup.id).length, 2);
     for (const key of ['tables', 'operations', 'auditEvents', 'totalBalance', 'migrations']) assert.equal(again[key], result[key], key);
     assert.equal(Number(result.operations), Number(sql('SELECT count(*) FROM "Operations"')));
     assert.equal(result.totalBalance, sql(`SELECT (coalesce((SELECT sum("Amount") FROM "Openings"),0)+coalesce((SELECT sum(CASE WHEN "Type"='income' THEN "Amount" ELSE -"Amount" END) FROM "Operations" WHERE "Status"='posted'),0))::numeric(18,2)`));
@@ -194,6 +203,14 @@ try {
     const file = fs.readdirSync('.runtime/test-backups', {recursive: true}).find(x => x.includes(backup.id) && !x.endsWith('.json'));
     assert.equal(fs.readFileSync('.runtime/test-backups/' + file).subarray(0, 4).toString(), 'FZB1');
     assert.ok(!fs.readdirSync('.runtime/test-backups', {recursive: true}).some(x => x.includes('.plain')));
+    const restoreEnv = {...process.env, FAIZA_BACKUP_KEY: cfg.Backups__EncryptionKey,
+      FAIZA_RESTORE_DB: cfg.ConnectionStrings__RestoreTest, FAIZA_PG_BIN: pgBin};
+    const restore = spawnSync('dotnet', ['backend/src/FaizaCash.Restore/bin/Debug/net10.0/FaizaCash.Restore.dll',
+      '.runtime/test-backups/' + file], {env: restoreEnv, encoding: 'utf8'});
+    assert.equal(restore.status, 0, restore.stderr);
+    assert.equal(sql('SELECT count(*) FROM "Operations"', fields.Database.replace(/_test$/, '_restore')),
+      sql('SELECT count(*) FROM "Operations"'));
+    sql('DROP SCHEMA public CASCADE; CREATE SCHEMA public;', fields.Database.replace(/_test$/, '_restore'));
     fs.appendFileSync('.runtime/test-backups/' + file, 'x');
     const damaged = await request(`/backups/${backup.id}/restore-test`, {method: 'POST'});
     assert.equal(damaged.status, 409);

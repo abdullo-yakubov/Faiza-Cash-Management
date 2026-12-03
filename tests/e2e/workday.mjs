@@ -27,7 +27,7 @@ const reset = spawnSync(pgTool('psql'), ['-h', '127.0.0.1', '-U', fields.Usernam
 assert.equal(reset.status, 0, reset.stderr);
 const log = fs.openSync('.runtime/e2e-server.log', 'w');
 const run = (command, args, options) => children.push(spawn(command, args, {stdio: ['ignore', log, log], ...options}));
-run('dotnet', ['backend/src/FaizaCash.Api/bin/Debug/net10.0/FaizaCash.Api.dll'], {env: {...process.env, ...cfg}});
+run('dotnet', [(process.env.FAIZA_API_DLL||'backend/src/FaizaCash.Api/bin/Debug/net10.0/FaizaCash.Api.dll')], {env: {...process.env, ...cfg}});
 run(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', '5183', '--strictPort', '--configLoader', 'runner'], {cwd: 'frontend', env: {...process.env, API_PROXY: 'http://127.0.0.1:5081'}});
 async function ready(url) {
   for (let i = 0; i < 160; i++) {
@@ -49,7 +49,8 @@ page.on('pageerror', error => problems.push(error.message));
 page.on('response', response => {if (response.status() >= 500) problems.push(response.status() + ' ' + response.url());});
 
 const pick = async (select, text) => {const option = select.locator('option', {hasText: text}).first(); await option.waitFor({state: 'attached'}); await select.selectOption(await option.getAttribute('value'));};
-const step = async (name, action) => {await action(); console.log('PASS ' + name);};
+let current = '';
+const step = async (name, action) => {current = name; await action(); console.log('PASS ' + name);};
 const open = async id => {await page.locator(`.sidebar a[href="#/${id}"]`).click(); await page.waitForFunction(() => !document.querySelector('.v5-skeleton'));};
 const button = (name, scope = page) => scope.getByRole('button', {name, exact: true});
 const dialog = page.getByRole('dialog');
@@ -57,7 +58,7 @@ const save = async () => {await button('Сохранить', dialog).click(); aw
 const see = text => page.getByText(text).first().waitFor();
 const add = async (section, values) => {
   await open(section);
-  await button(section === 'users' ? 'Добавить сотрудника' : 'Добавить').click();
+  await button(({users: 'Добавить сотрудника', cashboxes: 'Добавить кассу'})[section] || 'Добавить').click();
   for (const [name, value] of Object.entries(values)) {
     const field = dialog.locator(`[name=${name}]`);
     if (Array.isArray(value)) {for (const role of await field.all()) await role.setChecked(value.includes(await role.getAttribute('value')));}
@@ -244,12 +245,43 @@ try {
   });
   await step('Закрытие смены с расхождением требует причину', async () => {
     await open('shifts');
-    await page.getByLabel('Фактический остаток после пересчёта').fill('1499.50');
-    await button('Закрыть смену').click();
+    const cashbox = page.locator('.v5-toolbar select');
+    await pick(cashbox, 'Главная касса');
+    const cashboxId = Number(await cashbox.inputValue());
+    await page.getByText('Текущая смена №').waitFor();
+    const sessionResponse = await fetch('http://127.0.0.1:5081/api/auth/login', {
+      method: 'POST', headers: {'Content-Type': 'application/json', 'X-Faiza-Request': '1'},
+      body: JSON.stringify({login: 'admin', password})
+    });
+    assert.equal(sessionResponse.status, 200);
+    const {accessToken} = await sessionResponse.json();
+    const authorized = {Authorization: `Bearer ${accessToken}`, 'X-Faiza-Request': '1'};
+    const balanceResponse = await fetch(`http://127.0.0.1:5081/api/cashboxes/${cashboxId}/balance`, {headers: authorized});
+    assert.equal(balanceResponse.status, 200);
+    const {balance} = await balanceResponse.json();
+    const [whole, fraction] = String(balance).split('.');
+    const cents = Number(whole) * 100 + Number(fraction || '0');
+    const actual = ((cents >= 50 ? cents - 50 : cents + 50) / 100).toFixed(2);
+    await page.getByLabel('Фактический остаток после пересчёта').fill(actual);
+    const [mismatchResponse] = await Promise.all([
+      page.waitForResponse(response => response.url().endsWith('/close') && response.request().method() === 'POST'),
+      button('Закрыть смену').click()
+    ]);
+    assert.equal(mismatchResponse.status(), 409);
+    const mismatch = await mismatchResponse.json();
+    assert.equal(mismatch.code, 'closing_mismatch');
+    assert.equal(String(mismatch.expected), String(balance));
     await see('Укажите причину расхождения');
-    await page.getByLabel('Причина расхождения').fill('Недостача 0,50');
-    await button('Закрыть смену').click();
-    await see('-0,50');
+    const openResponse = await fetch(`http://127.0.0.1:5081/api/shifts?cashboxId=${cashboxId}`, {headers: authorized});
+    assert.equal(openResponse.status, 200);
+    assert.ok((await openResponse.json()).some(shift => shift.status === 'open'));
+    await page.getByLabel('Причина расхождения').fill(cents >= 50 ? 'Недостача 0,50' : 'Излишек 0,50');
+    const [closedResponse] = await Promise.all([
+      page.waitForResponse(response => response.url().endsWith('/close') && response.request().method() === 'POST'),
+      button('Закрыть смену').click()
+    ]);
+    assert.equal(closedResponse.status(), 200);
+    await see(cents >= 50 ? '-0,50' : '0,50');
     const [file] = await Promise.all([page.waitForEvent('download'), button('Скачать PDF').click()]);
     assert.equal(fs.readFileSync(await file.path()).subarray(0, 4).toString(), '%PDF');
   });
@@ -284,6 +316,8 @@ try {
   console.log('Рабочий день пройден в браузере.');
 } catch (error) {
   console.error('FAIL ' + error.message);
+  // В GitHub Actions причина видна в аннотациях без доступа к журналу.
+  if (process.env.GITHUB_ACTIONS) console.log('::error title=e2e::' + (current + ': ' + error.message).slice(0, 1500).replaceAll('%', '%25').replaceAll('\n', '%0A'));
   await page.screenshot({path: '.runtime/e2e-failure.png'}).catch(() => {});
   process.exitCode = 1;
 } finally {

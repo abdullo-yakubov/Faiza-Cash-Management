@@ -28,16 +28,20 @@ public sealed class LedgerService(CashDb db, Audit audit, ICashboxAccess access)
     {
         var operation=await db.Operations.FromSqlInterpolated($"SELECT * FROM \"Operations\" WHERE \"Id\"={id} FOR UPDATE").SingleOrDefaultAsync(cancellationToken) ?? throw new BusinessException("Операция не найдена",404);
         if(operation.Version!=expectedVersion)throw new BusinessException("Черновик изменён после подтверждения. Обновите документ и подтвердите его снова.",409);
-        if(operation.Status!="draft")throw new BusinessException("Операция уже проведена");
+        EnsurePostable(operation.Status);
         var box=await db.Cashboxes.FromSqlInterpolated($"SELECT * FROM \"Cashboxes\" WHERE \"Id\"={operation.CashboxId} FOR UPDATE").SingleAsync(cancellationToken);
         await db.Entry(operation).ReloadAsync(cancellationToken);
         await access.Require(userId,operation.CashboxId,cancellationToken);
         if(operation.CashboxId!=box.Id)throw new BusinessException("Касса черновика изменилась. Повторите запрос.");
-        if(operation.Status!="draft")throw new BusinessException("Операция уже проведена");
+        EnsurePostable(operation.Status);
+        // Повторная проверка порога согласования при проведении: порог могли изменить после создания черновика.
+        var threshold=await db.Organizations.Select(x=>x.ApprovalThreshold).SingleAsync(cancellationToken);
+        var approvalRequired=operation.RequiresApproval||ApprovalRules.Required(threshold,operation.Type,operation.Amount,operation.IsReversal,operation.TransferId);
+        if(!ApprovalRules.CanPost(operation.Status,approvalRequired))throw new BusinessException("Документ требует согласования бухгалтера или руководителя.",409);
         if(operation.CreatedBy!=userId&&!privileged)throw new BusinessException("Можно проводить только собственный черновик",403);
         if(!box.Active)throw new BusinessException("Касса неактивна");
         if(!Money.IsValid(operation.Amount))throw new BusinessException("Недопустимая сумма",400);
-        var today=DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeBySystemTimeZoneId(DateTime.UtcNow,"Asia/Dushanbe"));
+        var today=BusinessClock.Today;
         if(operation.Date>today)throw new BusinessException("Будущая дата недопустима",400);
         var opening=await db.Openings.SingleOrDefaultAsync(x=>x.CashboxId==box.Id,cancellationToken);
         if(opening!=null&&operation.Date<opening.Date)throw new BusinessException("Дата раньше начала учёта",400);
@@ -63,8 +67,15 @@ public sealed class LedgerService(CashDb db, Audit audit, ICashboxAccess access)
             await ReleaseAllocations(original.Id,userId,cancellationToken);
         }
         await db.SaveChangesAsync(cancellationToken);
-        await audit.Add(userId,"operation_posted","operation",operation.Id,new {operation.DocumentNumber,operation.ReversalReason});
+        await audit.Add(userId,"operation_posted","operation",operation.Id,new {operation.DocumentNumber,operation.ReversalReason,operation.Amount,operation.Type},new AuditScope(CashboxId:operation.CashboxId,ShiftId:shift.Id,BranchId:box.BranchId,Reason:operation.ReversalReason));
         return operation.View();
+    }
+
+    private static void EnsurePostable(string status)
+    {
+        if(status==ApprovalRules.Posted)throw new BusinessException("Операция уже проведена");
+        if(status==ApprovalRules.Pending)throw new BusinessException("Документ ожидает согласования.",409);
+        if(status==ApprovalRules.Rejected)throw new BusinessException("Документ отклонён. Исправьте его и отправьте на согласование снова.",409);
     }
 
     // Сторно отменяет платёж, поэтому погашенная им часть долга снова становится неоплаченной.

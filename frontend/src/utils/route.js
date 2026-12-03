@@ -1,11 +1,12 @@
 import {monthStart, today} from './format.js';
-export const pages = ['overview','dashboard','operations','shifts','transfers','debts','branches','representatives','cashboxes','counterparties','categories','reports','audit','users','backups','settings'];
-export const routeDefaults = () => ({page:'overview',box:'',from:monthStart(),to:today(),q:'',type:'',status:'',categoryId:'',counterpartyId:'',sort:'date_desc',index:1,action:'',entity:'',userId:'',technical:'false'});
+export const pages = ['overview','dashboard','operations','approvals','shifts','transfers','debts','branches','representatives','cashboxes','counterparties','categories','reports','audit','users','backups','settings','security'];
+export const routeDefaults = () => ({page:'overview',box:'',from:monthStart(),to:today(),q:'',type:'',status:'',categoryId:'',counterpartyId:'',sort:'date_desc',index:1,action:'',entity:'',userId:'',technical:'false',tab:''});
 const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value || '') && !Number.isNaN(Date.parse(value+'T00:00:00Z')) && new Date(value+'T00:00:00Z').toISOString().slice(0,10) === value;
 export function readRoute(hash = '') {
   const [path, query] = hash.replace(/^#\/?/, '').split('?');
   const defaults = routeDefaults(), params = new URLSearchParams(query);
-  const route = {...defaults,page:pages.includes(path)?path:'overview'};
+  // Пустой адрес ведёт на главную, неизвестный — на страницу 404, а не молча на «Обзор».
+  const route = {...defaults,page:!path?'overview':pages.includes(path)?path:'notfound'};
   for (const key of Object.keys(defaults)) if (key !== 'page' && params.has(key)) route[key] = params.get(key);
   if (!validDate(route.from)) route.from = defaults.from;
   if (!validDate(route.to)) route.to = defaults.to;
@@ -17,6 +18,7 @@ export function readRoute(hash = '') {
   for (const key of ['box','categoryId','counterpartyId']) if (!/^\d*$/.test(route[key])) route[key]='';
   route.q=route.q.slice(0,200);
   route.technical=route.technical==='true'?'true':'false';
+  if (!['','pending_approval','approved','rejected','posted','all'].includes(route.tab)) route.tab='';
   return route;
 }
 export function routeHash(route) {

@@ -18,7 +18,7 @@ try{fs.closeSync(fs.openSync(lock,'wx'));}catch{throw new Error('Another databas
 process.on('exit',()=>{try{fs.unlinkSync(lock);}catch{}});
 sql('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
 const log=fs.openSync('.runtime/integration-server.log','w');
-const server=spawn('dotnet',['backend/src/FaizaCash.Api/bin/Debug/net10.0/FaizaCash.Api.dll'],{env:{...process.env,...cfg},stdio:['ignore',log,log]});
+const server=spawn('dotnet',[(process.env.FAIZA_API_DLL||'backend/src/FaizaCash.Api/bin/Debug/net10.0/FaizaCash.Api.dll')],{env:{...process.env,...cfg},stdio:['ignore',log,log]});
 const base='http://127.0.0.1:5081';const results=[];let token,cookie;
 async function request(path,{method='GET',body,auth=token,cookies=cookie,extra={}}={}){return fetch(base+'/api'+path,{method,headers:{'Content-Type':'application/json','X-Faiza-Request':'1',...(auth?{Authorization:'Bearer '+auth}:{}),...(cookies?{Cookie:cookies}:{}),...extra},body:body?JSON.stringify(body):undefined});}
 async function ok(path,options){const r=await request(path,options);assert.ok(r.ok,`${path}: ${r.status} ${await(!r.ok?r.text():Promise.resolve(''))}`);return r.status===204?null:r.json();}

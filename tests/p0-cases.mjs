@@ -28,7 +28,7 @@ export async function runP0Cases({test, request, ok, date, income, expense, suff
     const accountant = await employee('accountant', [box]);
     assert.equal(await status(path, {date: day(-2), amount: '1.00'}, 'PUT', accountant.token), 403);
     await ok(path, {method: 'PUT', body: {date: day(-2), amount: '1000.00'}});
-    assert.deepEqual(await ok(path), {cashboxId: box, date: day(-2), amount: '1000.00', locked: true});
+    assert.deepEqual(await ok(path), {cashboxId: box, date: day(-2), amount: '1000.00', basis: null, locked: true});
     assert.equal(await status(path, {date: day(-2), amount: '900.00'}, 'PUT'), 409);
     assert.ok(await auditHas('cashbox_opening_set', box));
   });

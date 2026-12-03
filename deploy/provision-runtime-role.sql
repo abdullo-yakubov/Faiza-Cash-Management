@@ -14,6 +14,10 @@ ALTER DEFAULT PRIVILEGES FOR ROLE faiza_migrator IN SCHEMA public
 ALTER DEFAULT PRIVILEGES FOR ROLE faiza_migrator IN SCHEMA public
     GRANT USAGE, SELECT ON SEQUENCES TO faiza_runtime;
 
+-- Журнал аудита, звенья его хеш-цепочки и история согласований только дополняются (V8.1).
+-- Помимо триггеров, прикладная роль лишена права изменять и удалять эти строки.
+REVOKE UPDATE, DELETE, TRUNCATE ON "AuditEvents", "AuditSeals", "Approvals" FROM faiza_runtime;
+
 -- Отдельная база для проверки копий. Рабочая база роли faiza_runtime не принадлежит.
 SELECT 'CREATE DATABASE faiza_cash_restore OWNER faiza_runtime'
 WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname='faiza_cash_restore')

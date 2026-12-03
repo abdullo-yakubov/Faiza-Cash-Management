@@ -76,7 +76,7 @@ public sealed class TwoFactor(IDataProtectionProvider keys)
         if (code.Length is 0 or > 32) return false;
         if (code.Length == 6)
         {
-            if (Secret(user) is not { } secret || Totp.Match(secret, code, user.TotpLastStep, DateTimeOffset.UtcNow) is not { } step) return false;
+            if (!code.All(char.IsAsciiDigit) || Secret(user) is not { } secret || Totp.Match(secret, code, user.TotpLastStep, DateTimeOffset.UtcNow) is not { } step) return false;
             user.TotpLastStep = step;
             return true;
         }
@@ -103,8 +103,15 @@ public sealed class TwoFactor(IDataProtectionProvider keys)
         user.RecoveryCodes = [];
     }
 
-    public static bool SetupRequired(IConfiguration configuration, bool enabled, IEnumerable<string> roles) =>
-        !enabled && configuration.GetValue<bool>("Security:RequireTwoFactor") && roles.Any(x => x is "admin" or "accountant");
+    /// <summary>В рабочей среде (Security:RequireTwoFactor=true) второй фактор обязателен для всех пяти ролей.
+    /// Security:TwoFactorRoles позволяет сузить список, например для учебного стенда.</summary>
+    public static bool SetupRequired(IConfiguration configuration, bool enabled, IEnumerable<string> roles)
+    {
+        if (enabled || !configuration.GetValue<bool>("Security:RequireTwoFactor")) return false;
+        var required = (configuration["Security:TwoFactorRoles"] ?? "admin,accountant,cashier,manager,auditor")
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return roles.Any(required.Contains);
+    }
 
     private byte[]? Secret(User user)
     {

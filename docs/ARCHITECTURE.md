@@ -19,9 +19,12 @@ flowchart LR
 |---|---|
 | `IBalanceService` | Единственный источник остатков для API, панели, кассовой книги, CSV и PDF |
 | `ILedgerService` | Проведение документа в транзакции Serializable, нумерация, сторно |
+| `ITransferService` | Межкассовый перевод: два документа, блокировки обеих касс и смен, одна транзакция |
 | `ICashboxAccess`, `BranchScope` | Доступ сотрудника к кассам и филиалам |
 | `BackupService`, `BackupCrypto` | Копии, AES-256-GCM, проверка восстановления |
 | `CashDb.SaveChangesAsync` | Технический аудит каждого изменения |
+
+Новые сценарии с деньгами оформляются сервисом в Application/Infrastructure, а не кодом в эндпоинте: см. [ADR-0001](adr/0001-scenarii-vne-endpointov.md).
 
 ## Варианты использования
 

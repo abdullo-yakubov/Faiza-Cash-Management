@@ -14,7 +14,7 @@ static void MapOperation(WebApplication app, IConfiguration configuration)
 {
 app.MapGet("/api/operations", [Authorize] async (HttpContext ctx,CashDb db,ICashboxAccess access,long? cashboxId, DateOnly? from, DateOnly? to, string? type, string? status, long? categoryId, long? counterpartyId, string? q, string? sort, int page = 1, int pageSize = 25) =>
 {
-    if(type is not (null or "income" or "expense")||status is not (null or "all" or "draft" or "posted")||sort is not (null or "amount_asc" or "amount_desc" or "date_asc" or "date_desc")||q?.Length>1000||q?.Contains('\0')==true)
+    if(type is not (null or "income" or "expense")||status is not (null or "all" or "draft" or "pending_approval" or "approved" or "rejected" or "posted")||sort is not (null or "amount_asc" or "amount_desc" or "date_asc" or "date_desc")||q?.Length>1000||q?.Contains('\0')==true)
         throw new BusinessException("Некорректный фильтр операций.",400);
     var allowed=await access.AllowedCashboxes(ctx.UserId(),ctx.RequestAborted);
     if(!ctx.User.IsInRole(Admin)&&!cashboxId.HasValue)throw new BusinessException("Выберите доступную кассу.",400);
@@ -35,20 +35,24 @@ app.MapPost("/api/operations", [Authorize(Roles = Admin + "," + Accountant + ",c
     if (x.RequestKey == Guid.Empty) return Results.Problem("Требуется ключ запроса.",statusCode:400);
     var existing = await db.Operations.FirstOrDefaultAsync(o=>o.CreatedBy==ctx.UserId() && o.RequestKey==x.RequestKey); if(existing != null) { if(existing.CashboxId!=x.CashboxId || existing.Amount!=x.Amount || existing.Type!=x.Type || existing.Date!=x.Date || existing.Description!=x.Description?.Trim() || existing.CategoryId!=x.CategoryId || existing.CounterpartyId!=x.CounterpartyId || existing.DocumentTypeId!=x.DocumentTypeId) return Results.Problem("Ключ уже использован для другого запроса.",statusCode:409); return Results.Ok(existing.View()); }
     var o = new CashOperation { RequestKey = x.RequestKey, CashboxId = x.CashboxId, Date = x.Date, Type = x.Type!, Amount = x.Amount, Description = x.Description!.Trim(), CategoryId = x.CategoryId, CounterpartyId = x.CounterpartyId, DocumentTypeId = x.DocumentTypeId, CreatedBy = ctx.UserId() };
+    o.RequiresApproval=ApprovalRules.Required(await db.Organizations.Select(z=>z.ApprovalThreshold).SingleAsync(ctx.RequestAborted),o.Type,o.Amount,false,null);
     await CaptureDocumentSnapshot(db,o,ctx.RequestAborted);
-    db.Operations.Add(o); await db.SaveChangesAsync(); await audit.Add(ctx.UserId(), "operation_created", "operation", o.Id, new { }); await tx.CommitAsync(); return Results.Created($"/api/operations/{o.Id}", o.View());
+    db.Operations.Add(o); await db.SaveChangesAsync(); await audit.Add(ctx.UserId(), "operation_created", "operation", o.Id, new { o.Type, o.Amount, o.RequiresApproval }, new AuditScope(CashboxId:o.CashboxId)); await tx.CommitAsync(); return Results.Created($"/api/operations/{o.Id}", o.View());
 });
 app.MapPatch("/api/operations/{id:long}", [Authorize(Roles = Admin + "," + Accountant + ",cashier")] async (long id, OperationPatch x, HttpContext ctx, CashDb db, Audit audit, ICashboxAccess access) =>
 {
     await using var tx=await db.Database.BeginTransactionAsync();
     var o = await db.Operations.FromSqlInterpolated($"SELECT * FROM \"Operations\" WHERE \"Id\"={id} FOR UPDATE").SingleOrDefaultAsync(); if (o is null) return Results.NotFound();
     await access.Require(ctx.UserId(),o.CashboxId,ctx.RequestAborted);
-    if ((o.CreatedBy != ctx.UserId() && !ctx.User.IsInRole(Admin) && !ctx.User.IsInRole(Accountant)) || o.Status != "draft") return Results.Problem("Можно изменить только собственный черновик.", statusCode: 403);
+    if ((o.CreatedBy != ctx.UserId() && !ctx.User.IsInRole(Admin) && !ctx.User.IsInRole(Accountant)) || !ApprovalRules.Editable(o.Status)) return Results.Problem("Можно изменить только собственный черновик.", statusCode: 403);
     if (o.Version != x.Version) return Results.Problem("Черновик изменён другим пользователем.", statusCode: 409);
     var input = new OperationInput(x.CashboxId ?? o.CashboxId, x.Date ?? o.Date, x.Type ?? o.Type, x.Amount ?? o.Amount, x.Description ?? o.Description, x.CategoryId ?? o.CategoryId, (x.ClearCounterparty?null:x.CounterpartyId ?? o.CounterpartyId), x.DocumentTypeId ?? o.DocumentTypeId, o.RequestKey);
     await access.Require(ctx.UserId(),input.CashboxId,ctx.RequestAborted);
     var bad = await Validate(input, db, o); if (bad is not null) return bad;
     o.CashboxId = input.CashboxId; o.Date = input.Date; o.Type = input.Type!; o.Amount = input.Amount; o.Description = input.Description!.Trim(); o.CategoryId = input.CategoryId; o.CounterpartyId = input.CounterpartyId; o.DocumentTypeId = input.DocumentTypeId; await CaptureDocumentSnapshot(db,o,ctx.RequestAborted); o.Version++; o.UpdatedAt = DateTime.UtcNow;
+    // Исправленный отклонённый документ снова становится черновиком; порог согласования пересчитывается.
+    if(!o.IsReversal){o.RequiresApproval=ApprovalRules.Required(await db.Organizations.Select(z=>z.ApprovalThreshold).SingleAsync(ctx.RequestAborted),o.Type,o.Amount,false,null);}
+    if(o.Status==ApprovalRules.Rejected){o.Status=ApprovalRules.Draft;o.RejectionReason=null;}
     await db.SaveChangesAsync(); await audit.Add(ctx.UserId(), "operation_updated", "operation", id, new { }); await tx.CommitAsync(); return Results.Ok(o.View());
 });
 app.MapDelete("/api/operations/{id:long}", [Authorize(Roles = Admin + "," + Accountant + ",cashier")] async (long id, int version, HttpContext ctx, CashDb db, Audit audit, ICashboxAccess access) =>
@@ -56,7 +60,8 @@ app.MapDelete("/api/operations/{id:long}", [Authorize(Roles = Admin + "," + Acco
     await using var tx=await db.Database.BeginTransactionAsync();
     var o = await db.Operations.FromSqlInterpolated($"SELECT * FROM \"Operations\" WHERE \"Id\"={id} FOR UPDATE").SingleOrDefaultAsync(); if (o is null) return Results.NotFound();
     await access.Require(ctx.UserId(),o.CashboxId,ctx.RequestAborted);
-    if ((o.CreatedBy != ctx.UserId() && !ctx.User.IsInRole(Admin) && !ctx.User.IsInRole(Accountant)) || o.Status != "draft") return Results.Problem("Можно удалить только собственный черновик.", statusCode: 403);
+    if ((o.CreatedBy != ctx.UserId() && !ctx.User.IsInRole(Admin) && !ctx.User.IsInRole(Accountant)) || !ApprovalRules.Editable(o.Status)) return Results.Problem("Можно удалить только собственный черновик.", statusCode: 403);
+    if (await db.Approvals.AnyAsync(a=>a.OperationId==id)) return Results.Problem("Документ с историей согласования не удаляется.", statusCode: 409);
     if (o.Version != version) return Results.Problem("Черновик изменён другим пользователем.", statusCode: 409);
     db.Operations.Remove(o); await db.SaveChangesAsync(); await audit.Add(ctx.UserId(), "operation_deleted", "operation", id, new { }); await tx.CommitAsync(); return Results.NoContent();
 });

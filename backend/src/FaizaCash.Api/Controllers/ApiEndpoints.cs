@@ -29,6 +29,8 @@ public static void MapCashApi(this WebApplication app, IConfiguration configurat
     MapReceipt(app, configuration);
     MapOperation(app, configuration);
     MapDashboard(app, configuration);
+    MapApproval(app);
+    MapSecurity(app, configuration);
 }
 
 static async Task<IResult?> Validate(OperationInput x, CashDb db, CashOperation? previous=null)
@@ -51,20 +53,8 @@ static async Task<IResult?> Validate(OperationInput x, CashDb db, CashOperation?
     if (x.DocumentTypeId.HasValue && !await db.DocumentTypes.AnyAsync(c => c.Id == x.DocumentTypeId && c.Active)) return Results.Problem("Тип документа не найден.", statusCode: 400);
     return null;
 }
-static async Task CaptureDocumentSnapshot(CashDb db,CashOperation operation,CancellationToken cancellationToken)
-{
-    var box=await db.Cashboxes.AsNoTracking().SingleAsync(x=>x.Id==operation.CashboxId,cancellationToken);
-    var category=await db.Categories.AsNoTracking().SingleAsync(x=>x.Id==operation.CategoryId,cancellationToken);
-    var organization=await db.Organizations.AsNoTracking().SingleAsync(cancellationToken);
-    operation.OrganizationNameSnapshot=organization.Name;
-    operation.CashboxNameSnapshot=box.Name;
-    operation.CashboxCodeSnapshot=box.Code;
-    operation.CategoryNameSnapshot=category.Name;
-    operation.CounterpartyNameSnapshot=operation.CounterpartyId.HasValue
-        ?await db.Counterparties.AsNoTracking().Where(x=>x.Id==operation.CounterpartyId).Select(x=>x.Name).SingleAsync(cancellationToken)
-        :null;
-}
-static object TransferView(CashTransfer x) => new { x.Id,x.SourceCashboxId,x.TargetCashboxId,x.Date,x.Amount,x.Description,x.SourceOperationId,x.TargetOperationId,x.CreatedAt,status="posted" };
+static Task CaptureDocumentSnapshot(CashDb db,CashOperation operation,CancellationToken cancellationToken) => DocumentSupport.CaptureSnapshot(db,operation,cancellationToken);
+static object TransferView(CashTransfer x) => new { x.Id,x.Number,x.SourceCashboxId,x.TargetCashboxId,x.Date,x.Amount,x.Description,x.SourceOperationId,x.TargetOperationId,x.CreatedAt,status="posted" };
 static async Task<IResult> Paged<T, R>(IQueryable<T> q, int page, int size, Func<T, R> map) { page = Math.Max(1, page); size = Math.Clamp(size, 1, 100); var count = await q.CountAsync(); var rows = await q.Skip((page - 1) * size).Take(size).ToListAsync(); return Results.Ok(new { page, pageSize = size, total = count, items = rows.Select(map) }); }
 public static async Task Seed(CashDb db, IConfiguration cfg, ILogger log)
 {

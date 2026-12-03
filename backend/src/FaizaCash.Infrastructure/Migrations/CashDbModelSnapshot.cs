@@ -34,6 +34,15 @@ namespace FaizaCash.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<long?>("BranchId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("CashboxId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("CorrelationId")
+                        .HasColumnType("text");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -48,16 +57,74 @@ namespace FaizaCash.Infrastructure.Migrations
                     b.Property<long?>("EntityId")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("IpAddress")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Reason")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Result")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("ShiftId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("UserAgent")
+                        .HasColumnType("text");
+
                     b.Property<Guid?>("UserId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("UserRole")
+                        .HasColumnType("text");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("Action");
+
+                    b.HasIndex("CashboxId");
 
                     b.HasIndex("CreatedAt");
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("AuditEvents");
+                    b.HasIndex("Entity", "EntityId");
+
+                    b.ToTable("AuditEvents", t =>
+                        {
+                            t.HasCheckConstraint("CK_AuditEvents_Result", "\"Result\" IN ('success','denied','failed')");
+                        });
+                });
+
+            modelBuilder.Entity("FaizaCash.Domain.AuditSeal", b =>
+                {
+                    b.Property<long>("Seq")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("EventId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PrevHash")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("SealedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Seq");
+
+                    b.HasIndex("EventId")
+                        .IsUnique();
+
+                    b.ToTable("AuditSeals");
                 });
 
             modelBuilder.Entity("FaizaCash.Domain.Branch", b =>
@@ -121,6 +188,12 @@ namespace FaizaCash.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<DateTime?>("ApprovedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ApprovedBy")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("CashboxCodeSnapshot")
                         .HasColumnType("text");
 
@@ -176,8 +249,14 @@ namespace FaizaCash.Infrastructure.Migrations
                     b.Property<long?>("PostingSeq")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("RejectionReason")
+                        .HasColumnType("text");
+
                     b.Property<Guid>("RequestKey")
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("RequiresApproval")
+                        .HasColumnType("boolean");
 
                     b.Property<long?>("ReversalId")
                         .HasColumnType("bigint");
@@ -194,6 +273,9 @@ namespace FaizaCash.Infrastructure.Migrations
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<DateTime?>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<long?>("TransferId")
                         .HasColumnType("bigint");
@@ -244,11 +326,13 @@ namespace FaizaCash.Infrastructure.Migrations
                         {
                             t.HasCheckConstraint("CK_Amount", "\"Amount\" > 0 AND \"Amount\" <= 9999999999999999.99");
 
-                            t.HasCheckConstraint("CK_Operations_PostingMetadata", "(\"Status\"='draft' AND \"DocumentNumber\" IS NULL AND \"PostingSeq\" IS NULL AND \"PostedAt\" IS NULL AND \"PostedBy\" IS NULL) OR (\"Status\"='posted' AND \"DocumentNumber\" IS NOT NULL AND \"PostingSeq\" IS NOT NULL AND \"PostedAt\" IS NOT NULL AND \"PostedBy\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_Operations_Approval", "\"Status\" NOT IN ('approved') OR (\"ApprovedBy\" IS NOT NULL AND \"ApprovedBy\" <> \"CreatedBy\")");
+
+                            t.HasCheckConstraint("CK_Operations_PostingMetadata", "(\"Status\"<>'posted' AND \"DocumentNumber\" IS NULL AND \"PostingSeq\" IS NULL AND \"PostedAt\" IS NULL AND \"PostedBy\" IS NULL) OR (\"Status\"='posted' AND \"DocumentNumber\" IS NOT NULL AND \"PostingSeq\" IS NOT NULL AND \"PostedAt\" IS NOT NULL AND \"PostedBy\" IS NOT NULL)");
 
                             t.HasCheckConstraint("CK_Operations_Reversal", "\"IsReversal\" = (\"ReversalOfId\" IS NOT NULL) AND (NOT \"IsReversal\" OR nullif(btrim(\"ReversalReason\"),'') IS NOT NULL)");
 
-                            t.HasCheckConstraint("CK_Operations_Status", "\"Status\" IN ('draft','posted')");
+                            t.HasCheckConstraint("CK_Operations_Status", "\"Status\" IN ('draft','pending_approval','approved','rejected','posted')");
 
                             t.HasCheckConstraint("CK_Type", "\"Type\" IN ('income','expense')");
                         });
@@ -285,6 +369,22 @@ namespace FaizaCash.Infrastructure.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
+                    b.Property<string>("DifferenceReviewNote")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("DifferenceReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DifferenceReviewedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DifferenceStatus")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Number")
+                        .HasColumnType("text");
+
                     b.Property<DateTime>("OpenedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -303,6 +403,12 @@ namespace FaizaCash.Infrastructure.Migrations
 
                     b.HasIndex("ClosedBy");
 
+                    b.HasIndex("DifferenceReviewedBy");
+
+                    b.HasIndex("Number")
+                        .IsUnique()
+                        .HasFilter("\"Number\" IS NOT NULL");
+
                     b.HasIndex("OpenedBy");
 
                     b.HasIndex("CashboxId", "Date")
@@ -310,6 +416,8 @@ namespace FaizaCash.Infrastructure.Migrations
 
                     b.ToTable("Shifts", t =>
                         {
+                            t.HasCheckConstraint("CK_CashShifts_DifferenceStatus", "\"DifferenceStatus\" IN ('none','pending','approved','rejected')");
+
                             t.HasCheckConstraint("CK_CashShifts_Status", "\"Status\" IN ('open','closed')");
                         });
                 });
@@ -339,6 +447,9 @@ namespace FaizaCash.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("Number")
+                        .HasColumnType("text");
+
                     b.Property<Guid>("RequestKey")
                         .HasColumnType("uuid");
 
@@ -355,6 +466,10 @@ namespace FaizaCash.Infrastructure.Migrations
                         .HasColumnType("bigint");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Number")
+                        .IsUnique()
+                        .HasFilter("\"Number\" IS NOT NULL");
 
                     b.HasIndex("SourceCashboxId");
 
@@ -384,6 +499,9 @@ namespace FaizaCash.Infrastructure.Migrations
                     b.Property<bool>("Active")
                         .HasColumnType("boolean");
 
+                    b.Property<DateTime?>("ArchivedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<decimal?>("BalanceLimit")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
@@ -402,6 +520,9 @@ namespace FaizaCash.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("ResponsibleUserId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("Id");
 
                     b.HasIndex("BranchId");
@@ -410,6 +531,8 @@ namespace FaizaCash.Infrastructure.Migrations
                         .IsUnique();
 
                     b.HasIndex("CurrencyId");
+
+                    b.HasIndex("ResponsibleUserId");
 
                     b.ToTable("Cashboxes", t =>
                         {
@@ -428,6 +551,9 @@ namespace FaizaCash.Infrastructure.Migrations
                     b.Property<decimal>("Amount")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("Basis")
+                        .HasColumnType("text");
 
                     b.Property<long>("CashboxId")
                         .HasColumnType("bigint");
@@ -625,6 +751,62 @@ namespace FaizaCash.Infrastructure.Migrations
                     b.ToTable("LoginAttempts");
                 });
 
+            modelBuilder.Entity("FaizaCash.Domain.NumberSequence", b =>
+                {
+                    b.Property<string>("Scope")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer");
+
+                    b.Property<long>("LastNumber")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Scope", "Year");
+
+                    b.ToTable("NumberSequences");
+                });
+
+            modelBuilder.Entity("FaizaCash.Domain.OperationApproval", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("OperationId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Reason")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorId");
+
+                    b.HasIndex("OperationId");
+
+                    b.ToTable("Approvals", t =>
+                        {
+                            t.HasCheckConstraint("CK_OperationApprovals_Action", "\"Action\" IN ('submitted','approved','rejected')");
+                        });
+                });
+
             modelBuilder.Entity("FaizaCash.Domain.Organization", b =>
                 {
                     b.Property<int>("Id")
@@ -633,13 +815,23 @@ namespace FaizaCash.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<decimal?>("ApprovalThreshold")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<string>("Currency")
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<int>("IdleLockMinutes")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<int>("SessionAbsoluteHours")
+                        .HasColumnType("integer");
 
                     b.Property<string>("TimeZone")
                         .IsRequired()
@@ -647,7 +839,10 @@ namespace FaizaCash.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Organizations");
+                    b.ToTable("Organizations", t =>
+                        {
+                            t.HasCheckConstraint("CK_Organizations_Session", "\"IdleLockMinutes\" BETWEEN 1 AND 60 AND \"SessionAbsoluteHours\" BETWEEN 1 AND 24 AND (\"ApprovalThreshold\" IS NULL OR \"ApprovalThreshold\" > 0)");
+                        });
                 });
 
             modelBuilder.Entity("FaizaCash.Domain.PaymentAllocation", b =>
@@ -705,6 +900,9 @@ namespace FaizaCash.Infrastructure.Migrations
                     b.Property<DateTime?>("RevokedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("SessionId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
@@ -714,6 +912,8 @@ namespace FaizaCash.Infrastructure.Migrations
                         .IsUnique();
 
                     b.HasIndex("ReplacedBy");
+
+                    b.HasIndex("SessionId");
 
                     b.HasIndex("UserId");
 
@@ -936,6 +1136,15 @@ namespace FaizaCash.Infrastructure.Migrations
                     b.Property<bool>("Active")
                         .HasColumnType("boolean");
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .HasColumnType("text");
+
+                    b.Property<string>("EmployeeCode")
+                        .HasColumnType("text");
+
                     b.Property<string>("FullName")
                         .IsRequired()
                         .HasColumnType("text");
@@ -971,6 +1180,14 @@ namespace FaizaCash.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasFilter("\"Email\" IS NOT NULL");
+
+                    b.HasIndex("EmployeeCode")
+                        .IsUnique()
+                        .HasFilter("\"EmployeeCode\" IS NOT NULL");
+
                     b.HasIndex("Login")
                         .IsUnique();
 
@@ -992,12 +1209,73 @@ namespace FaizaCash.Infrastructure.Migrations
                     b.ToTable("UserRoles");
                 });
 
+            modelBuilder.Entity("FaizaCash.Domain.UserSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("AbsoluteExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DeviceHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("IpAddress")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("LastActivityAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("LockedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("RevokeReason")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("UnlockFailures")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("UserAgent")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "RevokedAt");
+
+                    b.ToTable("Sessions");
+                });
+
             modelBuilder.Entity("FaizaCash.Domain.AuditEvent", b =>
                 {
                     b.HasOne("FaizaCash.Domain.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("FaizaCash.Domain.AuditSeal", b =>
+                {
+                    b.HasOne("FaizaCash.Domain.AuditEvent", null)
+                        .WithMany()
+                        .HasForeignKey("EventId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("FaizaCash.Domain.CashAccess", b =>
@@ -1094,6 +1372,11 @@ namespace FaizaCash.Infrastructure.Migrations
 
                     b.HasOne("FaizaCash.Domain.User", null)
                         .WithMany()
+                        .HasForeignKey("DifferenceReviewedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FaizaCash.Domain.User", null)
+                        .WithMany()
                         .HasForeignKey("OpenedBy")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
@@ -1138,6 +1421,11 @@ namespace FaizaCash.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("FaizaCash.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("ResponsibleUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Branch");
 
                     b.Navigation("Currency");
@@ -1177,6 +1465,21 @@ namespace FaizaCash.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("FaizaCash.Domain.OperationApproval", b =>
+                {
+                    b.HasOne("FaizaCash.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("ActorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FaizaCash.Domain.CashOperation", null)
+                        .WithMany()
+                        .HasForeignKey("OperationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("FaizaCash.Domain.PaymentAllocation", b =>
                 {
                     b.HasOne("FaizaCash.Domain.User", null)
@@ -1207,6 +1510,11 @@ namespace FaizaCash.Infrastructure.Migrations
                     b.HasOne("FaizaCash.Domain.RefreshToken", null)
                         .WithMany()
                         .HasForeignKey("ReplacedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FaizaCash.Domain.UserSession", null)
+                        .WithMany()
+                        .HasForeignKey("SessionId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("FaizaCash.Domain.User", "User")
@@ -1303,6 +1611,15 @@ namespace FaizaCash.Infrastructure.Migrations
                     b.Navigation("Role");
 
                     b.Navigation("User");
+                });
+
+            modelBuilder.Entity("FaizaCash.Domain.UserSession", b =>
+                {
+                    b.HasOne("FaizaCash.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("FaizaCash.Domain.Cashbox", b =>

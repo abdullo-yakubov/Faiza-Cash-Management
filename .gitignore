@@ -1,4 +1,5 @@
 .env
+production.env
 .env.docker
 **/bin/
 **/obj/

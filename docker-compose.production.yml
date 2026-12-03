@@ -71,7 +71,7 @@ services:
       Logs__Directory: /tmp/faiza-logs
       DataProtection__KeysDirectory: /keys
       ConnectionStrings__RestoreTest: Host=db;Database=faiza_cash_restore;Username=faiza_runtime;Password=${RUNTIME_DB_PASSWORD:?Set a separate runtime DB password}
-      Backups__IntervalHours: ${BACKUP_INTERVAL_HOURS:-0}
+      Backups__IntervalHours: ${BACKUP_INTERVAL_HOURS:?Set an explicit backup schedule in hours}
       Backups__EncryptionKey: ${BACKUP_ENCRYPTION_KEY:?Set a base64 32-byte backup encryption key}
       Security__RequireTwoFactor: ${REQUIRE_TWO_FACTOR:-true}
     volumes:

@@ -140,15 +140,5 @@ public static partial class ApiEndpoints
     private static Task<RepresentativeReceipt?> LockReceipt(CashDb db, long id, CancellationToken ct) =>
         db.RepresentativeReceipts.FromSqlInterpolated($"SELECT * FROM \"RepresentativeReceipts\" WHERE \"Id\"={id} FOR UPDATE").SingleOrDefaultAsync(ct);
 
-    private static async Task<long> SystemCategoryId(CashDb db, string type, string name, CancellationToken ct)
-    {
-        var category = await db.Categories.Where(c => c.Type == type && c.Name == name).OrderBy(c => c.Id).FirstOrDefaultAsync(ct);
-        if (category is null)
-        {
-            category = new Category { Type = type, Name = name };
-            db.Categories.Add(category);
-            await db.SaveChangesAsync(ct);
-        }
-        return category.Id;
-    }
+    private static Task<long> SystemCategoryId(CashDb db, string type, string name, CancellationToken ct) => DocumentSupport.SystemCategoryId(db, type, name, ct);
 }

@@ -37,7 +37,8 @@ test('route roundtrip preserves filters page and direct section links',()=>{
   const route=readRoute('#/operations?box=3&from=2026-11-01&to=2026-11-12&type=expense&categoryId=2&counterpartyId=5&status=posted&q=Оплата&index=4&sort=amount_desc');
   assert.deepEqual(readRoute(routeHash(route)),route);
   const filters=operationParams(route);assert.equal(filters.get('categoryId'),'2');assert.equal(filters.get('counterpartyId'),'5');assert.equal(filters.get('q'),'Оплата');
-  assert.equal(readRoute('#/users').page,'users');assert.equal(readRoute('#/not-a-page').page,'overview');
+  assert.equal(readRoute('#/users').page,'users');assert.equal(readRoute('#/not-a-page').page,'notfound');assert.equal(readRoute('').page,'overview');
+  assert.equal(readRoute('#/approvals?tab=rejected').tab,'rejected');assert.equal(readRoute('#/approvals?tab=<x>').tab,'');
   assert.equal(readRoute('#/operations?index=-4&box=hello&type=anything').index,1);
 });
 test('Russian dates counts and inclusive quick periods are unambiguous',()=>{

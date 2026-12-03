@@ -41,6 +41,7 @@ builder.Services.AddScoped<Audit>();
 var protection = builder.Services.AddDataProtection().SetApplicationName("FaizaCash");
 if (builder.Configuration["DataProtection:KeysDirectory"] is { Length: > 0 } keysDirectory)
     protection.PersistKeysToFileSystem(Directory.CreateDirectory(keysDirectory));
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<TwoFactor>();
 builder.Services.AddSingleton<RecoveryLinks>();
 builder.Services.AddSingleton<RecoveryMail>();
@@ -52,8 +53,11 @@ builder.Services.AddScoped<ICurrentActor,CurrentActor>();
 builder.Services.AddScoped<ICashboxAccess,CashboxAccessService>();
 builder.Services.AddSingleton<BackupService>();
 builder.Services.AddHostedService<BackupScheduler>();
+// Хеш-цепочка журнала аудита запечатывается в фоне (V8.1).
+builder.Services.AddHostedService<AuditSealService>();
 builder.Services.AddScoped<IBalanceService,BalanceService>();
 builder.Services.AddScoped<ILedgerService,LedgerService>();
+builder.Services.AddScoped<ITransferService,TransferService>();
 builder.Services.AddSingleton<IPdfReport,PdfReport>();
 builder.Logging.ClearProviders();
 builder.Logging.AddJsonConsole();
@@ -70,12 +74,14 @@ builder.Services.AddCors(o=>o.AddDefaultPolicy(p=>p.WithOrigins(frontendOrigins)
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = 429;
-    void PerAddress(string policy, int permits) => options.AddPolicy(policy, c => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
-        c.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = permits, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    // Значения по умолчанию можно переопределить RateLimits:<policy> (например, для тестового стенда).
+    void PerAddress(string policy, int fallback) { var permits = builder.Configuration.GetValue("RateLimits:" + policy, fallback); options.AddPolicy(policy, c => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+        c.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = permits, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 })); }
     PerAddress("login", 15);
     PerAddress("password", 10);
     PerAddress("session", 120);
     PerAddress("backup", 10);
+    PerAddress("search", 60);
 });
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(x => x.TokenValidationParameters = new()
 {

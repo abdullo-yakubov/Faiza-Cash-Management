@@ -6,23 +6,29 @@ using System.Globalization;
 namespace FaizaCash.Infrastructure;
 public class CashDb(DbContextOptions<CashDb> options, ICurrentActor? actor = null) : DbContext(options)
 {
+    public ICurrentActor? Actor => actor;
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken=default)
     {
         var events=ChangeTracker.Entries().Where(e=>e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
-            .Where(e=>e.Entity is not AuditEvent and not RefreshToken and not LoginAttempt)
+            .Where(e=>e.Entity is not AuditEvent and not RefreshToken and not LoginAttempt and not UserSession and not AuditSeal and not NumberSequence)
             .Select(e=>{
                 var fields=new[]{"Name","Code","Active","FullName","Currency","BalanceLimit","Amount","Description","Date","Type","Status","OpeningBalance","ClosingBalance","ClosingDifference","ClosingNote","ResponsibleId","CancelReason"};
                 object? Safe(object? value)=>value is decimal amount?amount.ToString("0.00",CultureInfo.InvariantCulture):value;
                 var changes=e.Properties.Where(p=>fields.Contains(p.Metadata.Name)&&(e.State!=EntityState.Modified||p.IsModified))
                     .ToDictionary(p=>p.Metadata.Name,p=>new {before=e.State==EntityState.Added?null:Safe(p.OriginalValue),after=e.State==EntityState.Deleted?null:Safe(p.CurrentValue)});
                 var id=e.Properties.FirstOrDefault(p=>p.Metadata.Name=="Id")?.CurrentValue;
-                return new AuditEvent {UserId=actor?.UserId,Action="data_"+e.State.ToString().ToLowerInvariant(),Entity=e.Metadata.ClrType.Name,EntityId=id is long number&&number>0?number:null,Details=JsonSerializer.Serialize(new {changes})};
+                var row=new AuditEvent {UserId=actor?.UserId,Action="data_"+e.State.ToString().ToLowerInvariant(),Entity=e.Metadata.ClrType.Name,EntityId=id is long number&&number>0?number:null,Details=JsonSerializer.Serialize(new {changes})};
+                long? Long(string name)=>e.Properties.FirstOrDefault(p=>p.Metadata.Name==name)?.CurrentValue as long?;
+                row.CashboxId=Long("CashboxId")??(e.Entity is Cashbox?row.EntityId:null);row.ShiftId=Long("ShiftId")??(e.Entity is CashShift?row.EntityId:null);row.BranchId=Long("BranchId")??(e.Entity is Branch?row.EntityId:null);
+                actor?.Context?.ApplyTo(row);
+                return row;
             }).ToArray();
         AuditEvents.AddRange(events);
         return base.SaveChangesAsync(cancellationToken);
     }
     public DbSet<User> Users => Set<User>(); public DbSet<Role> Roles => Set<Role>(); public DbSet<UserRole> UserRoles => Set<UserRole>(); public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>(); public DbSet<LoginAttempt> LoginAttempts => Set<LoginAttempt>(); public DbSet<Currency> Currencies => Set<Currency>(); public DbSet<Cashbox> Cashboxes => Set<Cashbox>(); public DbSet<CashboxOpening> Openings => Set<CashboxOpening>(); public DbSet<Category> Categories => Set<Category>(); public DbSet<Counterparty> Counterparties => Set<Counterparty>(); public DbSet<DocumentType> DocumentTypes => Set<DocumentType>(); public DbSet<CashOperation> Operations => Set<CashOperation>(); public DbSet<DocumentSequence> Sequences => Set<DocumentSequence>(); public DbSet<CashShift> Shifts => Set<CashShift>(); public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<CashAccess> CashAccess => Set<CashAccess>(); public DbSet<Organization> Organizations => Set<Organization>(); public DbSet<Branch> Branches => Set<Branch>(); public DbSet<CashTransfer> Transfers => Set<CashTransfer>(); public DbSet<Settlement> Settlements => Set<Settlement>(); public DbSet<PaymentAllocation> PaymentAllocations => Set<PaymentAllocation>(); public DbSet<RepresentativeReceipt> RepresentativeReceipts => Set<RepresentativeReceipt>();
+    public DbSet<UserSession> Sessions => Set<UserSession>(); public DbSet<OperationApproval> Approvals => Set<OperationApproval>(); public DbSet<NumberSequence> NumberSequences => Set<NumberSequence>(); public DbSet<AuditSeal> AuditSeals => Set<AuditSeal>();
     protected override void OnModelCreating(ModelBuilder b)
     {
         b.Entity<CashAccess>().HasKey(x=>new { x.UserId,x.CashboxId });
@@ -32,6 +38,25 @@ public class CashDb(DbContextOptions<CashDb> options, ICurrentActor? actor = nul
 
         b.Entity<Organization>().HasKey(x=>x.Id);
         b.Entity<User>().HasIndex(x=>x.Login).IsUnique();
+        b.Entity<User>().HasIndex(x=>x.Email).IsUnique().HasFilter("\"Email\" IS NOT NULL");
+        b.Entity<User>().HasIndex(x=>x.EmployeeCode).IsUnique().HasFilter("\"EmployeeCode\" IS NOT NULL");
+        b.Entity<UserSession>().HasIndex(x=>new{x.UserId,x.RevokedAt});
+        b.Entity<UserSession>().HasOne<User>().WithMany().HasForeignKey(x=>x.UserId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<UserSession>().Property(x=>x.IpAddress).HasMaxLength(64); b.Entity<UserSession>().Property(x=>x.UserAgent).HasMaxLength(300); b.Entity<UserSession>().Property(x=>x.DeviceHash).HasMaxLength(64);
+        b.Entity<RefreshToken>().HasOne<UserSession>().WithMany().HasForeignKey(x=>x.SessionId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<RefreshToken>().HasIndex(x=>x.SessionId);
+        b.Entity<NumberSequence>().HasKey(x=>new{x.Scope,x.Year});
+        b.Entity<AuditSeal>().HasKey(x=>x.Seq); b.Entity<AuditSeal>().Property(x=>x.Seq).ValueGeneratedNever();
+        b.Entity<AuditSeal>().HasIndex(x=>x.EventId).IsUnique();
+        b.Entity<AuditSeal>().HasOne<AuditEvent>().WithMany().HasForeignKey(x=>x.EventId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<AuditEvent>().HasIndex(x=>new{x.Entity,x.EntityId}); b.Entity<AuditEvent>().HasIndex(x=>x.UserId); b.Entity<AuditEvent>().HasIndex(x=>x.CashboxId); b.Entity<AuditEvent>().HasIndex(x=>x.Action);
+        b.Entity<AuditEvent>().ToTable(t=>t.HasCheckConstraint("CK_AuditEvents_Result","\"Result\" IN ('success','denied','failed')"));
+        b.Entity<OperationApproval>().HasOne<CashOperation>().WithMany().HasForeignKey(x=>x.OperationId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<OperationApproval>().HasOne<User>().WithMany().HasForeignKey(x=>x.ActorId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<OperationApproval>().HasIndex(x=>x.OperationId); b.Entity<OperationApproval>().Property(x=>x.Amount).HasPrecision(18,2);
+        b.Entity<OperationApproval>().ToTable(t=>t.HasCheckConstraint("CK_OperationApprovals_Action","\"Action\" IN ('submitted','approved','rejected')"));
+        b.Entity<Organization>().Property(x=>x.ApprovalThreshold).HasPrecision(18,2);
+        b.Entity<Organization>().ToTable(t=>t.HasCheckConstraint("CK_Organizations_Session","\"IdleLockMinutes\" BETWEEN 1 AND 60 AND \"SessionAbsoluteHours\" BETWEEN 1 AND 24 AND (\"ApprovalThreshold\" IS NULL OR \"ApprovalThreshold\" > 0)"));
         b.Entity<User>().Property(x=>x.RecoveryCodes).HasDefaultValueSql("'{}'::text[]");
         b.Entity<Role>().HasIndex(x=>x.Code).IsUnique();
         b.Entity<UserRole>().HasKey(x=>new{x.UserId,x.RoleId});
@@ -47,6 +72,7 @@ public class CashDb(DbContextOptions<CashDb> options, ICurrentActor? actor = nul
         b.Entity<Cashbox>().HasIndex(x=>x.Code).IsUnique();
         b.Entity<Cashbox>().HasOne(x=>x.Branch).WithMany().HasForeignKey(x=>x.BranchId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<Cashbox>().HasOne(x=>x.Currency).WithMany().HasForeignKey(x=>x.CurrencyId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<Cashbox>().HasOne<User>().WithMany().HasForeignKey(x=>x.ResponsibleUserId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<Cashbox>().HasOne(x=>x.Opening).WithOne(x=>x.Cashbox).HasForeignKey<CashboxOpening>(x=>x.CashboxId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<Cashbox>().Property(x=>x.BalanceLimit).HasPrecision(18,2);
         b.Entity<Cashbox>().ToTable(t=>t.HasCheckConstraint("CK_Cashboxes_BalanceLimit","\"BalanceLimit\" IS NULL OR \"BalanceLimit\" >= 0"));
@@ -92,8 +118,9 @@ public class CashDb(DbContextOptions<CashDb> options, ICurrentActor? actor = nul
         {
             t.HasCheckConstraint("CK_Amount","\"Amount\" > 0 AND \"Amount\" <= 9999999999999999.99");
             t.HasCheckConstraint("CK_Type","\"Type\" IN ('income','expense')");
-            t.HasCheckConstraint("CK_Operations_Status","\"Status\" IN ('draft','posted')");
-            t.HasCheckConstraint("CK_Operations_PostingMetadata","(\"Status\"='draft' AND \"DocumentNumber\" IS NULL AND \"PostingSeq\" IS NULL AND \"PostedAt\" IS NULL AND \"PostedBy\" IS NULL) OR (\"Status\"='posted' AND \"DocumentNumber\" IS NOT NULL AND \"PostingSeq\" IS NOT NULL AND \"PostedAt\" IS NOT NULL AND \"PostedBy\" IS NOT NULL)");
+            t.HasCheckConstraint("CK_Operations_Status","\"Status\" IN ('draft','pending_approval','approved','rejected','posted')");
+            t.HasCheckConstraint("CK_Operations_Approval","\"Status\" NOT IN ('approved') OR (\"ApprovedBy\" IS NOT NULL AND \"ApprovedBy\" <> \"CreatedBy\")");
+            t.HasCheckConstraint("CK_Operations_PostingMetadata","(\"Status\"<>'posted' AND \"DocumentNumber\" IS NULL AND \"PostingSeq\" IS NULL AND \"PostedAt\" IS NULL AND \"PostedBy\" IS NULL) OR (\"Status\"='posted' AND \"DocumentNumber\" IS NOT NULL AND \"PostingSeq\" IS NOT NULL AND \"PostedAt\" IS NOT NULL AND \"PostedBy\" IS NOT NULL)");
             t.HasCheckConstraint("CK_Operations_Reversal","\"IsReversal\" = (\"ReversalOfId\" IS NOT NULL) AND (NOT \"IsReversal\" OR nullif(btrim(\"ReversalReason\"),'') IS NOT NULL)");
         });
 
@@ -107,9 +134,12 @@ public class CashDb(DbContextOptions<CashDb> options, ICurrentActor? actor = nul
         b.Entity<CashShift>().Property(x=>x.ClosingDifference).HasPrecision(18,2);
         b.Entity<CashShift>().HasOne<User>().WithMany().HasForeignKey(x=>x.OpenedBy).OnDelete(DeleteBehavior.Restrict);
         b.Entity<CashShift>().HasOne<User>().WithMany().HasForeignKey(x=>x.ClosedBy).OnDelete(DeleteBehavior.Restrict);
-        b.Entity<CashShift>().ToTable(t=>t.HasCheckConstraint("CK_CashShifts_Status","\"Status\" IN ('open','closed')"));
+        b.Entity<CashShift>().ToTable(t=>{t.HasCheckConstraint("CK_CashShifts_Status","\"Status\" IN ('open','closed')");t.HasCheckConstraint("CK_CashShifts_DifferenceStatus","\"DifferenceStatus\" IN ('none','pending','approved','rejected')");});
+        b.Entity<CashShift>().HasIndex(x=>x.Number).IsUnique().HasFilter("\"Number\" IS NOT NULL");
+        b.Entity<CashShift>().HasOne<User>().WithMany().HasForeignKey(x=>x.DifferenceReviewedBy).OnDelete(DeleteBehavior.Restrict);
         b.Entity<CashTransfer>().Property(x=>x.Amount).HasPrecision(18,2);
         b.Entity<CashTransfer>().HasIndex(x=>new{x.CreatedBy,x.RequestKey}).IsUnique();
+        b.Entity<CashTransfer>().HasIndex(x=>x.Number).IsUnique().HasFilter("\"Number\" IS NOT NULL");
         b.Entity<CashTransfer>().HasOne<Cashbox>().WithMany().HasForeignKey(x=>x.SourceCashboxId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<CashTransfer>().HasOne<Cashbox>().WithMany().HasForeignKey(x=>x.TargetCashboxId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<CashTransfer>().HasOne<CashOperation>().WithMany().HasForeignKey(x=>x.SourceOperationId).OnDelete(DeleteBehavior.Restrict);

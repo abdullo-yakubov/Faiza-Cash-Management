@@ -156,6 +156,22 @@ let cashier,foreign;
   assert.equal((await request('/users?q='+encodeURIComponent('a b'))).status,400);
   assert.equal((await request('/users?q=admin')).status,200);
  });
+  await test('D-12 counterparty creation returns 204 and is found through GET',async()=>{
+   const name='D12 counterparty '+suffix;
+   const created=await request('/counterparties',{method:'POST',body:{name,kind:'client'}});
+   assert.equal(created.status,204);
+   assert.equal(await created.text(),'');
+   const rows=await ok('/counterparties?q='+encodeURIComponent(name));
+   assert.ok(rows.some(x=>x.name===name&&x.kind==='client'));
+  });
+  await test('D-04 settings and cashbox changes create business audit events',async()=>{
+   const settings=await ok('/settings');
+   assert.equal((await request('/settings',{method:'PUT',body:{name:settings.name,currency:settings.currency}})).status,204);
+   const updated=await ok('/audit?action=settings_updated');
+   assert.ok(updated.items.some(x=>x.entity==='organization'));
+   const cashboxes=await ok('/audit?action=cashbox_created');
+   assert.ok(cashboxes.items.some(x=>x.entityId===foreign.id));
+  });
  await test('D-06 password change is limited per address',async()=>{
   const statuses=[];
   for(let i=0;i<12;i++)statuses.push((await request('/auth/change-password',{method:'POST',body:{oldPassword:'wrong-password-1',newPassword:'Another-password-1'}})).status);
@@ -170,4 +186,12 @@ let cashier,foreign;
   // Неизвестный логин всегда ждёт 150 мс задержки; без работы PBKDF2 он был бы заметно быстрее.
   assert.ok(best(unknown)>=best(known)*0.6,`unknown ${best(unknown).toFixed()} ms, known ${best(known).toFixed()} ms`);
  });
+  await test('D-06 session and backup endpoints enforce per-address limits',async()=>{
+   const sessions=[];
+   for(let i=0;i<125;i++)sessions.push((await request('/auth/refresh',{method:'POST',auth:null,cookies:null})).status);
+   assert.ok(sessions.includes(429),'refresh policy did not return 429');
+   const backups=[];
+   for(let i=0;i<12;i++)backups.push((await request('/backups/invalid/verify',{method:'POST'})).status);
+   assert.ok(backups.includes(429),'backup policy did not return 429');
+  });
 }

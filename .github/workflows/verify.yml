@@ -75,5 +75,11 @@ jobs:
       - run: docker compose up --build --detach --wait --wait-timeout 240 db api frontend
       - run: curl --fail --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:5085/health
       - run: curl --fail --retry 10 --retry-delay 2 --retry-all-errors http://127.0.0.1:8085/
+      - name: Verify local-only CSP on served frontend
+        run: |
+          csp=$(curl --fail --silent --show-error --head http://127.0.0.1:8085/ | grep -i '^Content-Security-Policy:')
+          test -n "$csp"
+          echo "$csp" | grep -F "default-src 'self'"
+          if echo "$csp" | grep -Eiq 'https?://|fonts\.googleapis|fonts\.gstatic'; then exit 1; fi
       - if: failure()
         run: docker compose logs

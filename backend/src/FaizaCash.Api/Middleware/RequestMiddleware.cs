@@ -49,7 +49,28 @@ public sealed class RequestMiddleware(RequestDelegate next, ILogger<RequestMiddl
         catch (Exception ex) when (FindPostgresException(ex) is { SqlState: "40001" or "40P01" }) { await Results.Problem("Конкурентное изменение. Повторите запрос.",statusCode:409).ExecuteAsync(c); }
         catch (Exception ex) when (FindPostgresException(ex) is { SqlState: "23505" }) { await Results.Problem("Запрос уже обработан или значение занято.",statusCode:409).ExecuteAsync(c); }
         catch (KeyNotFoundException) { await Results.Problem("Объект не найден.",statusCode:404).ExecuteAsync(c); }
-        finally { log.LogInformation("HTTP {Method} {Path} {Status} {ElapsedMs} {RequestId}",c.Request.Method,c.Request.Path,c.Response.StatusCode,started.ElapsedMilliseconds,c.TraceIdentifier); }
+        finally
+        {
+            log.LogInformation("HTTP {Method} {Path} {Status} {ElapsedMs} {RequestId}",c.Request.Method,c.Request.Path,c.Response.StatusCode,started.ElapsedMilliseconds,c.TraceIdentifier);
+            if(c.Response.StatusCode==403 && c.User.Identity?.IsAuthenticated==true) await RecordDenied(c);
+        }
+    }
+
+    /// <summary>Отказ в доступе фиксируется отдельной транзакцией: откат запроса не стирает попытку.</summary>
+    private async Task RecordDenied(HttpContext c)
+    {
+        try
+        {
+            using var scope=c.RequestServices.GetRequiredService<IServiceScopeFactory>().CreateScope();
+            var db=scope.ServiceProvider.GetRequiredService<FaizaCash.Infrastructure.CashDb>();
+            Guid? user=Guid.TryParse(c.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value,out var id)?id:null;
+            long? box=long.TryParse(c.Request.Query["cashboxId"],out var b)?b:null;
+            var path=c.Request.Path.Value??"";
+            db.AuditEvents.Add(FaizaCash.Infrastructure.Audit.Build(FaizaCash.Api.CurrentActor.For(c),user,"access_denied","request",null,
+                new{method=c.Request.Method,path=path[..Math.Min(path.Length,200)]},new AuditScope(CashboxId:box,Result:"denied")));
+            await db.SaveChangesAsync(CancellationToken.None);
+        }
+        catch(Exception ex){ log.LogWarning("Denied access audit failed ({ErrorType}).",ex.GetType().Name); }
     }
 
     private static Npgsql.PostgresException? FindPostgresException(Exception exception)
