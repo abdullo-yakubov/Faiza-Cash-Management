@@ -10,7 +10,7 @@ const login=await api('/auth/login',{method:'POST',body:{login:config.Seed__Admi
 if(login.user.mustChangePassword){
  if(!process.argv.includes('--bootstrap')){console.log('Сначала смените первоначальный пароль в интерфейсе и задайте FAIZA_ADMIN_PASSWORD. Режим --bootstrap доступен только для явно запрошенной первоначальной подготовки учебной базы.');process.exit(1);}
  const newPassword=crypto.randomBytes(16).toString('hex')+'Aa1';
- await api('/auth/change-password',{method:'POST',body:{oldPassword:config.Seed__AdminPassword,newPassword}});
+ const session=await api('/auth/change-password',{method:'POST',body:{oldPassword:config.Seed__AdminPassword,newPassword}});setToken(session.accessToken);
  config.Seed__AdminPassword=newPassword;fs.writeFileSync('.runtime/local.json',JSON.stringify(config,null,2));
  console.log('Пароль локального администратора изменён. Данные доступа сохранены только в .runtime/local.json.');
 }
@@ -20,10 +20,14 @@ for(const [name,type]of demoCategories)await api('/categories',{method:'POST',bo
 for(const [name,kind]of demoParties)await api('/counterparties',{method:'POST',body:{name,kind,taxCode:null,contact:null}});
 const box=(await api('/cashboxes'))[0],cats=await api('/categories'),parties=await api('/counterparties');
 const end=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Dushanbe'}).format(new Date());
+let shift=null;
+const balanceOf=async date=>(await api('/cashboxes/'+box.id+'/balance?date='+date)).balance;
+const closeShift=async()=>{if(shift)await api('/shifts/'+shift.id+'/close',{method:'POST',body:{closingBalance:await balanceOf(shift.date)}});shift=null;};
 for(const item of demoOperations(end)){
+ if(shift?.date!==item.date){await closeShift();shift=await api('/shifts/open',{method:'POST',body:{cashboxId:box.id,date:item.date,openingBalance:await balanceOf(item.date)}});}
  const category=cats.find(c=>c.name===item.category&&c.type===item.type),party=item.party?parties.find(p=>p.name===item.party):null;
  if(!category||item.party&&!party)throw new Error('Не найдены справочники учебного набора.');
  const row=await api('/operations',{method:'POST',body:{cashboxId:box.id,date:item.date,type:item.type,amount:item.amount,description:item.description,categoryId:category.id,counterpartyId:party?.id||null,documentTypeId:null,requestKey:crypto.randomUUID()}});
- if(item.status==='posted')await api('/operations/'+row.id+'/post',{method:'POST'});
+ if(item.status==='posted')await api('/operations/'+row.id+'/post',{method:'POST',body:{expectedVersion:row.version}});
 }
-console.log('Учебное наполнение завершено: 21 проведённый документ и 3 черновика. Существующие документы не изменены.');
+console.log('Учебное наполнение завершено: 21 проведённый документ и 3 черновика, сегодняшняя смена открыта. Существующие документы не изменены.');

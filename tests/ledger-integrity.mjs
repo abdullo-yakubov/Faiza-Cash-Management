@@ -1,12 +1,13 @@
 // Run from faiza-cash: node tests/ledger-integrity.mjs [--baseline]
 // Uses only the dedicated loopback *_test database; resets its public schema.
+import {loadConfig, pgTool} from './support/environment.mjs';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import net from 'node:net';
 import {spawn, spawnSync} from 'node:child_process';
 
-const cfg = JSON.parse(fs.readFileSync('.runtime/local.json', 'utf8'));
+const cfg = loadConfig();
 const fields = Object.fromEntries(cfg.ConnectionStrings__CashDb.split(';').map(part => {
   const at = part.indexOf('=');
   return [part.slice(0, at).toLowerCase(), part.slice(at + 1)];
@@ -65,14 +66,14 @@ const partyBody = name => ({name, kind: 'supplier', taxCode: null, contact: null
 const typeBody = code => ({code, name: 'Test document ' + code});
 
 function sql(statement, mustSucceed = true) {
-  const result = spawnSync('C:/Program Files/PostgreSQL/18/bin/psql.exe', ['-h','127.0.0.1','-U',fields.username,'-d',testDatabase,'-w','-At','-v','ON_ERROR_STOP=1','-v','VERBOSITY=verbose'], {env:{...process.env,PGPASSWORD:fields.password},input:statement,encoding:'utf8'});
+  const result = spawnSync(pgTool('psql'), ['-h','127.0.0.1','-U',fields.username,'-d',testDatabase,'-w','-At','-v','ON_ERROR_STOP=1','-v','VERBOSITY=verbose'], {env:{...process.env,PGPASSWORD:fields.password},input:statement,encoding:'utf8'});
   if(mustSucceed)assert.equal(result.status,0,result.stderr);
   return result;
 }
 function scalar(statement) {return sql(statement).stdout.trim();}
 
 try {
-  const reset = spawnSync('C:/Program Files/PostgreSQL/18/bin/psql.exe', ['-h', '127.0.0.1', '-U', fields.username, '-d', testDatabase, '-w', '-v', 'ON_ERROR_STOP=1'], {
+  const reset = spawnSync(pgTool('psql'), ['-h', '127.0.0.1', '-U', fields.username, '-d', testDatabase, '-w', '-v', 'ON_ERROR_STOP=1'], {
     env: {...process.env, PGPASSWORD: fields.password}, input: 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;', encoding: 'utf8'
   });
   assert.equal(reset.status, 0, 'Could not reset the dedicated test database');
@@ -94,7 +95,7 @@ try {
   assert.ok(ready, 'Test API did not become ready');
   const login = await expect('/auth/login', {method: 'POST', body: {login: 'catalog-admin', password: initialPassword}, token: null}, 200);
   adminToken = login.accessToken;
-  await expect('/auth/change-password', {method: 'POST', body: {oldPassword: initialPassword, newPassword: crypto.randomBytes(20).toString('hex') + 'Aa1'}}, 204);
+  adminToken = (await expect('/auth/change-password', {method: 'POST', body: {oldPassword: initialPassword, newPassword: crypto.randomBytes(20).toString('hex') + 'Aa1'}}, 200)).accessToken;
   const tokens = {admin: adminToken};
   const users = {};
   for (const role of ['accountant', 'cashier', 'manager', 'auditor']) {

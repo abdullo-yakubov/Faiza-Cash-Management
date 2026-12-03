@@ -12,11 +12,29 @@ services:
       interval: 3s
       timeout: 5s
       retries: 20
+  # Отдельная база для проверки копий. Создаётся и при уже существующем томе PostgreSQL.
+  restore-db:
+    image: postgres:18.3-alpine
+    environment:
+      PGHOST: db
+      PGUSER: faiza_app
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: faiza_cash
+    entrypoint: ["/bin/sh", "-c", "psql -tAc \"SELECT 1 FROM pg_database WHERE datname='faiza_cash_restore'\" | grep -q 1 || createdb faiza_cash_restore"]
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
   api:
     build: ./backend
     environment:
       ConnectionStrings__CashDb: Host=db;Database=faiza_cash;Username=faiza_app;Password=${POSTGRES_PASSWORD}
       Jwt__Key: ${JWT__KEY:?Set JWT__KEY}
+      Recovery__SmtpHost: ${RECOVERY_SMTP_HOST:-}
+      Recovery__SmtpPort: ${RECOVERY_SMTP_PORT:-587}
+      Recovery__From: ${RECOVERY_FROM:-}
+      Recovery__SmtpUser: ${RECOVERY_SMTP_USER:-}
+      Recovery__SmtpPassword: ${RECOVERY_SMTP_PASSWORD:-}
       Jwt__Issuer: FaizaCash
       Jwt__Audience: FaizaCash
       Seed__AdminLogin: ${SEED__ADMINLOGIN:-admin}
@@ -26,9 +44,16 @@ services:
       Frontend__Origin: http://localhost:8085
       AllowedHosts: localhost;127.0.0.1;api
       Logs__Directory: /tmp/faiza-logs
+      DataProtection__KeysDirectory: /keys
+      ConnectionStrings__RestoreTest: Host=db;Database=faiza_cash_restore;Username=faiza_app;Password=${POSTGRES_PASSWORD}
+      Backups__IntervalHours: ${BACKUP_INTERVAL_HOURS:-0}
+      Backups__EncryptionKey: ${BACKUP_ENCRYPTION_KEY:-}
     depends_on:
-      db:
-        condition: service_healthy
+      restore-db:
+        condition: service_completed_successfully
+    volumes:
+      - protection-keys:/keys
+      - backups:/backups
     ports:
       - '127.0.0.1:5085:8080'
   frontend:
@@ -38,4 +63,6 @@ services:
     depends_on:
       - api
 volumes:
+  protection-keys:
+  backups:
   postgres-data-v2:

@@ -1,4 +1,4 @@
-name: Verify FAIZA GOLD
+name: Verify Faiza Cash
 on: [push, pull_request]
 permissions:
   contents: read
@@ -20,3 +20,60 @@ jobs:
       - run: npm --prefix frontend test
       - run: npm --prefix frontend run build
       - run: npm --prefix frontend audit --audit-level=high
+  api:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:18.3-alpine
+        env:
+          POSTGRES_USER: faiza_ci
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: faiza_ci
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U faiza_ci" --health-interval 3s --health-retries 20
+    env:
+      FAIZA_TEST_DB: Host=127.0.0.1;Port=5432;Database=faiza_ci;Username=faiza_ci;Password=ci-only
+      FAIZA_PG_BIN: /usr/lib/postgresql/18/bin
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: backend/global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install PostgreSQL 18 client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-18
+      - name: Create test databases
+        env:
+          PGPASSWORD: ci-only
+        run: |
+          createdb -h 127.0.0.1 -U faiza_ci faiza_ci_test
+          createdb -h 127.0.0.1 -U faiza_ci faiza_ci_restore
+      - run: dotnet build backend/FaizaCash.sln
+      - run: npm --prefix frontend ci
+      - run: node tests/integration.mjs --suite=integration
+      - run: node tests/security.mjs
+      - run: node tests/catalog.mjs
+      - run: node tests/ledger-integrity.mjs
+      - run: node tests/features.mjs
+      - run: npm ci
+        working-directory: tests/e2e
+      - run: node tests/e2e/workday.mjs
+  containers:
+    runs-on: ubuntu-24.04
+    env:
+      POSTGRES_PASSWORD: ci-only
+      JWT__KEY: ci-only-key-ci-only-key-ci-only-key-0000
+      SEED__ADMINPASSWORD: ci-Only-password-1
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --detach --wait --wait-timeout 240 db api frontend
+      - run: curl --fail --retry 30 --retry-delay 2 --retry-all-errors http://127.0.0.1:5085/health
+      - run: curl --fail --retry 10 --retry-delay 2 --retry-all-errors http://127.0.0.1:8085/
+      - if: failure()
+        run: docker compose logs

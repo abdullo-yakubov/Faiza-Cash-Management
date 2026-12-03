@@ -142,13 +142,32 @@ let cashier,foreign;
   assert.ok(resetAudit);assert.ok(!resetAudit.details.includes(temporaryPassword));
   assert.equal((await request('/auth/refresh',{method:'POST',cookies:activeCookie,auth:null})).status,401);
   const oldAccess=(await active.json()).accessToken;
-  assert.equal((await request('/cashboxes',{auth:oldAccess,cookies:null})).status,403);
+  assert.equal((await request('/cashboxes',{auth:oldAccess,cookies:null})).status,401);
   const resetLogin=await request('/auth/login',{method:'POST',body:{login:cashier.login,password:temporaryPassword},auth:null,cookies:null});
   assert.equal(resetLogin.status,200);
   const resetBody=await resetLogin.json();assert.equal(resetBody.user.mustChangePassword,true);
   const finalPassword=crypto.randomBytes(14).toString('hex')+'Bb2';
-  assert.equal((await request('/auth/change-password',{method:'POST',body:{oldPassword:temporaryPassword,newPassword:finalPassword},auth:resetBody.accessToken,cookies:resetLogin.headers.get('set-cookie').split(';')[0]})).status,204);
-  assert.equal((await ok('/auth/me',{auth:resetBody.accessToken,cookies:null})).mustChangePassword,false);
+  const changed=await request('/auth/change-password',{method:'POST',body:{oldPassword:temporaryPassword,newPassword:finalPassword},auth:resetBody.accessToken,cookies:resetLogin.headers.get('set-cookie').split(';')[0]});assert.equal(changed.status,200);const renewed=(await changed.json()).accessToken;
+  assert.equal((await request('/auth/me',{auth:resetBody.accessToken,cookies:null})).status,401);
+  assert.equal((await ok('/auth/me',{auth:renewed,cookies:null})).mustChangePassword,false);
  });
-
+ await test('D-11 employee search rejects oversized and NUL input',async()=>{
+  assert.equal((await request('/users?q='+'a'.repeat(161))).status,400);
+  assert.equal((await request('/users?q='+encodeURIComponent('a b'))).status,400);
+  assert.equal((await request('/users?q=admin')).status,200);
+ });
+ await test('D-06 password change is limited per address',async()=>{
+  const statuses=[];
+  for(let i=0;i<12;i++)statuses.push((await request('/auth/change-password',{method:'POST',body:{oldPassword:'wrong-password-1',newPassword:'Another-password-1'}})).status);
+  assert.ok(statuses.includes(429),statuses.join());
+ });
+ await test('D-07 unknown login gets the same answer and the same password-hash work',async()=>{
+  const attempt=async login=>{const started=performance.now();const r=await request('/auth/login',{method:'POST',body:{login,password:'Wrong-password-1'},auth:null,cookies:null});return{status:r.status,text:r.status===401?(await r.json()).detail:'',ms:performance.now()-started};};
+  const known=[],unknown=[];
+  for(let i=0;i<2;i++){known.push(await attempt('admin'));unknown.push(await attempt('nobody-'+crypto.randomUUID().slice(0,8)));}
+  for(const x of [...known,...unknown])assert.deepEqual([x.status,x.text],[401,'Неверный логин или пароль.']);
+  const best=rows=>Math.min(...rows.map(x=>x.ms));
+  // Неизвестный логин всегда ждёт 150 мс задержки; без работы PBKDF2 он был бы заметно быстрее.
+  assert.ok(best(unknown)>=best(known)*0.6,`unknown ${best(unknown).toFixed()} ms, known ${best(known).toFixed()} ms`);
+ });
 }

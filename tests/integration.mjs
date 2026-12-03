@@ -1,14 +1,17 @@
+import {loadConfig, pgTool} from './support/environment.mjs';
 import {runSecurityCases} from './security/cases.mjs';
 import {runReviewCases} from './review-cases.mjs';
+import {runP0Cases} from './p0-cases.mjs';
+import {runBusinessCases} from './business-cases.mjs';
 import {spawn,spawnSync} from 'node:child_process';import fs from 'node:fs';import crypto from 'node:crypto';import assert from 'node:assert/strict';
 const suite=process.argv.find(x=>x.startsWith('--suite='))?.split('=')[1]||'all';
 assert.ok(['all','integration','security'].includes(suite),'Use --suite=all|integration|security');
-const cfg=JSON.parse(fs.readFileSync('.runtime/local.json','utf8'));cfg.ConnectionStrings__CashDb=cfg.ConnectionStrings__CashDb.replace(/Database=([^;]+)/,'Database=$1_test');cfg.ASPNETCORE_URLS='http://127.0.0.1:5081';cfg.ASPNETCORE_ENVIRONMENT='Test';cfg.Seed__AdminPassword=crypto.randomBytes(14).toString('hex')+'Aa1';cfg.Logs__Directory='.runtime/test-logs';
+const cfg=loadConfig();cfg.ConnectionStrings__CashDb=cfg.ConnectionStrings__CashDb.replace(/Database=([^;]+)/,'Database=$1_test');cfg.ASPNETCORE_URLS='http://127.0.0.1:5081';cfg.ASPNETCORE_ENVIRONMENT='Test';cfg.Seed__AdminPassword=crypto.randomBytes(14).toString('hex')+'Aa1';cfg.Logs__Directory='.runtime/test-logs';
 cfg.Jwt__Issuer='FaizaCash';cfg.Jwt__Audience='FaizaCash';
 const fields=Object.fromEntries(cfg.ConnectionStrings__CashDb.split(';').map(x=>x.split('=')));
 assert.match(fields.Database,/^faiza_[a-z0-9]+_test$/);
-const sql=statement=>{const r=spawnSync('C:/Program Files/PostgreSQL/18/bin/psql.exe',['-h','127.0.0.1','-U',fields.Username,'-d',fields.Database,'-w','-v','ON_ERROR_STOP=1'],{env:{...process.env,PGPASSWORD:fields.Password},input:statement,encoding:'utf8'});assert.equal(r.status,0,r.stderr);};
-const sqlValue=statement=>{const r=spawnSync('C:/Program Files/PostgreSQL/18/bin/psql.exe',['-h','127.0.0.1','-U',fields.Username,'-d',fields.Database,'-w','-q','-t','-A','-v','ON_ERROR_STOP=1'],{env:{...process.env,PGPASSWORD:fields.Password},input:statement,encoding:'utf8'});assert.equal(r.status,0,r.stderr);return r.stdout.trim();};
+const sql=statement=>{const r=spawnSync(pgTool('psql'),['-h','127.0.0.1','-U',fields.Username,'-d',fields.Database,'-w','-v','ON_ERROR_STOP=1'],{env:{...process.env,PGPASSWORD:fields.Password},input:statement,encoding:'utf8'});assert.equal(r.status,0,r.stderr);};
+const sqlValue=statement=>{const r=spawnSync(pgTool('psql'),['-h','127.0.0.1','-U',fields.Username,'-d',fields.Database,'-w','-q','-t','-A','-v','ON_ERROR_STOP=1'],{env:{...process.env,PGPASSWORD:fields.Password},input:statement,encoding:'utf8'});assert.equal(r.status,0,r.stderr);return r.stdout.trim();};
 fs.mkdirSync('.runtime',{recursive:true});
 const lock='.runtime/database-tests.lock';
 try{fs.closeSync(fs.openSync(lock,'wx'));}catch{throw new Error('Another database test suite is active. Run suites sequentially; remove a stale lock only after checking its owner has exited.');}
@@ -26,7 +29,7 @@ const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Dushanbe'}).format(ne
 const draft=(type,amount,key=crypto.randomUUID(),boxId=box)=>ok('/operations',{method:'POST',body:{cashboxId:boxId,date,type,amount,description:'Integration test '+type,categoryId:type==='income'?income:expense,counterpartyId:null,documentTypeId:null,requestKey:key}});
 try{
  for(let i=0;i<80;i++){try{if((await fetch(base+'/health')).ok)break;}catch{}await new Promise(r=>setTimeout(r,250));if(i===79)throw new Error('API startup failed; inspect .runtime/integration-server.log');}
- await test('Migrations applied and initial administrator requires password change',async()=>{const r=await request('/auth/login',{method:'POST',body:{login:cfg.Seed__AdminLogin,password:cfg.Seed__AdminPassword},auth:null,cookies:null});assert.equal(r.status,200);cookie=r.headers.get('set-cookie').split(';')[0];const data=await r.json();token=data.accessToken;admin=data.user;assert.equal(admin.mustChangePassword,true);assert.equal((await request('/cashboxes')).status,403);await ok('/auth/change-password',{method:'POST',body:{oldPassword:cfg.Seed__AdminPassword,newPassword:crypto.randomBytes(16).toString('hex')+'Aa1'}});});
+ await test('Migrations applied and initial administrator requires password change',async()=>{const r=await request('/auth/login',{method:'POST',body:{login:cfg.Seed__AdminLogin,password:cfg.Seed__AdminPassword},auth:null,cookies:null});assert.equal(r.status,200);cookie=r.headers.get('set-cookie').split(';')[0];const data=await r.json();token=data.accessToken;admin=data.user;assert.equal(admin.mustChangePassword,true);assert.equal((await request('/cashboxes')).status,403);const changed=await request('/auth/change-password',{method:'POST',body:{oldPassword:cfg.Seed__AdminPassword,newPassword:crypto.randomBytes(16).toString('hex')+'Aa1'}});assert.equal(changed.status,200);const oldToken=token;token=(await changed.json()).accessToken;cookie=changed.headers.get('set-cookie').split(';')[0];assert.equal((await request('/auth/me',{auth:oldToken})).status,401);});
  const currencies=await ok('/currencies');const suffix=Date.now();
  await test('Branches are seeded and cashboxes expose branch context',async()=>{const branches=await ok('/branches');assert.ok(branches.some(x=>x.city==='Душанбе'));assert.ok(branches.some(x=>x.city==='Худжанд'));assert.ok(branches.some(x=>x.city==='Бохтар'));});
  box=(await ok('/cashboxes',{method:'POST',body:{code:'T'+suffix,name:'Test cashbox',currencyId:currencies[0].id,balanceLimit:null,branchId:1}})).id;
@@ -209,6 +212,8 @@ try{
   assert.equal(pdf.status,200,await(!pdf.ok?pdf.text():Promise.resolve('')));
   assert.equal(Buffer.from(await pdf.arrayBuffer()).subarray(0,4).toString(),'%PDF');
  });
+ await runBusinessCases({test,request,ok,date,box,income,suffix});
+ await runP0Cases({test,request,ok,date,income,expense,suffix,currencies});
  await test('CSV and PDF exports reject more than 10000 rows before producing a file',async()=>{
   sql(`INSERT INTO "Operations" ("CashboxId","Date","Type","Status","Amount","Description","CategoryId","DocumentNumber","PostingSeq","IsReversal","RequestKey","CreatedBy","PostedBy","PostedAt","CreatedAt","UpdatedAt","Version") SELECT ${box},'${date}'::date,'income','posted',0.01,'Export cap fixture',${income},'CAP-'||n::text,100000+n,false,gen_random_uuid(),'${admin.id}'::uuid,'${admin.id}'::uuid,NOW(),NOW(),NOW(),1 FROM generate_series(1,10001) AS n;`);
   for(const path of [`/reports/cash.csv?cashboxId=${box}&from=${date}&to=${date}`,`/reports/cash.pdf?cashboxId=${box}&from=${date}&to=${date}`]){

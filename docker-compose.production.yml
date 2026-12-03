@@ -53,6 +53,11 @@ services:
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__CashDb: Host=db;Database=faiza_cash;Username=faiza_runtime;Password=${RUNTIME_DB_PASSWORD:?Set a separate runtime DB password}
       Jwt__Key: ${JWT__KEY:?Set a production JWT key}
+      Recovery__SmtpHost: ${RECOVERY_SMTP_HOST:-}
+      Recovery__SmtpPort: ${RECOVERY_SMTP_PORT:-587}
+      Recovery__From: ${RECOVERY_FROM:-}
+      Recovery__SmtpUser: ${RECOVERY_SMTP_USER:-}
+      Recovery__SmtpPassword: ${RECOVERY_SMTP_PASSWORD:-}
       Jwt__Issuer: FaizaCash
       Jwt__Audience: FaizaCash
       RefreshCookie__Secure: "true"
@@ -64,6 +69,14 @@ services:
       ForwardedHeaders__ForwardLimit: 1
       AllowedHosts: ${FAIZA_DOMAIN:?Set FAIZA_DOMAIN}
       Logs__Directory: /tmp/faiza-logs
+      DataProtection__KeysDirectory: /keys
+      ConnectionStrings__RestoreTest: Host=db;Database=faiza_cash_restore;Username=faiza_runtime;Password=${RUNTIME_DB_PASSWORD:?Set a separate runtime DB password}
+      Backups__IntervalHours: ${BACKUP_INTERVAL_HOURS:-0}
+      Backups__EncryptionKey: ${BACKUP_ENCRYPTION_KEY:?Set a base64 32-byte backup encryption key}
+      Security__RequireTwoFactor: ${REQUIRE_TWO_FACTOR:-true}
+    volumes:
+      - protection-keys-production:/keys
+      - backups-production:/backups
     depends_on:
       provision-runtime:
         condition: service_completed_successfully
@@ -106,6 +119,8 @@ networks:
         - subnet: 172.30.2.0/24
 
 volumes:
+  protection-keys-production:
+  backups-production:
   postgres-production:
   caddy-data:
   caddy-config:
