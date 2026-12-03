@@ -1,5 +1,5 @@
 /* ============================================================
-   FAIZA GOLD — animations.css
+   Faiza Cash: animations.css
    Дополнительные CSS-анимации и утилитарные классы
    ============================================================ */
 
@@ -13,17 +13,6 @@
   to {
     opacity: 1;
     transform: translateY(0);
-  }
-}
-
-@keyframes slideInRight {
-  from {
-    opacity: 0;
-    transform: translateX(100%);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
   }
 }
 
@@ -59,10 +48,10 @@
   animation: scaleIn 0.2s ease both;
 }
 
-/* ---- Toast (slideInRight поверх appear из app.css) ---- */
+/* ---- Toast: появляется снизу, выезд из-за края давал горизонтальную прокрутку ---- */
 
 .toast {
-  animation: slideInRight 0.25s ease both;
+  animation: fadeInUp 0.25s ease both;
 }
 
 /* ---- Skeleton-загрузчики ---- */

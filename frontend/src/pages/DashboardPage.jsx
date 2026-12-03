@@ -2,6 +2,8 @@ import React,{useEffect,useState} from 'react';
 import {ResponsiveContainer,BarChart,Bar,LineChart,Line,XAxis,YAxis,Tooltip,CartesianGrid,Legend} from 'recharts';
 import {routeHash} from '../utils/route.js';
 import {api} from '../services/api.js';
+import {dateText} from '../utils/format.js';
+import {t} from '../i18n/index.js';
 
 const money=(value,c='TJS')=>{
   const raw=String(value??0),negative=raw.startsWith('-'),[whole='0',fraction='']=raw.replace(/^-/, '').split('.');
@@ -19,6 +21,9 @@ const iso=value=>{
   const parts=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Dushanbe',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(value)).map(x=>[x.type,x.value]));
   return `${parts.year}-${parts.month}-${parts.day}`;
 };
+const debtStatusText={open:t('Открыта'),partially_paid:t('Частично оплачена'),paid:t('Оплачена')};
+const shortDate=value=>dateText(value).slice(0,5);
+const shortAmount=value=>Math.abs(value)>=1000?(value/1000).toLocaleString('ru-RU',{maximumFractionDigits:1})+'\u00a0'+t('тыс.'):value;
 const presets={
   today:()=>({from:iso(Date.now()),to:iso(Date.now())}),
   yesterday:()=>({from:iso(Date.now()-86400000),to:iso(Date.now()-86400000)}),
@@ -26,7 +31,7 @@ const presets={
   month30:()=>({from:iso(Date.now()-29*86400000),to:iso(Date.now())}),
   month:()=>({from:iso(Date.now()).slice(0,8)+'01',to:iso(Date.now())})
 };
-function Loading(){return <div className="v5-skeleton" role="status" aria-label="Загрузка"><i/><i/><i/></div>}
+function Loading(){return <div className="v5-skeleton" role="status" aria-label={t('Загрузка')}><i/><i/><i/></div>}
 
 export function DashboardPage({onDocument,currency='TJS',boxes=[],categories=[],parties=[]}){
   const [result,setResult]=useState(null);
@@ -50,61 +55,76 @@ export function DashboardPage({onDocument,currency='TJS',boxes=[],categories=[],
     return()=>controller.abort();
   },[query]);
   const series=(d.cashflow||[]).map(x=>({...x,income:Number(x.income),expense:Number(x.expense),net:Number(x.net)}));
+  const expenses = (d.categories || []).filter(item => item.type === 'expense');
+  const expensePercent = amount => Number(d.expense) > 0 ? 100 * Number(amount) / Number(d.expense) : 0;
   const balanceSeries=(d.balanceTrend||[]).map(x=>({...x,balance:Number(x.balance)}));
   const periods=[
-    ['Сегодня','todayIncome','todayExpense'],
-    ['7 дней','weekIncome','weekExpense'],
-    ['Месяц','monthIncome','monthExpense']
+    [t('Сегодня'),'todayIncome','todayExpense'],
+    [t('7 дней'),'weekIncome','weekExpense'],
+    [t('Месяц'),'monthIncome','monthExpense']
   ];
-  const kpis=[
-    ['Остаток',d.totalBalance,'money'],
-    ['Приход',d.income,'money'],
-    ['Расход',d.expense,'money'],
-    ...(d.canViewDebts?[['Просроченный долг',d.overdue,'money']]:[]),
-    ['Чистый поток',d.net,'money'],
-    ['Операции',d.operationCount,'num'],
-    ['Активные кассы',d.activeCashboxes,'num'],
-    ['Открытые смены',d.openShifts?.length||0,'num'],
-    ['Переводы',d.transfers,'money']
+  const overdue=Boolean(d.canViewDebts)&&exceeds(d.overdue??0,0);
+  const facts=[
+    [t('Операции'),d.operationCount],
+    [t('Активные кассы'),d.activeCashboxes],
+    [t('Открытые смены'),d.openShifts?.length||0],
+    [t('Переводы'),money(d.transfers,currency)]
   ];
+  const axis={fontSize:12,fill:'var(--muted)'};
+  const tooltip={background:'var(--panel)',color:'var(--text)',borderColor:'var(--border)',borderRadius:8};
+  const boxName=id=>d.balances?.find(b=>b.id===id)?.name||t('Касса');
   return <section className="v5-page dashboard-view">
-    <div className="v5-toolbar">
+    <div className="v5-toolbar dashboard-filters">
       <div className="quick-periods">
-        {[['today','Сегодня'],['yesterday','Вчера'],['week','7 дней'],['month30','30 дней'],['month','Месяц']].map(([id,label])=><button key={id} type="button" onClick={()=>setF({...f,...presets[id]()})}>{label}</button>)}
+        {[['today',t('Сегодня')],['yesterday',t('Вчера')],['week',t('7 дней')],['month30',t('30 дней')],['month',t('Месяц')]].map(([id,label])=><button key={id} type="button" aria-pressed={f.from===presets[id]().from && f.to===presets[id]().to} onClick={()=>setF({...f,...presets[id]()})}>{label}</button>)}
       </div>
-      <label>С <input type="date" value={f.from} onChange={e=>setF({...f,from:e.target.value})}/></label>
-      <label>По <input type="date" value={f.to} onChange={e=>setF({...f,to:e.target.value})}/></label>
-      <select aria-label="Филиал" value={f.branchId} onChange={e=>setF({...f,branchId:e.target.value,cashboxId:''})}><option value="">Все филиалы</option>{[...new Map(boxes.map(x=>[x.branchId,x])).values()].map(x=><option key={x.branchId} value={x.branchId}>{x.branch}</option>)}</select>
-      <select aria-label="Касса" value={f.cashboxId} onChange={e=>setF({...f,cashboxId:e.target.value})}><option value="">Все кассы</option>{boxes.filter(x=>!f.branchId||String(x.branchId)===f.branchId).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select>
-      <details className="dashboard-extra"><summary>Дополнительные фильтры{f.categoryId||f.counterpartyId?' · активны':''}</summary>
-      <select aria-label="Категория" value={f.categoryId} onChange={e=>setF({...f,categoryId:e.target.value})}><option value="">Все категории</option>{categories.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select>
-      <select aria-label="Контрагент" value={f.counterpartyId} onChange={e=>setF({...f,counterpartyId:e.target.value})}><option value="">Все контрагенты</option>{parties.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select>
+      <label>{t('С')} <input type="date" max={f.to} value={f.from} onChange={e=>setF({...f,from:e.target.value})}/></label>
+      <label>{t('По')} <input type="date" min={f.from} value={f.to} onChange={e=>setF({...f,to:e.target.value})}/></label>
+      <select aria-label={t('Филиал')} value={f.branchId} onChange={e=>setF({...f,branchId:e.target.value,cashboxId:''})}><option value="">{t('Все филиалы')}</option>{[...new Map(boxes.map(x=>[x.branchId,x])).values()].map(x=><option key={x.branchId} value={x.branchId}>{x.branch}</option>)}</select>
+      <select aria-label={t('Касса')} value={f.cashboxId} onChange={e=>setF({...f,cashboxId:e.target.value})}><option value="">{t('Все кассы')}</option>{boxes.filter(x=>!f.branchId||String(x.branchId)===f.branchId).map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select>
+      <details className="dashboard-extra"><summary>{t('Дополнительные фильтры')}{f.categoryId||f.counterpartyId?(' '+t('· активны')):''}</summary>
+      <select aria-label={t('Категория')} value={f.categoryId} onChange={e=>setF({...f,categoryId:e.target.value})}><option value="">{t('Все категории')}</option>{categories.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select>
+      <select aria-label={t('Контрагент')} value={f.counterpartyId} onChange={e=>setF({...f,counterpartyId:e.target.value})}><option value="">{t('Все контрагенты')}</option>{parties.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select>
       </details>
     </div>
     {current?.error?<div className="error" role="alert">{current.error}</div>:!current?<Loading/>:<>
-    <p className="muted">Остаток на {d.period?.to||f.to}</p>
-    <p className="muted">Приход и расход не включают межкассовые переводы. Переводы показаны отдельным показателем. Суммы одной валюты учёта.</p>
-    <div className="v5-kpis dashboard-metrics">{kpis.map(([label,value,kind])=>{
-      const overdue = label==='Просроченный долг' && exceeds(value,0);
-      return <div className={overdue?'stat metric-overdue':'stat'} key={label}>
-        <span className="stat-label">{label}</span>
-        <strong className="stat-value" key={String(value)}>{kind==='money'?money(value,currency):value}</strong>
-      </div>;
-    })}</div>
-    <section className="panel dashboard-attention" aria-labelledby="dashboard-attention-title">
-      <h2 id="dashboard-attention-title">Требует внимания</h2>
-      {d.warnings?.length?<ul>{d.warnings.map((item,index)=><li key={item.code+':'+index}>{item.message}{item.amount!=null&&<strong>{money(item.amount,currency)}</strong>} {item.cashboxId && <a href={routeHash({page:"operations",box:item.cashboxId,from:f.from,to:f.to,status:"posted"})}>Документы кассы</a>}{item.code==="overdue_debt" && <a href="#/debts">Задолженности</a>}</li>)}</ul>:<p className="muted">В выбранных кассах и периоде отклонений не обнаружено.</p>}
+    <section className="balance-summary" aria-label={t('Остаток')}>
+      <div className="balance-total">
+        <span>{t('Остаток на')} {dateText(d.period?.to||f.to)}</span>
+        <strong>{money(d.totalBalance,currency)}</strong>
+        <dl className="balance-facts">{facts.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      </div>
+      <dl className="balance-flow">
+        <div className="flow-income"><dt>{t('Приход')}</dt><dd>{money(d.income,currency)}</dd></div>
+        <div className="flow-expense"><dt>{t('Расход')}</dt><dd>{money(d.expense,currency)}</dd></div>
+        <div><dt>{t('Чистый поток')}</dt><dd>{money(d.net,currency)}</dd></div>
+        {d.canViewDebts&&<div className={overdue?'flow-overdue':''}><dt>{t('Просроченный долг')}</dt><dd>{money(d.overdue,currency)}</dd></div>}
+      </dl>
     </section>
-    <section className="panel"><div className="panel-heading"><h2>Приход и расход за периоды</h2></div><div className="v5-kpis">{periods.map(([label,income,expense])=><div className="stat" key={label}><span className="stat-label">{label}</span><strong className="stat-value">+ {money(d.periodTotals?.[income],currency)}</strong><span className="stat-label">− {money(d.periodTotals?.[expense],currency)}</span></div>)}</div></section>
+    <p className="muted dashboard-note">{t('Приход и расход не включают межкассовые переводы. Переводы показаны отдельным показателем. Суммы одной валюты учёта.')}</p>
+    <section className="panel dashboard-attention" aria-labelledby="dashboard-attention-title">
+      <h2 id="dashboard-attention-title">{t('Требует внимания')}</h2>
+      {d.warnings?.length?<ul>{d.warnings.map((item,index)=><li key={item.code+':'+index}>{item.message}{item.amount!=null&&<strong>{money(item.amount,currency)}</strong>} {item.cashboxId && <a href={routeHash({page:"operations",box:item.cashboxId,from:f.from,to:f.to,status:"posted"})}>{t('Документы кассы')}</a>}{['shift_discrepancy','stale_shift'].includes(item.code) && <a href="#/shifts">{t('Кассовые смены')}</a>}{item.code==="backup_failed" && <a href="#/backups">{t('Резервные копии')}</a>}{item.code==="overdue_debt" && <a href="#/debts">{t('Задолженности')}</a>}</li>)}</ul>:<p className="muted">{t('В выбранных кассах и периоде отклонений не обнаружено.')}</p>}
+    </section>
+    <section className="panel chart-panel"><div className="panel-heading"><div><h2>{t('Динамика денежного остатка')}</h2><p>{t('По выбранным доступным кассам, с учётом переводов')}</p></div></div><div className="chart">{balanceSeries.length?<ResponsiveContainer width="100%" height="100%"><LineChart data={balanceSeries} margin={{top:8,right:20,bottom:0,left:10}}><CartesianGrid vertical={false} stroke="var(--border)"/><XAxis dataKey="date" tickFormatter={shortDate} minTickGap={24} tick={axis}/><YAxis width={72} tickFormatter={shortAmount} tick={axis}/><Tooltip labelFormatter={dateText} contentStyle={tooltip} formatter={value=>money(value,currency)}/><Line type="stepAfter" dataKey="balance" name={t('Остаток')} stroke="var(--income)" strokeWidth={2} dot={false} isAnimationActive={!reduceMotion}/></LineChart></ResponsiveContainer>:<p className="empty">{t('Нет данных за период.')}</p>}</div></section>
     <div className="chart-grid">
-      <section className="panel chart-panel"><div className="panel-heading"><div><h2>Приход, расход и поток</h2><p>Внешний оборот без межкассовых переводов</p></div></div><div className="chart">{series.length?<ResponsiveContainer width="100%" height="100%"><BarChart data={series}><CartesianGrid vertical={false} stroke="var(--border)"/><XAxis dataKey="date" tick={{fontSize:11,fill:'var(--muted)'}}/><YAxis tick={{fontSize:11,fill:'var(--muted)'}}/><Tooltip contentStyle={{background:'var(--panel)',borderColor:'var(--border)'}}/><Legend/><Bar dataKey="income" name="Приход" fill="#168568" isAnimationActive={!reduceMotion}/><Bar dataKey="expense" name="Расход" fill="#b07837" isAnimationActive={!reduceMotion}/><Bar dataKey="net" name="Поток" fill="#3d6f8f" isAnimationActive={!reduceMotion}/></BarChart></ResponsiveContainer>:<p className="empty">Нет внешнего оборота за период.</p>}</div></section>
-      <section className="panel"><div className="panel-heading"><h2>Расход по категориям</h2></div><div className="category-distribution">{(d.categories||[]).filter(x=>x.type==='expense').map(x=><div className="category-line" key={x.name}><div><span>{x.name}</span><strong>{money(x.amount,currency)}</strong></div></div>)}{!(d.categories||[]).some(x=>x.type==='expense')&&<p className="muted">Нет расходов.</p>}</div></section>
+      <section className="panel chart-panel"><div className="panel-heading"><div><h2>{t('Приход и расход по дням')}</h2><p>{t('Внешний оборот без межкассовых переводов')}</p></div></div><div className="chart">{series.length?<ResponsiveContainer width="100%" height="100%"><BarChart data={series} margin={{top:8,right:15,bottom:0,left:10}} barGap={2}><CartesianGrid vertical={false} stroke="var(--border)"/><XAxis dataKey="date" tickFormatter={shortDate} minTickGap={24} tick={axis}/><YAxis width={72} tickFormatter={shortAmount} tick={axis}/><Tooltip labelFormatter={dateText} contentStyle={tooltip} formatter={value=>money(value,currency)}/><Legend formatter={name=><span className="legend-text">{name}</span>}/><Bar dataKey="income" name={t('Приход')} fill="var(--income)" radius={[3,3,0,0]} isAnimationActive={!reduceMotion}/><Bar dataKey="expense" name={t('Расход')} fill="var(--expense)" radius={[3,3,0,0]} isAnimationActive={!reduceMotion}/></BarChart></ResponsiveContainer>:<p className="empty">{t('Нет внешнего оборота за период.')}</p>}</div></section>
+      <section className="panel"><div className="panel-heading"><h2>{t('Расход по категориям')}</h2></div><div className="category-distribution">{expenses.map(item => <div className="category-line" key={item.name}>
+        <div><span>{item.name}</span><strong>{money(item.amount,currency)}</strong></div>
+        <small>{expensePercent(item.amount).toLocaleString('ru-RU',{maximumFractionDigits:1})}{t('% расходов')}</small>
+        <div className="expense-track" aria-hidden="true"><i style={{width:expensePercent(item.amount)+'%'}}/></div>
+      </div>)}{!expenses.length&&<p className="muted">{t('Нет расходов.')}</p>}</div></section>
     </div>
-    <section className="panel chart-panel"><div className="panel-heading"><div><h2>Динамика денежного остатка</h2><p>По выбранным доступным кассам, с учётом переводов</p></div></div><div className="chart">{balanceSeries.length?<ResponsiveContainer width="100%" height="100%"><LineChart data={balanceSeries}><CartesianGrid vertical={false} stroke="var(--border)"/><XAxis dataKey="date" tick={{fontSize:11,fill:'var(--muted)'}}/><YAxis tick={{fontSize:11,fill:'var(--muted)'}}/><Tooltip contentStyle={{background:'var(--panel)',borderColor:'var(--border)'}} formatter={value=>money(value,currency)}/><Line type="monotone" dataKey="balance" name="Остаток" stroke="#168568" strokeWidth={2} dot={false} isAnimationActive={!reduceMotion}/></LineChart></ResponsiveContainer>:<p className="empty">Нет данных за период.</p>}</div></section>
-    <h3>Сравнение касс и филиалов</h3>
-    <div className="v5-cards">{(d.balances||[]).map(x=><article className="v5-card" key={x.id}><small>{x.branch}</small><h3>{x.name}</h3><strong>{money(x.balance,currency)}</strong>{x.limit!=null&&exceeds(x.balance,x.limit)&&<span className="badge draft">Лимит превышен</span>}</article>)}</div>
-    <div className="v5-two"><div className="v5-note"><h3>Филиалы</h3>{(d.branches||[]).map(x=><div className="v5-history" key={x.id}>{x.name} · {money(x.balance,currency)}</div>)}</div>{d.canViewDebts&&<div className="v5-note"><h3>Задолженности</h3>{(d.debtStatuses||[]).map(x=><div className="v5-history" key={x.status}>{x.status} · {x.count} · {money(x.total,currency)}</div>)}{(d.debts||[]).map(x=><div className="v5-history" key={x.direction}>{x.direction==='receivable'?'К получению':'К оплате'} · {money(x.total,currency)}</div>)}</div>}</div>
-    <section className="panel"><div className="panel-heading"><h2>Последние операции</h2></div>{(d.latestOperations||[]).map(x=><div className="v5-history" key={x.id}><span>{x.date} · {d.balances?.find(b=>b.id===x.cashboxId)?.name||'Касса'} · {x.transfer?'Перевод':x.type==='income'?'Приход':'Расход'} · {x.description} · {x.status==='posted'?'Проведена':'Черновик'}</span><strong>{money(x.amount,currency)}</strong><button className="button secondary" type="button" onClick={()=>onDocument(x)}>Открыть документ № {x.id}</button></div>)}{!d.latestOperations?.length&&<p className="muted">Операций пока нет.</p>}</section>
+    <section className="panel"><div className="panel-heading"><h2>{t('Приход и расход за периоды')}</h2></div><div className="table-scroll"><table className="compact-table"><thead><tr><th><span className="sr-only">{t('Приход и расход за периоды')}</span></th><th className="numeric">{t('Приход')}</th><th className="numeric">{t('Расход')}</th></tr></thead><tbody>{periods.map(([label,income,expense])=><tr key={label}><td>{label}</td><td className="numeric amount income">+ {money(d.periodTotals?.[income],currency)}</td><td className="numeric amount">− {money(d.periodTotals?.[expense],currency)}</td></tr>)}</tbody></table></div></section>
+    <section className="panel"><div className="panel-heading"><h2>{t('Сравнение касс и филиалов')}</h2></div><div className="table-scroll"><table className="compact-table"><thead><tr><th>{t('Касса')}</th><th>{t('Филиал')}</th><th className="numeric">{t('Остаток')}</th></tr></thead><tbody>{(d.balances||[]).map(x=><tr key={x.id}><td><strong>{x.name}</strong>{x.limit!=null&&exceeds(x.balance,x.limit)&&<span className="badge draft">{t('Лимит превышен')}</span>}</td><td>{x.branch}</td><td className="numeric amount">{money(x.balance,currency)}</td></tr>)}</tbody></table></div></section>
+    <div className="v5-two"><section className="v5-note"><h3>{t('Филиалы')}</h3><dl className="summary-list">{(d.branches||[]).map(x=><div key={x.id}><dt>{x.name}</dt><dd>{money(x.balance,currency)}</dd></div>)}</dl></section>{d.canViewDebts&&<section className="v5-note"><h3>{t('Задолженности')}</h3><dl className="summary-list">{(d.debts||[]).map(x=><div key={x.direction}><dt>{x.direction==='receivable'?t('К получению'):t('К оплате')}</dt><dd>{money(x.total,currency)}</dd></div>)}{(d.debtStatuses||[]).map(x=><div key={x.status}><dt>{debtStatusText[x.status]||x.status} ({x.count})</dt><dd>{money(x.total,currency)}</dd></div>)}</dl></section>}</div>
+    <section className="panel"><div className="panel-heading"><h2>{t('Последние операции')}</h2></div>{d.latestOperations?.length?<div className="table-scroll"><table><thead><tr><th>{t('Документ и дата')}</th><th>{t('Тип и основание')}</th><th>{t('Касса')}</th><th>{t('Состояние')}</th><th className="numeric">{t('Сумма,')} {currency}</th></tr></thead><tbody>{d.latestOperations.map(x=><tr key={x.id}>
+      <td><button className="document-btn" type="button" aria-label={t('Открыть документ №')+' '+x.id} onClick={()=>onDocument(x)}>№ {x.id}</button><small>{dateText(x.date)}</small></td>
+      <td><strong className={'direction '+x.type}>{x.transfer?t('Перевод'):x.type==='income'?t('Приход'):t('Расход')}</strong><div className="operation-description">{x.description}</div></td>
+      <td>{boxName(x.cashboxId)}</td>
+      <td><span className={'badge '+x.status}>{x.status==='posted'?t('Проведена'):t('Черновик')}</span></td>
+      <td className={'numeric amount '+x.type}>{x.type==='income'?'+':'−'} {money(x.amount,'').trim()}</td>
+    </tr>)}</tbody></table></div>:<p className="empty">{t('Операций пока нет.')}</p>}</section>
     </>}
   </section>;
 }

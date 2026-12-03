@@ -1,0 +1,98 @@
+.login-story {
+  background-color: #133d32;
+  background-image: repeating-linear-gradient(0deg, transparent 0 39px, #e3f4dc0a 39px 40px),
+    repeating-linear-gradient(90deg, transparent 0 39px, #e3f4dc0a 39px 40px);
+}
+.story-content h1 {font-size:clamp(48px,7vw,104px); line-height:.98; letter-spacing:-.055em}
+.story-content p,.login-story>small {color:#d0e3d6}
+.login-box {max-width:100%;width:360px}
+.login-box input {font-size:16px;min-height:46px}
+.login-box>p {font-size:14px;line-height:1.55}
+.auth-link {padding:10px 0;min-height:44px;margin-top:8px;border:0;background:transparent;color:var(--text);font:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.auth-status {padding:14px;border-inline-start:3px solid var(--green);background:var(--soft)}
+.quick-periods button[aria-pressed=true] {background:var(--text);color:var(--panel)}
+.expense-track {height:6px;background:var(--border);border-radius:4px;overflow:hidden;margin:7px 0 12px}
+.expense-track i {display:block;height:100%;background:#ab753d;border-radius:inherit;transform-origin:left}
+@media(prefers-reduced-motion:no-preference) {
+  .expense-track i {animation:expense-grow .32s ease-out}
+  @keyframes expense-grow {from {transform:scaleX(0)}}
+}
+.apple-login {margin-top:12px}.apple-button {background:#171717;color:#fff;border:1px solid #666;min-height:44px}.apple-login small {display:block;margin-top:7px;color:var(--muted)}
+/* Экран входа тоже является <main>, но бокового меню на нём нет. */
+main.login-layout {margin-left:0;width:100%}
+.v5-toolbar {font-size:14px;gap:12px;flex-wrap:wrap}
+.v5-toolbar .field {margin-bottom:0;min-width:170px}
+.v5-note,.v5-history,.v5-muted,.v5-card p {font-size:13px}
+.v5-card small {font-size:12px}
+/* Сумма переносится только целиком, цифры числа не разрываются. */
+.v5-kpis {grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr))}
+.v5-kpis .stat-value {display:block;font-size:24px;letter-spacing:-.5px;white-space:normal;overflow-wrap:normal;word-break:normal}
+.v5-kpis .stat small {display:block;margin-top:8px;font-size:13px;color:var(--muted)}
+[data-theme=dark] {color-scheme:dark}
+/* Скрытые подписи в таблице не должны растягивать страницу. */
+.table-scroll {position:relative}
+/* Последние операции в аналитике: строка на всю ширину, сумма и кнопка справа. */
+.dashboard-view .panel>.v5-kpis {padding:0 18px 18px}
+.dashboard-view .panel>.v5-history {display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:16px;margin:0 18px 10px}
+.dashboard-view .category-line small {font-size:12px}
+@media(max-width:768px) {.dashboard-view .panel>.v5-history {grid-template-columns:minmax(0,1fr);gap:8px}}
+/* Двухфакторный вход */
+.qr-code {display:block;width:200px;max-width:100%;margin:12px 0;border-radius:8px}
+.totp-secret {overflow-wrap:anywhere}
+.recovery-codes {display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin:16px 0;padding:0;list-style:none}
+.recovery-codes code {display:block;padding:8px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px}
+tfoot td {border-top:2px solid var(--border)}
+.language-button {white-space:nowrap}
+.login-box .language-button {float:right}
+.backups-panel>.field-hint {margin:0;padding:16px 22px}
+.report-period label {display:flex;flex-direction:column;gap:6px;font-size:13px}
+/* В Manrope нет таджикских букв ғ, ӣ, қ, ӯ, ҳ, ҷ: весь текст выводится одним системным шрифтом. */
+:root:lang(tg),:root:lang(tg) :is(button,input,select,textarea) {font-family:'Segoe UI',Arial,sans-serif}
+
+/* Сводка остатка: одна главная сумма, рядом движение за период. */
+.balance-summary { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--panel); }
+.balance-total { padding: 26px 28px; background: #194735; color: #fff; }
+[data-theme=dark] .balance-total { background: #214e38; }
+.balance-total > span { color: #d9eadb; }
+.balance-total > strong { display: block; margin-block: 6px 26px; font-size: clamp(30px, 3.6vw, 48px); line-height: 1.15; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.balance-summary dl, .summary-list { margin: 0; display: block; }
+.balance-summary dd, .summary-list dd { font-variant-numeric: tabular-nums; }
+.balance-summary .balance-facts { display: flex; flex-wrap: wrap; gap: 12px 28px; }
+.balance-facts dt { color: #d9eadb; font-size: 13px; }
+.balance-facts dd { font-size: 16px; font-weight: 650; }
+.balance-summary .balance-flow { display: flex; flex-direction: column; }
+.balance-flow > div { flex: 1; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 16px; padding: 14px 24px; }
+.balance-flow > div + div { border-top: 1px solid var(--border); }
+.balance-flow dt { font-size: 14px; }
+.balance-flow dd { font-size: 19px; font-weight: 750; }
+.balance-flow .flow-overdue dt, .balance-flow .flow-overdue dd { color: var(--danger); }
+.dashboard-note { margin: 0; }
+.dashboard-view .chart-grid { margin-bottom: 0; }
+.legend-text { color: var(--text); font-size: 13px; }
+.compact-table { min-width: 420px; }
+.compact-table td { padding-block: 12px; }
+.compact-table .badge { margin-top: 4px; }
+.summary-list > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; padding-block: 9px; border-top: 1px solid var(--border); }
+.summary-list dd { color: var(--text); font-weight: 650; }
+.dashboard-attention a { margin-inline-start: .6rem; color: var(--green); }
+[data-theme=dark] .dashboard-attention a { color: #94d6b4; }
+
+/* Таблица вне панели получает её фон, иначе строки лежат на фоне страницы. */
+.v5-page > .table-scroll { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
+.v5-page > .table-scroll th { border-top: 0; }
+.v5-page > .table-scroll tr:last-child td { border-bottom: 0; }
+
+.nav-label { text-transform: none; letter-spacing: 0; font-size: 13px; }
+.story-content h1 span { color: inherit; }
+.language-button:lang(tg) { font-family: 'Segoe UI', Arial, sans-serif; }
+@media (max-width: 900px) { .balance-summary { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .balance-total { padding: 20px; } .balance-flow > div { padding: 12px 20px; } }
+.balance-total { display: flex; flex-direction: column; }
+.balance-total > .balance-facts { margin-top: auto; }
+.balance-flow > div { align-content: center; }
+.dashboard-view .expense-track i { background: var(--expense); }
+@media (max-width: 480px) {
+  .compact-table { min-width: 0; }
+  .compact-table th, .compact-table td { padding-inline: 10px; font-size: 13px; }
+  .compact-table .amount { font-size: 13px; }
+}

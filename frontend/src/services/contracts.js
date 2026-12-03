@@ -1,3 +1,4 @@
+import {t} from '../i18n/index.js';
 export class ContractError extends Error {
   constructor(message) { super(message); this.name = 'ContractError'; }
 }
@@ -7,14 +8,16 @@ export function userContract(user) {
       typeof user.fullName !== 'string' || typeof user.active !== 'boolean' ||
       typeof user.mustChangePassword !== 'boolean' ||
       !Array.isArray(user.roles) || user.roles.some(role => typeof role !== 'string')) {
-    throw new ContractError('Сервер вернул неполные данные пользователя. Обновите список; если ошибка повторяется, обратитесь к администратору.');
+    throw new ContractError(t('Сервер вернул неполные данные пользователя. Обновите список; если ошибка повторяется, обратитесь к администратору.'));
   }
   return user;
 }
 
+export const sessionUser = session => ({...userContract(session.user), twoFactorSetupRequired: session.twoFactorSetupRequired === true});
+
 export function usersPageContract(page) {
   if (!page || !Array.isArray(page.items) || !Number.isInteger(page.total) || page.total < 0) {
-    throw new ContractError('Не удалось прочитать список пользователей: неверный формат ответа сервера.');
+    throw new ContractError(t('Не удалось прочитать список пользователей: неверный формат ответа сервера.'));
   }
   return {...page, items: page.items.map(userContract)};
 }
