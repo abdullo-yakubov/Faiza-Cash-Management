@@ -9,7 +9,7 @@ using FaizaCash.Domain;
 using FaizaCash.Application;
 namespace FaizaCash.Infrastructure;
 public class Audit(CashDb db) { public async Task Add(Guid? user, string action, string entity, long? id, object data) { db.AuditEvents.Add(new() { UserId = user, Action = action, Entity = entity, EntityId = id, Details = System.Text.Json.JsonSerializer.Serialize(data) }); await db.SaveChangesAsync(); } }
-public static class Password { public static bool Valid(string? s) => s is { Length: >= 10 } && s.Any(char.IsLetter) && s.Any(char.IsDigit); public static string Hash(string s) { var salt = RandomNumberGenerator.GetBytes(16); var hash = Rfc2898DeriveBytes.Pbkdf2(s, salt, 600000, HashAlgorithmName.SHA512, 32); return $"{Convert.ToBase64String(salt)}:{Convert.ToBase64String(hash)}"; } public static bool Verify(string s, string stored) { try { var p = stored.Split(':'); var test = Rfc2898DeriveBytes.Pbkdf2(s, Convert.FromBase64String(p[0]), 600000, HashAlgorithmName.SHA512, 32); return CryptographicOperations.FixedTimeEquals(test, Convert.FromBase64String(p[1])); } catch { return false; } } }
+public static class Password { private static readonly string Decoy = Hash(Guid.NewGuid().ToString("N")); /* Неизвестный логин проверяется так же долго, как существующий. */ public static bool VerifyOrDecoy(string s, string? stored) => Verify(s, stored ?? Decoy) && stored is not null; public static bool Valid(string? s) => s is { Length: >= 10 } && s.Any(char.IsLetter) && s.Any(char.IsDigit); public static string Hash(string s) { var salt = RandomNumberGenerator.GetBytes(16); var hash = Rfc2898DeriveBytes.Pbkdf2(s, salt, 600000, HashAlgorithmName.SHA512, 32); return $"{Convert.ToBase64String(salt)}:{Convert.ToBase64String(hash)}"; } public static bool Verify(string s, string stored) { try { var p = stored.Split(':'); var test = Rfc2898DeriveBytes.Pbkdf2(s, Convert.FromBase64String(p[0]), 600000, HashAlgorithmName.SHA512, 32); return CryptographicOperations.FixedTimeEquals(test, Convert.FromBase64String(p[1])); } catch { return false; } } }
 public static class Tokens
 {
     public const string Cookie = "faiza_refresh";
@@ -36,11 +36,11 @@ public static class Tokens
         if(old is not null)old.ReplacedBy=refresh.Id;
         await db.SaveChangesAsync();
         ctx.Response.Cookies.Append(Cookie,raw,Options(ctx,cfg));
-        var claims=new List<Claim>{new(ClaimTypes.NameIdentifier,user.Id.ToString())};
+        var claims=new List<Claim>{new(ClaimTypes.NameIdentifier,user.Id.ToString()), new("session_version", user.SessionVersion.ToString(System.Globalization.CultureInfo.InvariantCulture))};
         claims.AddRange(user.UserRoles.Select(x=>new Claim(ClaimTypes.Role,x.Role.Code)));
         var issuer=cfg["Jwt:Issuer"]??"FaizaCash";
         var audience=cfg["Jwt:Audience"]??"FaizaCash";
         var t=new JwtSecurityToken(issuer,audience,claims,expires:DateTime.UtcNow.AddMinutes(15),signingCredentials:new(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(cfg["Jwt:Key"]!)),SecurityAlgorithms.HmacSha256));
-        return new{accessToken=new JwtSecurityTokenHandler().WriteToken(t),expiresIn=900,user=user.Public()};
+        return new{accessToken=new JwtSecurityTokenHandler().WriteToken(t),expiresIn=900,user=user.Public(),twoFactorSetupRequired=TwoFactor.SetupRequired(cfg,user.TotpEnabled,user.UserRoles.Select(x=>x.Role.Code))};
     }
 }

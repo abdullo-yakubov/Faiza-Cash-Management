@@ -1,3 +1,5 @@
+using FaizaCash.Application;
+using FaizaCash.Domain;
 using FaizaCash.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
@@ -11,6 +13,13 @@ public static class AuditEndpoints
         ["password_changed"]="Изменён пароль",["user_created"]="Создан пользователь",["user_updated"]="Изменён пользователь",
         ["cashbox_created"]="Создана касса",["cash_access_granted"]="Выдан доступ к кассе",["cash_access_revoked"]="Отозван доступ к кассе",["operation_created"]="Создан черновик",["operation_updated"]="Изменён черновик",
         ["operation_deleted"]="Удалён черновик",["operation_posted"]="Проведён кассовый документ",["reversal_created"]="Создано сторно",
+        ["user_password_reset"]="Сброшен пароль сотрудника",["password_recovered"]="Пароль восстановлен по почте",
+        ["two_factor_enabled"]="Включён двухфакторный вход",["two_factor_disabled"]="Отключён двухфакторный вход",["two_factor_reset"]="Сброшен двухфакторный вход сотрудника",["two_factor_failed"]="Неверный код двухфакторного входа",
+        ["shift_opened"]="Открыта смена",["shift_closed"]="Закрыта смена",["cashbox_updated"]="Изменена касса",["cashbox_opening_set"]="Установлен начальный остаток",["settings_updated"]="Изменены настройки организации",
+        ["settlement_cancelled"]="Отменена задолженность",["settlement_responsible_changed"]="Изменён ответственный за задолженность",["representative_receipt_cancelled"]="Отменена расписка представителя",["backup_created"]="Создана резервная копия",["backup_verified"]="Проверена резервная копия",
+        ["backup_restore_tested"]="Проверено восстановление копии",["branch_created"]="Создан филиал",["branch_updated"]="Изменён филиал",["cash_transfer_posted"]="Проведён межкассовый перевод",
+        ["settlement_created"]="Создана задолженность",["settlement_payment_allocated"]="Погашена задолженность",["settlement_payment_released"]="Погашение отменено сторно",
+        ["representative_receipt_created"]="Зарегистрировано получение денег",["representative_receipt_handed_over"]="Деньги переданы кассиру",["representative_receipt_accepted"]="Деньги приняты в кассу",
         ["report_exported"]="Выгружен отчёт CSV",["pdf_exported"]="Выгружен отчёт PDF",
         ["data_added"]="Добавлена запись",["data_modified"]="Изменена запись",["data_deleted"]="Удалена запись"
     };
@@ -18,7 +27,7 @@ public static class AuditEndpoints
     {
         ["user"]="Пользователь",["User"]="Пользователь",["UserRole"]="Роль пользователя",["Role"]="Роль",
         ["cashbox"]="Касса",["Cashbox"]="Касса",["operation"]="Кассовый документ",["CashOperation"]="Кассовый документ",
-        ["report"]="Отчёт",["Category"]="Категория",["Counterparty"]="Контрагент",["Organization"]="Организация",
+        ["report"]="Отчёт",["shift_report"]="Отчёт по сменам",["branch_report"]="Отчёт по филиалу",["transfer_report"]="Отчёт по переводам",["settlement_report"]="Отчёт по задолженностям",["shift"]="Кассовая смена",["organization"]="Организация",["backup"]="Резервная копия",["branch"]="Филиал",["Branch"]="Филиал",["cash_transfer"]="Перевод",["CashTransfer"]="Перевод",["settlement"]="Задолженность",["Settlement"]="Задолженность",["PaymentAllocation"]="Погашение долга",["representative_receipt"]="Расписка представителя",["RepresentativeReceipt"]="Расписка представителя",["Category"]="Категория",["Counterparty"]="Контрагент",["Organization"]="Организация",
         ["DocumentSequence"]="Нумерация документов",["CashAccess"]="Доступ к кассе",["Currency"]="Валюта",["DocumentType"]="Вид документа",["CashShift"]="Кассовый день",["CashboxOpening"]="Начальный остаток"
     };
     public static void MapAudit(this WebApplication app)
@@ -28,9 +37,10 @@ public static class AuditEndpoints
             users=await db.Users.OrderBy(u=>u.FullName).Select(u=>new {u.Id,u.FullName}).ToListAsync(),
             actions=Actions.Select(x=>new{code=x.Key,name=x.Value}),entities=Entities.Select(x=>new{code=x.Key,name=x.Value})
         }));
-        group.MapGet("",async(CashDb db,DateTime? from,DateTime? to,Guid? userId,string? entity,string? action,bool? includeTechnical,int page=1,int pageSize=50)=>
+        group.MapGet("",async(CashDb db,HttpContext ctx,ICashboxAccess access,string? from,string? to,Guid? userId,string? entity,string? action,bool? includeTechnical,int page=1,int pageSize=50)=>
         {
-            var rows=db.AuditEvents.AsNoTracking().Where(x=>(!from.HasValue||x.CreatedAt>=from)&&(!to.HasValue||x.CreatedAt<=to)&&(!userId.HasValue||x.UserId==userId)&&(entity==null||x.Entity==entity)&&(action==null||x.Action==action));
+            var start=Moment(from,false);var end=Moment(to,true);
+            var rows=(await Visible(db,ctx,access)).AsNoTracking().Where(x=>(!start.HasValue||x.CreatedAt>=start)&&(!end.HasValue||x.CreatedAt<=end)&&(!userId.HasValue||x.UserId==userId)&&(entity==null||x.Entity==entity)&&(action==null||x.Action==action));
             // No events are removed. Technical grouping is an explicit optional filter.
             if(includeTechnical==false)rows=rows.Where(x=>!x.Action.StartsWith("data_") || !(new[]{"CashOperation","DocumentSequence","UserRole","Role","Currency"}).Contains(x.Entity));
             page=Math.Max(1,page);pageSize=Math.Clamp(pageSize,1,100);
@@ -44,11 +54,41 @@ public static class AuditEndpoints
                 var entityName=Entities.GetValueOrDefault(e.Entity,"Запись системы");
                 var userName=e.UserId.HasValue?users.GetValueOrDefault(e.UserId.Value,"Удалённый пользователь"):"Система";
                 var description=entityName;
-                if(e.Entity=="operation"&&e.EntityId.HasValue&&operations.TryGetValue(e.EntityId.Value,out var op))description=$"{(op.Type=="income"?"Приход":"Расход")} · {op.DocumentNumber??$"Черновик №{e.EntityId}"} · {op.Description}";
+                if(e.Entity=="operation"&&e.EntityId.HasValue&&operations.TryGetValue(e.EntityId.Value,out var op))description=$"{Texts.T(op.Type=="income"?"Приход":"Расход")} · {op.DocumentNumber??Texts.T("Черновик №{0}",e.EntityId)} · {op.Description}";
                 var details=SafeDetails(e.Details);
                 return new {e.Id,e.UserId,e.Action,e.Entity,e.EntityId,e.CreatedAt,details,userName,actionName,entityName,description,isTechnical=e.Action.StartsWith("data_")};
             })});
         });
+    }
+    /// <summary>Дата без времени — это день Душанбе, для «по» берётся его конец. Иначе ожидается момент со смещением.</summary>
+    private static DateTime? Moment(string? value,bool endOfDay)
+    {
+        if(string.IsNullOrWhiteSpace(value))return null;
+        var culture=System.Globalization.CultureInfo.InvariantCulture;
+        if(DateOnly.TryParseExact(value,"yyyy-MM-dd",culture,System.Globalization.DateTimeStyles.None,out var day)&&day.Year is >1900 and <9000)
+        {
+            var utc=TimeZoneInfo.ConvertTimeToUtc((endOfDay?day.AddDays(1):day).ToDateTime(TimeOnly.MinValue),TimeZoneInfo.FindSystemTimeZoneById("Asia/Dushanbe"));
+            return endOfDay?utc.AddTicks(-10):utc;
+        }
+        return DateTimeOffset.TryParse(value,culture,System.Globalization.DateTimeStyles.AssumeUniversal,out var moment)?moment.UtcDateTime:throw new BusinessException("Некорректная дата журнала.",400);
+    }
+
+    /// <summary>Администратор видит весь журнал, остальные — свои действия, справочники и события назначенных касс.</summary>
+    private static async Task<IQueryable<AuditEvent>> Visible(CashDb db,HttpContext ctx,ICashboxAccess access)
+    {
+        if(ctx.User.IsInRole("admin"))return db.AuditEvents;
+        var user=ctx.UserId();
+        var boxes=await access.AllowedCashboxes(user,ctx.RequestAborted);
+        var debts=db.Settlements.Visible(await BranchScope.Allowed(ctx,db,access)).Select(x=>x.Id);
+        return db.AuditEvents.Where(x=>x.UserId==user
+            ||x.Entity=="Category"||x.Entity=="Counterparty"||x.Entity=="DocumentType"
+            ||x.EntityId!=null&&(
+                (x.Entity=="cashbox"||x.Entity=="Cashbox"||x.Entity=="CashAccess")&&boxes.Contains(x.EntityId.Value)
+                ||(x.Entity=="operation"||x.Entity=="CashOperation")&&db.Operations.Any(o=>o.Id==x.EntityId&&boxes.Contains(o.CashboxId))
+                ||(x.Entity=="shift"||x.Entity=="CashShift")&&db.Shifts.Any(s=>s.Id==x.EntityId&&boxes.Contains(s.CashboxId))
+                ||(x.Entity=="cash_transfer"||x.Entity=="CashTransfer")&&db.Transfers.Any(t=>t.Id==x.EntityId&&boxes.Contains(t.SourceCashboxId)&&boxes.Contains(t.TargetCashboxId))
+                ||(x.Entity=="representative_receipt"||x.Entity=="RepresentativeReceipt")&&db.RepresentativeReceipts.Any(r=>r.Id==x.EntityId&&boxes.Contains(r.CashboxId))
+                ||(x.Entity=="settlement"||x.Entity=="Settlement")&&debts.Contains(x.EntityId.Value)));
     }
     private static string SafeDetails(string raw)
     {

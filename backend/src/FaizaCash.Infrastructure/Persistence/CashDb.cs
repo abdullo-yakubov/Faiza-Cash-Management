@@ -11,7 +11,7 @@ public class CashDb(DbContextOptions<CashDb> options, ICurrentActor? actor = nul
         var events=ChangeTracker.Entries().Where(e=>e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
             .Where(e=>e.Entity is not AuditEvent and not RefreshToken and not LoginAttempt)
             .Select(e=>{
-                var fields=new[]{"Name","Code","Active","FullName","Currency","BalanceLimit","Amount","Description","Date","Type","Status"};
+                var fields=new[]{"Name","Code","Active","FullName","Currency","BalanceLimit","Amount","Description","Date","Type","Status","OpeningBalance","ClosingBalance","ClosingDifference","ClosingNote","ResponsibleId","CancelReason"};
                 object? Safe(object? value)=>value is decimal amount?amount.ToString("0.00",CultureInfo.InvariantCulture):value;
                 var changes=e.Properties.Where(p=>fields.Contains(p.Metadata.Name)&&(e.State!=EntityState.Modified||p.IsModified))
                     .ToDictionary(p=>p.Metadata.Name,p=>new {before=e.State==EntityState.Added?null:Safe(p.OriginalValue),after=e.State==EntityState.Deleted?null:Safe(p.CurrentValue)});
@@ -32,6 +32,7 @@ public class CashDb(DbContextOptions<CashDb> options, ICurrentActor? actor = nul
 
         b.Entity<Organization>().HasKey(x=>x.Id);
         b.Entity<User>().HasIndex(x=>x.Login).IsUnique();
+        b.Entity<User>().Property(x=>x.RecoveryCodes).HasDefaultValueSql("'{}'::text[]");
         b.Entity<Role>().HasIndex(x=>x.Code).IsUnique();
         b.Entity<UserRole>().HasKey(x=>new{x.UserId,x.RoleId});
 
@@ -57,8 +58,10 @@ public class CashDb(DbContextOptions<CashDb> options, ICurrentActor? actor = nul
         b.Entity<Counterparty>().ToTable(t=>t.HasCheckConstraint("CK_Counterparties_Kind","\"Kind\" IN ('client','supplier','employee','other')"));
         b.Entity<Settlement>().Property(x=>x.TotalAmount).HasPrecision(18,2); b.Entity<Settlement>().Property(x=>x.PaidAmount).HasPrecision(18,2);
         b.Entity<Settlement>().HasOne(x=>x.Counterparty).WithMany().HasForeignKey(x=>x.CounterpartyId).OnDelete(DeleteBehavior.Restrict);
-        b.Entity<Settlement>().HasIndex(x=>new{x.CounterpartyId,x.Status});
-        b.Entity<Settlement>().ToTable(t=>{t.HasCheckConstraint("CK_Settlements_Direction","\"Direction\" IN ('receivable','payable')");t.HasCheckConstraint("CK_Settlements_Basis","\"BasisType\" IN ('order','delivery','return','manual') AND char_length(btrim(\"BasisReference\")) BETWEEN 1 AND 120");t.HasCheckConstraint("CK_Settlements_Amounts","\"TotalAmount\" > 0 AND \"PaidAmount\" >= 0 AND \"PaidAmount\" <= \"TotalAmount\"");});
+        b.Entity<Settlement>().HasIndex(x=>new{x.CounterpartyId,x.Status}); b.Entity<Settlement>().HasIndex(x=>new{x.Status,x.DueDate}); b.Entity<Settlement>().HasIndex(x=>new{x.CreatedBy,x.RequestKey}).IsUnique(); b.Entity<Settlement>().Property(x=>x.RequestKey).HasDefaultValueSql("gen_random_uuid()");
+        b.Entity<Settlement>().HasOne(x=>x.Branch).WithMany().HasForeignKey(x=>x.BranchId).OnDelete(DeleteBehavior.Restrict); b.Entity<Settlement>().HasOne(x=>x.Responsible).WithMany().HasForeignKey(x=>x.ResponsibleId).OnDelete(DeleteBehavior.Restrict); b.Entity<Settlement>().HasOne<User>().WithMany().HasForeignKey(x=>x.CreatedBy).OnDelete(DeleteBehavior.Restrict); b.Entity<Settlement>().HasOne<User>().WithMany().HasForeignKey(x=>x.CancelledBy).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<RepresentativeReceipt>().HasOne<User>().WithMany().HasForeignKey(x=>x.CancelledBy).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<Settlement>().ToTable(t=>{t.HasCheckConstraint("CK_Settlements_Status","\"Status\" IN ('open','partially_paid','paid','cancelled') AND (\"Status\" <> 'cancelled' OR (\"PaidAmount\" = 0 AND \"CancelledAt\" IS NOT NULL))");t.HasCheckConstraint("CK_Settlements_Direction","\"Direction\" IN ('receivable','payable')");t.HasCheckConstraint("CK_Settlements_Basis","\"BasisType\" IN ('order','delivery','return','manual') AND char_length(btrim(\"BasisReference\")) BETWEEN 1 AND 120");t.HasCheckConstraint("CK_Settlements_Amounts","\"TotalAmount\" > 0 AND \"PaidAmount\" >= 0 AND \"PaidAmount\" <= \"TotalAmount\"");});
         b.Entity<PaymentAllocation>().Property(x=>x.Amount).HasPrecision(18,2); b.Entity<PaymentAllocation>().HasIndex(x=>new{x.SettlementId,x.OperationId}).IsUnique(); b.Entity<PaymentAllocation>().HasOne(x=>x.Settlement).WithMany(x=>x.Allocations).HasForeignKey(x=>x.SettlementId).OnDelete(DeleteBehavior.Restrict); b.Entity<PaymentAllocation>().HasOne(x=>x.Operation).WithMany().HasForeignKey(x=>x.OperationId).OnDelete(DeleteBehavior.Restrict); b.Entity<PaymentAllocation>().HasOne<User>().WithMany().HasForeignKey(x=>x.CreatedBy).OnDelete(DeleteBehavior.Restrict);
         b.Entity<DocumentType>(entity=>
         {
@@ -106,12 +109,16 @@ public class CashDb(DbContextOptions<CashDb> options, ICurrentActor? actor = nul
         b.Entity<CashShift>().HasOne<User>().WithMany().HasForeignKey(x=>x.ClosedBy).OnDelete(DeleteBehavior.Restrict);
         b.Entity<CashShift>().ToTable(t=>t.HasCheckConstraint("CK_CashShifts_Status","\"Status\" IN ('open','closed')"));
         b.Entity<CashTransfer>().Property(x=>x.Amount).HasPrecision(18,2);
-        b.Entity<CashTransfer>().HasIndex(x=>x.RequestKey).IsUnique();
+        b.Entity<CashTransfer>().HasIndex(x=>new{x.CreatedBy,x.RequestKey}).IsUnique();
         b.Entity<CashTransfer>().HasOne<Cashbox>().WithMany().HasForeignKey(x=>x.SourceCashboxId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<CashTransfer>().HasOne<Cashbox>().WithMany().HasForeignKey(x=>x.TargetCashboxId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<CashTransfer>().HasOne<CashOperation>().WithMany().HasForeignKey(x=>x.SourceOperationId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<CashTransfer>().HasOne<CashOperation>().WithMany().HasForeignKey(x=>x.TargetOperationId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<CashTransfer>().ToTable(t=>t.HasCheckConstraint("CK_CashTransfers_Values","\"SourceCashboxId\" <> \"TargetCashboxId\" AND \"Amount\" > 0"));
-        b.Entity<RepresentativeReceipt>().Property(x=>x.Amount).HasPrecision(18,2); b.Entity<RepresentativeReceipt>().HasIndex(x=>x.RequestKey).IsUnique(); b.Entity<RepresentativeReceipt>().HasOne(x=>x.Counterparty).WithMany().HasForeignKey(x=>x.CounterpartyId).OnDelete(DeleteBehavior.Restrict); b.Entity<RepresentativeReceipt>().ToTable(t=>{t.HasCheckConstraint("CK_RepresentativeReceipts_Amount","\"Amount\" > 0");t.HasCheckConstraint("CK_RepresentativeReceipts_Status","\"Status\" IN ('collected','handed_over','accepted','cancelled')");t.HasCheckConstraint("CK_RepresentativeReceipts_Basis","\"BasisType\" IN ('order','delivery','return','manual')");});
+        b.Entity<RepresentativeReceipt>().HasOne<CashOperation>().WithMany().HasForeignKey(x=>x.OperationId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<RepresentativeReceipt>().HasIndex(x=>x.OperationId).IsUnique();
+        b.Entity<RepresentativeReceipt>().HasOne<User>().WithMany().HasForeignKey(x=>x.RepresentativeId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<RepresentativeReceipt>().HasOne<Cashbox>().WithMany().HasForeignKey(x=>x.CashboxId).OnDelete(DeleteBehavior.Restrict);
+        b.Entity<RepresentativeReceipt>().Property(x=>x.Amount).HasPrecision(18,2); b.Entity<RepresentativeReceipt>().HasIndex(x=>new{x.CreatedBy,x.RequestKey}).IsUnique(); b.Entity<RepresentativeReceipt>().HasOne(x=>x.Counterparty).WithMany().HasForeignKey(x=>x.CounterpartyId).OnDelete(DeleteBehavior.Restrict); b.Entity<RepresentativeReceipt>().ToTable(t=>{t.HasCheckConstraint("CK_RepresentativeReceipts_Amount","\"Amount\" > 0");t.HasCheckConstraint("CK_RepresentativeReceipts_Status","\"Status\" IN ('collected','handed_over','accepted','cancelled')");t.HasCheckConstraint("CK_RepresentativeReceipts_Basis","\"BasisType\" IN ('order','delivery','return','manual')");});
     }
 }

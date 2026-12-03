@@ -13,3 +13,9 @@ ALTER DEFAULT PRIVILEGES FOR ROLE faiza_migrator IN SCHEMA public
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO faiza_runtime;
 ALTER DEFAULT PRIVILEGES FOR ROLE faiza_migrator IN SCHEMA public
     GRANT USAGE, SELECT ON SEQUENCES TO faiza_runtime;
+
+-- Отдельная база для проверки копий. Рабочая база роли faiza_runtime не принадлежит.
+SELECT 'CREATE DATABASE faiza_cash_restore OWNER faiza_runtime'
+WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname='faiza_cash_restore')
+\gexec
+REVOKE CONNECT ON DATABASE faiza_cash_restore FROM PUBLIC;

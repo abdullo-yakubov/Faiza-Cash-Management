@@ -2,6 +2,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using FaizaCash.Application;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
@@ -12,6 +13,7 @@ namespace FaizaCash.Infrastructure.Services;
 
 public sealed record BackupInfo(string Id, DateTime CreatedAt, long SizeBytes, string Sha256, string Status, string? Error);
 public sealed record BackupManifest(int FormatVersion, string Id, DateTime CreatedAt, long SizeBytes, string Sha256, string[] Migrations);
+public sealed record RestoreTestResult(string Id, int Tables, long Operations, long AuditEvents, decimal TotalBalance, int Migrations, double Seconds);
 public sealed record BackupStatus(DateTime? LastAttemptAt, DateTime? LastSuccessfulAt, string Status, string? Error, double IntervalHours, int RetentionDays);
 
 public sealed class BackupService(IConfiguration configuration, IHostEnvironment environment, ILogger<BackupService> logger)
@@ -19,6 +21,7 @@ public sealed class BackupService(IConfiguration configuration, IHostEnvironment
     private readonly string root = Path.GetFullPath(configuration["Backups:Directory"] ?? Path.Combine(environment.ContentRootPath, ".runtime", "backups"));
     private readonly string? pgBin = configuration["Backups:PostgresBin"];
     private readonly string connectionString = configuration.GetConnectionString("CashDb") ?? throw new InvalidOperationException("CashDb is not configured.");
+    private readonly byte[]? encryptionKey = BackupCrypto.Key(configuration["Backups:EncryptionKey"]);
     private readonly SemaphoreSlim gate = new(1, 1);
 
     public double IntervalHours => Math.Clamp(configuration.GetValue<double>("Backups:IntervalHours"), 0, 8760);
@@ -77,6 +80,7 @@ public sealed class BackupService(IConfiguration configuration, IHostEnvironment
     {
         await gate.WaitAsync(ct);
         DateTime? previousSuccess = null;
+        string? temporary = null;
         try
         {
             Directory.CreateDirectory(root);
@@ -87,7 +91,10 @@ public sealed class BackupService(IConfiguration configuration, IHostEnvironment
             var file = Path.Combine(root, id + ".dump");
             var migrations = await ReadMigrations(connectionString, ct);
 
-            var pgDumpArgs = new string[] { "--no-password", "--format=custom", "--file", file };
+            // Открытый дамп существует только до шифрования.
+            var plain = encryptionKey is null ? file : file + ".plain";
+            temporary = encryptionKey is null ? null : plain;
+            var pgDumpArgs = new string[] { "--no-password", "--format=custom", "--file", plain };
             await RunAsync("pg_dump", pgDumpArgs, ct);
 
             var currentMigrations = await ReadMigrations(connectionString, ct);
@@ -96,8 +103,9 @@ public sealed class BackupService(IConfiguration configuration, IHostEnvironment
                 throw new InvalidDataException("Схема изменилась во время копирования. Повторите после завершения миграции.");
             }
 
-            var pgRestoreArgs = new string[] { "--list", file };
+            var pgRestoreArgs = new string[] { "--list", plain };
             await RunAsync("pg_restore", pgRestoreArgs, ct);
+            if (encryptionKey is not null) BackupCrypto.Encrypt(plain, file, encryptionKey);
 
             var size = new FileInfo(file).Length;
             if (size == 0)
@@ -116,7 +124,99 @@ public sealed class BackupService(IConfiguration configuration, IHostEnvironment
         {
             logger.LogError("Backup failed ({ErrorType}).", ex.GetType().Name);
             await SaveStatus(new BackupStatus(DateTime.UtcNow, previousSuccess, "failed", "Ошибка резервного копирования. Проверьте доступ к PostgreSQL и его утилитам на сервере.", IntervalHours, RetentionDays), CancellationToken.None);
-            throw;
+            if (ex is OperationCanceledException)
+            {
+                throw;
+            }
+
+            throw new BusinessException("Ошибка резервного копирования. Проверьте доступ к PostgreSQL и его утилитам на сервере.", 502);
+        }
+        finally
+        {
+            if (temporary is not null) File.Delete(temporary);
+            gate.Release();
+        }
+    }
+
+    public async Task<BackupInfo> VerifyAsync(string id, CancellationToken ct)
+    {
+        try
+        {
+            return await VerifyFileAsync(id, ct);
+        }
+        catch (Exception ex) when (ex is InvalidDataException or IOException or JsonException or InvalidOperationException)
+        {
+            logger.LogError("Backup verification failed ({ErrorType}).", ex.GetType().Name);
+            throw new BusinessException("Копия повреждена: файл не соответствует манифесту. Используйте другую копию.", 409);
+        }
+    }
+
+    private async Task<BackupInfo> VerifyFileAsync(string id, CancellationToken ct)
+    {
+        var file = Resolve(id);
+        var manifest = await ReadManifest(file, ct);
+        var hash = await HashAsync(file, ct);
+        ValidateManifest(manifest, id, new FileInfo(file).Length, hash);
+
+        await WithPlain(file, plain => RunAsync("pg_restore", ["--list", plain], ct));
+        logger.LogInformation("PostgreSQL backup verified: {BackupId}", id);
+        return new BackupInfo(id, manifest.CreatedAt, manifest.SizeBytes, hash, "verified", null);
+    }
+
+    /// <summary>Проверяет, что тестовая база отделена от рабочей. Имя обязано заканчиваться на _restore.</summary>
+    public static NpgsqlConnectionStringBuilder RestoreTarget(string? target, string working)
+    {
+        if (string.IsNullOrWhiteSpace(target))
+            throw new BusinessException("Восстановление не настроено: отдельная тестовая база данных не сконфигурирована. Рабочая база не изменена.", 501);
+        var restore = new NpgsqlConnectionStringBuilder(target);
+        var source = new NpgsqlConnectionStringBuilder(working);
+        if (restore.Database is not { } name || !name.EndsWith("_restore", StringComparison.Ordinal) || string.Equals(name, source.Database, StringComparison.OrdinalIgnoreCase))
+            throw new BusinessException("Имя тестовой базы должно заканчиваться на _restore и отличаться от рабочей. Восстановление остановлено.", 409);
+        return restore;
+    }
+
+    /// <summary>Разворачивает копию в отдельной базе, сверяет её с манифестом и очищает базу после проверки.</summary>
+    public async Task<RestoreTestResult> RestoreTestAsync(string id, CancellationToken ct)
+    {
+        var target = RestoreTarget(configuration.GetConnectionString("RestoreTest"), connectionString).ConnectionString;
+        await VerifyAsync(id, ct);
+        await gate.WaitAsync(ct);
+        var started = Stopwatch.StartNew();
+        try
+        {
+            var file = Resolve(id);
+            var manifest = await ReadManifest(file, ct);
+            await ExecuteAsync(target, "DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;", ct);
+            try
+            {
+                await WithPlain(file, plain => RunAsync("pg_restore", ["--no-password", "--dbname", new NpgsqlConnectionStringBuilder(target).Database!, "--clean", "--if-exists", "--no-owner", "--no-privileges", "--single-transaction", plain], ct, target));
+                var migrations = await ReadMigrations(target, ct);
+                if (!migrations.SequenceEqual(manifest.Migrations))
+                    throw new BusinessException("Восстановленная схема не совпадает с манифестом копии.");
+                await using var connection = new NpgsqlConnection(target);
+                await connection.OpenAsync(ct);
+                await using var command = new NpgsqlCommand("""
+                    SELECT (SELECT count(*)::int FROM pg_tables WHERE schemaname='public'),
+                           (SELECT count(*) FROM "Operations"), (SELECT count(*) FROM "AuditEvents"),
+                           coalesce((SELECT sum("Amount") FROM "Openings"),0)
+                             + coalesce((SELECT sum(CASE WHEN "Type"='income' THEN "Amount" ELSE -"Amount" END) FROM "Operations" WHERE "Status"='posted'),0)
+                    """, connection);
+                await using var reader = await command.ExecuteReaderAsync(ct);
+                await reader.ReadAsync(ct);
+                var result = new RestoreTestResult(id, reader.GetInt32(0), reader.GetInt64(1), reader.GetInt64(2), reader.GetDecimal(3), migrations.Length, Math.Round(started.Elapsed.TotalSeconds, 1));
+                logger.LogInformation("PostgreSQL backup restore tested: {BackupId}", id);
+                return result;
+            }
+            finally
+            {
+                // Копия содержит рабочие данные, поэтому не остаётся в тестовой базе.
+                await ExecuteAsync(target, "DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;", CancellationToken.None);
+            }
+        }
+        catch (Exception ex) when (ex is NpgsqlException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            logger.LogError("Restore test failed ({ErrorType}).", ex.GetType().Name);
+            throw new BusinessException("Копию не удалось восстановить в тестовой базе. Проверьте доступ к ней и утилиты PostgreSQL. Рабочая база не изменена.", 502);
         }
         finally
         {
@@ -124,17 +224,24 @@ public sealed class BackupService(IConfiguration configuration, IHostEnvironment
         }
     }
 
-    public async Task<BackupInfo> VerifyAsync(string id, CancellationToken ct)
+    private async Task WithPlain(string file, Func<string, Task> action)
     {
-        var file = Resolve(id);
-        var manifest = await ReadManifest(file, ct);
-        var hash = await HashAsync(file, ct);
-        ValidateManifest(manifest, id, new FileInfo(file).Length, hash);
+        if (!BackupCrypto.IsEncrypted(file)) { await action(file); return; }
+        var plain = file + "." + Guid.NewGuid().ToString("N") + ".plain";
+        try
+        {
+            BackupCrypto.Decrypt(file, plain, encryptionKey);
+            await action(plain);
+        }
+        finally { File.Delete(plain); }
+    }
 
-        var verifyArgs = new string[] { "--list", file };
-        await RunAsync("pg_restore", verifyArgs, ct);
-        logger.LogInformation("PostgreSQL backup verified: {BackupId}", id);
-        return new BackupInfo(id, manifest.CreatedAt, manifest.SizeBytes, hash, "verified", null);
+    private static async Task ExecuteAsync(string connection, string sql, CancellationToken ct)
+    {
+        await using var conn = new NpgsqlConnection(connection);
+        await conn.OpenAsync(ct);
+        await using var command = new NpgsqlCommand(sql, conn);
+        await command.ExecuteNonQueryAsync(ct);
     }
 
     public static void ValidateManifest(BackupManifest manifest, string id, long length, string hash)
@@ -149,7 +256,7 @@ public sealed class BackupService(IConfiguration configuration, IHostEnvironment
     {
         if (!Regex.IsMatch(id ?? string.Empty, "^cash-[a-zA-Z0-9-]+$", RegexOptions.CultureInvariant))
         {
-            throw new ArgumentException("Некорректный идентификатор копии.");
+            throw new BusinessException("Некорректный идентификатор копии.", 400);
         }
 
         var file = Path.Combine(root, id + ".dump");
@@ -160,7 +267,7 @@ public sealed class BackupService(IConfiguration configuration, IHostEnvironment
 
         if (!File.Exists(file))
         {
-            throw new FileNotFoundException("Резервная копия не найдена.");
+            throw new BusinessException("Резервная копия не найдена.", 404);
         }
 
         return file;
@@ -223,7 +330,7 @@ public sealed class BackupService(IConfiguration configuration, IHostEnvironment
         return ids.ToArray();
     }
 
-    private async Task RunAsync(string tool, IEnumerable<string> args, CancellationToken ct)
+    private async Task RunAsync(string tool, IEnumerable<string> args, CancellationToken ct, string? database = null)
     {
         var executable = tool + (OperatingSystem.IsWindows() ? ".exe" : string.Empty);
         if (!string.IsNullOrWhiteSpace(pgBin))
@@ -244,7 +351,7 @@ public sealed class BackupService(IConfiguration configuration, IHostEnvironment
             psi.ArgumentList.Add(arg);
         }
 
-        var cs = new NpgsqlConnectionStringBuilder(connectionString);
+        var cs = new NpgsqlConnectionStringBuilder(database ?? connectionString);
         psi.Environment["PGHOST"] = cs.Host;
         psi.Environment["PGPORT"] = cs.Port.ToString(System.Globalization.CultureInfo.InvariantCulture);
         psi.Environment["PGUSER"] = cs.Username;

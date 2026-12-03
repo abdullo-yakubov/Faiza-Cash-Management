@@ -279,6 +279,9 @@ namespace FaizaCash.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<string>("ClosingNote")
+                        .HasColumnType("text");
+
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
@@ -353,9 +356,6 @@ namespace FaizaCash.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("RequestKey")
-                        .IsUnique();
-
                     b.HasIndex("SourceCashboxId");
 
                     b.HasIndex("SourceOperationId");
@@ -363,6 +363,9 @@ namespace FaizaCash.Infrastructure.Migrations
                     b.HasIndex("TargetCashboxId");
 
                     b.HasIndex("TargetOperationId");
+
+                    b.HasIndex("CreatedBy", "RequestKey")
+                        .IsUnique();
 
                     b.ToTable("Transfers", t =>
                         {
@@ -743,6 +746,15 @@ namespace FaizaCash.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("CancelReason")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CancelledBy")
+                        .HasColumnType("uuid");
+
                     b.Property<long>("CashboxId")
                         .HasColumnType("bigint");
 
@@ -758,6 +770,9 @@ namespace FaizaCash.Infrastructure.Migrations
                     b.Property<DateTime?>("HandedOverAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<long?>("OperationId")
+                        .HasColumnType("bigint");
+
                     b.Property<Guid>("RepresentativeId")
                         .HasColumnType("uuid");
 
@@ -770,9 +785,18 @@ namespace FaizaCash.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CancelledBy");
+
+                    b.HasIndex("CashboxId");
+
                     b.HasIndex("CounterpartyId");
 
-                    b.HasIndex("RequestKey")
+                    b.HasIndex("OperationId")
+                        .IsUnique();
+
+                    b.HasIndex("RepresentativeId");
+
+                    b.HasIndex("CreatedBy", "RequestKey")
                         .IsUnique();
 
                     b.ToTable("RepresentativeReceipts", t =>
@@ -825,6 +849,18 @@ namespace FaizaCash.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<long?>("BranchId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("CancelReason")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CancelledBy")
+                        .HasColumnType("uuid");
+
                     b.Property<long>("CounterpartyId")
                         .HasColumnType("bigint");
 
@@ -833,6 +869,9 @@ namespace FaizaCash.Infrastructure.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Direction")
                         .IsRequired()
@@ -845,6 +884,14 @@ namespace FaizaCash.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<Guid>("RequestKey")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasDefaultValueSql("gen_random_uuid()");
+
+                    b.Property<Guid?>("ResponsibleId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text");
@@ -855,7 +902,18 @@ namespace FaizaCash.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("CancelledBy");
+
+                    b.HasIndex("ResponsibleId");
+
                     b.HasIndex("CounterpartyId", "Status");
+
+                    b.HasIndex("CreatedBy", "RequestKey")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "DueDate");
 
                     b.ToTable("Settlements", t =>
                         {
@@ -864,6 +922,8 @@ namespace FaizaCash.Infrastructure.Migrations
                             t.HasCheckConstraint("CK_Settlements_Basis", "\"BasisType\" IN ('order','delivery','return','manual') AND char_length(btrim(\"BasisReference\")) BETWEEN 1 AND 120");
 
                             t.HasCheckConstraint("CK_Settlements_Direction", "\"Direction\" IN ('receivable','payable')");
+
+                            t.HasCheckConstraint("CK_Settlements_Status", "\"Status\" IN ('open','partially_paid','paid','cancelled') AND (\"Status\" <> 'cancelled' OR (\"PaidAmount\" = 0 AND \"CancelledAt\" IS NOT NULL))");
                         });
                 });
 
@@ -889,6 +949,24 @@ namespace FaizaCash.Infrastructure.Migrations
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()
+                        .HasColumnType("text");
+
+                    b.PrimitiveCollection<string[]>("RecoveryCodes")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasDefaultValueSql("'{}'::text[]");
+
+                    b.Property<long>("SessionVersion")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("TotpEnabled")
+                        .HasColumnType("boolean");
+
+                    b.Property<long>("TotpLastStep")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("TotpSecret")
                         .HasColumnType("text");
 
                     b.HasKey("Id");
@@ -1142,9 +1220,31 @@ namespace FaizaCash.Infrastructure.Migrations
 
             modelBuilder.Entity("FaizaCash.Domain.RepresentativeReceipt", b =>
                 {
+                    b.HasOne("FaizaCash.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("CancelledBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FaizaCash.Domain.Cashbox", null)
+                        .WithMany()
+                        .HasForeignKey("CashboxId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("FaizaCash.Domain.Counterparty", "Counterparty")
                         .WithMany()
                         .HasForeignKey("CounterpartyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FaizaCash.Domain.CashOperation", null)
+                        .WithMany()
+                        .HasForeignKey("OperationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FaizaCash.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("RepresentativeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
@@ -1153,13 +1253,37 @@ namespace FaizaCash.Infrastructure.Migrations
 
             modelBuilder.Entity("FaizaCash.Domain.Settlement", b =>
                 {
+                    b.HasOne("FaizaCash.Domain.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FaizaCash.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("CancelledBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("FaizaCash.Domain.Counterparty", "Counterparty")
                         .WithMany()
                         .HasForeignKey("CounterpartyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("FaizaCash.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FaizaCash.Domain.User", "Responsible")
+                        .WithMany()
+                        .HasForeignKey("ResponsibleId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Branch");
+
                     b.Navigation("Counterparty");
+
+                    b.Navigation("Responsible");
                 });
 
             modelBuilder.Entity("FaizaCash.Domain.UserRole", b =>

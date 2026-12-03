@@ -4,6 +4,7 @@ using FaizaCash.Api;
 using FaizaCash.Api.Middleware;
 using System.Security.Claims;
 using System.Text;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
@@ -36,11 +37,22 @@ var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "FaizaCash";
 var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "FaizaCash";
 builder.Services.AddDbContext<CashDb>(x => x.UseNpgsql(cs));
 builder.Services.AddScoped<Audit>();
+// Ключи подписывают ссылки восстановления и шифруют секреты двухфакторного входа, поэтому в контейнере нужен постоянный каталог.
+var protection = builder.Services.AddDataProtection().SetApplicationName("FaizaCash");
+if (builder.Configuration["DataProtection:KeysDirectory"] is { Length: > 0 } keysDirectory)
+    protection.PersistKeysToFileSystem(Directory.CreateDirectory(keysDirectory));
+builder.Services.AddSingleton<TwoFactor>();
+builder.Services.AddSingleton<RecoveryLinks>();
+builder.Services.AddSingleton<RecoveryMail>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<RecoveryMail>());
+builder.Services.AddHttpClient("apple-token", client => client.Timeout = TimeSpan.FromSeconds(15)).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddSingleton<AppleSignIn>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentActor,CurrentActor>();
 builder.Services.AddScoped<ICashboxAccess,CashboxAccessService>();
 builder.Services.AddSingleton<BackupService>();
 builder.Services.AddHostedService<BackupScheduler>();
+builder.Services.AddScoped<IBalanceService,BalanceService>();
 builder.Services.AddScoped<ILedgerService,LedgerService>();
 builder.Services.AddSingleton<IPdfReport,PdfReport>();
 builder.Logging.ClearProviders();
@@ -55,7 +67,16 @@ if (frontendOrigins.Length == 0)
     frontendOrigins = ["http://localhost:8085", "http://127.0.0.1:8085"];
 }
 builder.Services.AddCors(o=>o.AddDefaultPolicy(p=>p.WithOrigins(frontendOrigins).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
-builder.Services.AddRateLimiter(o=> { o.RejectionStatusCode=429; o.AddPolicy("login", c=>System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(c.Connection.RemoteIpAddress?.ToString() ?? "unknown", _=> new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit=15,Window=TimeSpan.FromMinutes(1),QueueLimit=0 })); });
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = 429;
+    void PerAddress(string policy, int permits) => options.AddPolicy(policy, c => System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+        c.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions { PermitLimit = permits, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    PerAddress("login", 15);
+    PerAddress("password", 10);
+    PerAddress("session", 120);
+    PerAddress("backup", 10);
+});
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(x => x.TokenValidationParameters = new()
 {
     ValidateIssuer = true, ValidIssuer = jwtIssuer,
@@ -65,6 +86,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJw
     NameClaimType = ClaimTypes.NameIdentifier, RoleClaimType = ClaimTypes.Role
 });
 builder.Services.AddAuthorization();
+builder.Services.AddOpenApi();
 var app = builder.Build();
 app.UseForwardedHeaders();
 if(app.Environment.IsProduction()||app.Environment.IsStaging()) { app.UseHttpsRedirection(); app.UseHsts(); }
@@ -81,6 +103,8 @@ app.Use(async (c, next) =>
     c.Response.Headers["Content-Security-Policy"] = "default-src 'self'; style-src 'self'; script-src 'self'; base-uri 'self'; frame-ancestors 'none'";
     await next();
 });
+// Язык PDF, CSV и журнала. Принимается только известное значение.
+app.Use((context, next) => { if (context.Request.Headers["X-Faiza-Language"] == "tg") System.Globalization.CultureInfo.CurrentUICulture = FaizaCash.Application.Texts.Tajik; return next(context); });
 app.UseCors(); app.UseMiddleware<RequestMiddleware>(); app.UseRateLimiter(); app.UseAuthentication(); app.UseAuthorization(); app.UseMiddleware<AccessMiddleware>(); app.UseMiddleware<DirectoryCacheMiddleware>();
 using (var scope = app.Services.CreateScope())
 {
@@ -91,5 +115,9 @@ using (var scope = app.Services.CreateScope())
     await ApiEndpoints.Seed(db, builder.Configuration, scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("Seed"));
 }
 
+// Описание API доступно только в разработке и тестах.
+if (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Test")) app.MapOpenApi();
+app.MapRecovery();
+app.MapAppleSignIn();
 app.MapCashApi(builder.Configuration);
 app.Run();
