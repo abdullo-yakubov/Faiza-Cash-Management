@@ -1,6 +1,8 @@
-# FAIZA GOLD / Faiza Cash — Technical Specification V1.1
+# Faiza Cash — Technical Specification V1.1
 
 Дата аудита: 2026-11-15. Статус: **V1.1 PARTIAL / NOT RELEASE READY**.
+
+> Исторический документ. Статусы проверок относятся к 15 ноября 2026 года, последующие изменения описаны в [плане](plan.md).
 
 ## 1. Назначение
 
