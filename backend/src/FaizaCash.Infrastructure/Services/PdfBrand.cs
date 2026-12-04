@@ -19,7 +19,7 @@ public static class PdfBrand
     public static void Header(IContainer container, string organization) =>
         container.Row(row =>
         {
-            row.ConstantItem(40).Height(31).Svg(Emblem);
+            row.ConstantItem(40).Height(31).Svg(Emblem).FitArea();
             row.RelativeItem().PaddingLeft(10).Column(c =>
             {
                 c.Item().Text(Name).FontColor(Blue).Bold().FontSize(12);
