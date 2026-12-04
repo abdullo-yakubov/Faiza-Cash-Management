@@ -1,5 +1,7 @@
 # FAIZA Distribution Company 10.0.0
 
+[Состояние приёмки V10](docs/v10/FINAL_READINESS_REPORT.md) · [Результаты тестов](docs/v10/FINAL_TEST_RESULTS.md)
+
 Система кассового учёта ООО «Фаиза». React 19 и Vite 7 обращаются к ASP.NET Core API. Слой Domain описывает кассы и документы, Application содержит контракты и финансовые правила, Infrastructure сохраняет операции через EF Core и Npgsql. Migrator обновляет схему PostgreSQL.
 
 ![Аналитика](docs/screenshots/desktop-dashboard.png)
