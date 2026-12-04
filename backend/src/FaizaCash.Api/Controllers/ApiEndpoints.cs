@@ -32,6 +32,7 @@ public static void MapCashApi(this WebApplication app, IConfiguration configurat
     MapDashboard(app, configuration);
     MapAnalytics(app);
     MapApproval(app);
+    MapFinance(app);
     MapSecurity(app, configuration);
     app.MapDistributionApi();
 }
