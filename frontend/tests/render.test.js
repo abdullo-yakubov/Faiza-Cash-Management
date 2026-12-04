@@ -35,6 +35,12 @@ test('document dialog keeps actions outside its scroll area and respects draft o
     const password=renderToStaticMarkup(React.createElement(PasswordInput,{name:'password',autoComplete:'new-password'}));
     assert.match(password,/type="password"/);assert.match(password,/autoComplete="new-password"/);assert.match(password,/type="button"/);assert.match(password,/aria-label="Показать пароль"/);assert.match(password,/aria-pressed="false"/);
     const reset=renderToStaticMarkup(React.createElement(OperationDialog,{...base,modal:{kind:'resetPassword',row:{id:'u2',fullName:'Сотрудник'}}}));
-    assert.match(reset,/Сброс пароля сотрудника/);assert.match(reset,/Подтвердите пароль/);assert.match(reset,/Сбросить пароль/);
+    assert.match(reset,/Сброс пароля сотрудника/);assert.match(reset,/Ваш пароль для подтверждения/);assert.match(reset,/Создать ссылку/);assert.doesNotMatch(reset,/Новый временный пароль/);
+    const pending=renderToStaticMarkup(React.createElement(OperationDialog,{...base,modal:{kind:'details',row:{...row,authorId:'u1',requiresApproval:true}}}));
+    assert.match(pending,/Отправить на согласование/);assert.doesNotMatch(pending,/>Провести</);
+    const approved=renderToStaticMarkup(React.createElement(OperationDialog,{...base,modal:{kind:'details',row:{...row,authorId:'u1',requiresApproval:true,status:'approved'}}}));
+    assert.match(approved,/>Провести</);
+    const blocked=renderToStaticMarkup(React.createElement(OperationDialog,{...base,financeWrite:false,modal:{kind:'details',row:{...row,authorId:'u1'}}}));
+    assert.doesNotMatch(blocked,/>Провести</);
   }finally{await server.close();}
 });

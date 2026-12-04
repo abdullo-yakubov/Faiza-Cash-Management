@@ -61,6 +61,7 @@ jobs:
       - run: node tests/catalog.mjs
       - run: node tests/ledger-integrity.mjs
       - run: node tests/features.mjs
+      - run: node tests/v81.mjs
       - run: npm ci
         working-directory: tests/e2e
       - run: node tests/e2e/workday.mjs

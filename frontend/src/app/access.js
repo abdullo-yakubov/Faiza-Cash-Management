@@ -31,14 +31,18 @@ export function canSee(page, userRoles = []) {
 }
 
 // Права на действия в интерфейсе; сервер проверяет их повторно.
-export function abilities(userRoles = []) {
+// separated — Security:SeparateAdminDuties: администратор без финансовой роли не изменяет финансовые данные
+// (сервер отвечает 403 separation_of_duties), поэтому такие кнопки ему не показываются.
+export function abilities(userRoles = [], separated = false) {
   const has = role => userRoles.includes(role);
   const admin = has(A), accountant = admin || has(B);
+  const financeBlocked = separated && admin && !has(B) && !has(C) && !has(M);
   return {
     admin,
     accountant,
-    writeDocuments: accountant || has(C),
-    collect: accountant || has(M),
+    financeManage: accountant && !financeBlocked,
+    writeDocuments: (accountant || has(C)) && !financeBlocked,
+    collect: (accountant || has(M)) && !financeBlocked,
     approve: has(B) || has(M),
     audit: accountant || has(M) || has(U),
     readOnly: !admin && !has(B) && !has(C) && !has(M) && has(U)

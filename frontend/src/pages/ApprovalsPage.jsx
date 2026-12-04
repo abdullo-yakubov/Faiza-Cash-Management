@@ -4,20 +4,14 @@ import {api} from '../services/api.js';
 import {Dialog} from '../components/Dialog.jsx';
 import {Loading} from '../components/PageParts.jsx';
 import {Pager} from '../components/ui.jsx';
+import {StatusBadge} from '../components/StatusBadge.jsx';
 import {money, dateText, dateTimeText} from '../utils/format.js';
 import {t} from '../i18n/index.js';
 
-export const approvalStatus = {
-  draft: [t('Черновик'), 'draft'], pending_approval: [t('На согласовании'), 'pending'], approved: [t('Согласован'), 'approved'],
-  rejected: [t('Отклонён'), 'rejected'], posted: [t('Проведён'), 'posted']
-};
+
 const tabs = [['pending_approval', t('Ожидают решения')], ['approved', t('Согласованы')], ['rejected', t('Отклонены')], ['posted', t('Проведены')], ['all', t('Все')]];
 const decisionLabels = {submitted: t('Отправлен на согласование'), approved: t('Согласован'), rejected: t('Отклонён')};
 
-export function StatusBadge({status}) {
-  const [label, style] = approvalStatus[status] || [status, 'draft'];
-  return <span className={'badge status-' + style}>{label}</span>;
-}
 
 export function ApprovalsPage({route, onChange, boxes, currency, onDocument}) {
   const tab = route.tab || 'pending_approval';

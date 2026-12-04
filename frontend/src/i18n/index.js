@@ -1,5 +1,3 @@
-import {tg} from './tg.js';
-import {en} from './en.js';
 
 // Ключ перевода — русский текст. Язык читается один раз при загрузке, поэтому смена языка перезагружает
 // страницу: так на экране не остаются строки, вычисленные на прежнем языке.
@@ -9,9 +7,14 @@ export const languages = [
   {code: 'tg', label: 'Тоҷикӣ', short: 'TJ', locale: 'tg-TJ'},
   {code: 'en', label: 'English', short: 'EN', locale: 'en-GB'}
 ];
-const dictionaries = {tg, en};
 const stored = browser ? window.localStorage.getItem('faiza-language') : null;
 export const language = languages.some(item => item.code === stored) ? stored : 'ru';
+// Загружается только словарь выбранного языка: русский интерфейс не скачивает переводы.
+const loaders = {tg: () => import('./tg.js').then(m => m.tg), en: () => import('./en.js').then(m => m.en)};
+const dictionaries = {};
+if (language !== 'ru') dictionaries[language] = await loaders[language]();
+// Для тестов и инструментов: словари других языков подгружаются по запросу.
+export async function loadDictionary(lang) { if (!dictionaries[lang] && loaders[lang]) dictionaries[lang] = await loaders[lang](); return dictionaries[lang]; }
 export const locale = languages.find(item => item.code === language).locale;
 
 export const translate = (text, lang) => {

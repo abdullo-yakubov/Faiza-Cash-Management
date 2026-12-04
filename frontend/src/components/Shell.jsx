@@ -5,7 +5,7 @@ import {LayoutDashboard, ChartNoAxesCombined, ReceiptText, ClipboardCheck, Clock
 import {api} from '../services/api.js';
 import {useServerClock} from '../hooks/useWorkplace.js';
 import {canSee} from '../app/access.js';
-import {rolesText, dateTimeText} from '../utils/format.js';
+import {rolesText, dateTimeText, money} from '../utils/format.js';
 import {PasswordInput} from './PasswordInput.jsx';
 import {Brand} from './ui.jsx';
 import {t, language, languages, locale, switchLanguage} from '../i18n/index.js';
@@ -46,7 +46,7 @@ function Clock24() {
   const time = new Intl.DateTimeFormat(locale, {timeZone: 'Asia/Dushanbe', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'}).format(date);
   const day = new Intl.DateTimeFormat(locale, {timeZone: 'Asia/Dushanbe', weekday: 'short', day: 'numeric', month: 'short'}).format(date);
   return <div className="fc-clock" title={t('Время Душанбе (UTC+5) по часам сервера')}>
-    <time dateTime={date.toISOString()}><strong>{time}</strong><span>{day}</span></time><small>{t('Душанбе')}</small>
+    <time dateTime={date.toISOString()}><strong>{time}</strong><span>{day} · {t('Душанбе')}</span></time>
   </div>;
 }
 
@@ -177,15 +177,44 @@ export function LockScreen({user, box, lockedAt, onUnlock, onLogout}) {
 }
 
 // Командное меню Ctrl+K: переход к разделам и частые действия. Ищет только по разделам, доступным роли.
-export function CommandPalette({user, onClose, onGo, actions}) {
+// Серверный поиск: задержка 250 мс, устаревший запрос отменяется, сервер сам ограничивает выдачу доступными кассами.
+function useServerSearch(query) {
+  const [state, setState] = useState({status: 'idle', data: null});
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) { setState({status: 'idle', data: null}); return; }
+    const controller = new AbortController();
+    setState(s => ({...s, status: 'loading'}));
+    const timer = setTimeout(() => {
+      api('/search?' + new URLSearchParams({q: q.slice(0, 100), limit: 5}), {signal: controller.signal})
+        .then(data => setState({status: 'success', data}))
+        .catch(error => { if (error.name !== 'AbortError') setState({status: error.status === 404 ? 'unsupported' : 'error', data: null}); });
+    }, 250);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [query]);
+  return state;
+}
+
+export function CommandPalette({user, onClose, onGo, actions, onDocument}) {
   const [query, setQuery] = useState(''), [index, setIndex] = useState(0);
   const input = useRef(null);
+  const search = useServerSearch(query);
   const items = useMemo(() => {
     const pages = navigation.flatMap(group => group.items.filter(([id]) => canSee(id, user.roles)).map(([id, label, Icon]) => ({id: 'page:' + id, label, hint: group.label, Icon, run: () => onGo(id)})));
     const all = [...actions, ...pages];
     const q = query.trim().toLocaleLowerCase();
-    return q ? all.filter(item => (item.label + ' ' + item.hint).toLocaleLowerCase().includes(q)) : all;
-  }, [query, user.roles, actions, onGo]);
+    const local = q ? all.filter(item => (item.label + ' ' + item.hint).toLocaleLowerCase().includes(q)) : all;
+    const d = search.data || {};
+    const found = [
+      ...(d.operations || []).map(o => ({id: 'op:' + o.id, label: (o.documentNumber || '№' + o.id) + ' · ' + money(o.amount) + ' TJS', hint: o.description || t('Документ'), Icon: ReceiptText, run: () => onDocument?.(o)})),
+      ...(d.transfers || []).map(x => ({id: 'tr:' + x.id, label: x.number || t('Перевод') + ' №' + x.id, hint: t('Переводы'), Icon: ArrowLeftRight, run: () => onGo('transfers')})),
+      ...(d.shifts || []).map(x => ({id: 'sh:' + x.id, label: x.number || t('Смена') + ' №' + x.id, hint: t('Кассовые смены'), Icon: Clock, run: () => onGo('shifts', {box: String(x.cashboxId || '')})})),
+      ...(d.cashboxes || []).map(x => ({id: 'cb:' + x.id, label: x.name, hint: t('Кассы'), Icon: Wallet, run: () => onGo('operations', {box: String(x.id)})})),
+      ...(d.counterparties || []).map(x => ({id: 'cp:' + x.id, label: x.name, hint: t('Контрагенты'), Icon: Handshake, run: () => onGo('counterparties', {q: x.name})})),
+      ...(d.users || []).map(x => ({id: 'us:' + x.id, label: x.fullName, hint: t('Сотрудники'), Icon: UsersRound, run: () => onGo('users', {q: x.login || x.fullName})}))
+    ];
+    return [...local, ...found];
+  }, [query, user.roles, actions, onGo, search.data, onDocument]);
   useEffect(() => { input.current?.focus(); }, []);
   useEffect(() => { setIndex(0); }, [query]);
   const choose = item => { onClose(); item?.run(); };
@@ -204,7 +233,10 @@ export function CommandPalette({user, onClose, onGo, actions}) {
       <ul id="palette-list" role="listbox" className="fc-palette-list">
         {items.map((item, i) => <li key={item.id} id={'cmd-' + i} role="option" aria-selected={i === index} className={i === index ? 'active' : ''}
           onMouseEnter={() => setIndex(i)} onClick={() => choose(item)}><item.Icon size={17} aria-hidden="true"/><span>{item.label}</span><small>{item.hint}</small>{i === index && <CornerDownLeft size={15} aria-hidden="true"/>}</li>)}
-        {!items.length && <li className="fc-palette-empty">{t('Ничего не найдено')}</li>}
+        {search.status === 'loading' && <li className="fc-palette-empty" role="status">{t('Поиск в документах…')}</li>}
+        {search.status === 'unsupported' && query.trim().length >= 2 && <li className="fc-palette-empty">{t('Поиск по документам на этом сервере недоступен.')}</li>}
+        {search.status === 'error' && <li className="fc-palette-empty">{t('Не удалось выполнить поиск.')}</li>}
+        {!items.length && search.status !== 'loading' && <li className="fc-palette-empty">{t('Ничего не найдено')}</li>}
       </ul>
     </section>
   </div>;

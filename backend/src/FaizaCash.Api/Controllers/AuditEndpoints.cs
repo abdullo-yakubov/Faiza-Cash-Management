@@ -21,6 +21,13 @@ public static class AuditEndpoints
         ["settlement_created"]="Создана задолженность",["settlement_payment_allocated"]="Погашена задолженность",["settlement_payment_released"]="Погашение отменено сторно",
         ["representative_receipt_created"]="Зарегистрировано получение денег",["representative_receipt_handed_over"]="Деньги переданы кассиру",["representative_receipt_accepted"]="Деньги приняты в кассу",
         ["report_exported"]="Выгружен отчёт CSV",["pdf_exported"]="Выгружен отчёт PDF",
+        ["login_blocked"]="Вход временно заблокирован",["login_new_device"]="Вход с нового устройства",["refresh_token_reuse"]="Повторное использование токена сеанса",
+        ["session_locked"]="Рабочее место заблокировано",["session_unlocked"]="Рабочее место разблокировано",["session_unlock_failed"]="Неудачная разблокировка",["session_revoked"]="Сеанс завершён",
+        ["user_sessions_revoked"]="Завершены сеансы сотрудника",["password_change_failed"]="Неудачная смена пароля",["user_password_reset_link"]="Выдана ссылка сброса пароля",["user_password_reset_denied"]="Отказано в сбросе пароля",
+        ["two_factor_setup_started"]="Начато подключение двухфакторного входа",["two_factor_recovery_codes_regenerated"]="Перевыпущены резервные коды",["two_factor_reset_denied"]="Отказано в сбросе двухфакторного входа",
+        ["operation_submitted"]="Документ отправлен на согласование",["operation_approved"]="Документ согласован",["operation_rejected"]="Документ отклонён",["approval_self_denied"]="Попытка самосогласования",
+        ["shift_difference_reviewed"]="Рассмотрено расхождение смены",["cashbox_archived"]="Касса переведена в архив",["security_settings_updated"]="Изменены настройки безопасности",
+        ["access_denied"]="Отказ в доступе",["audit_integrity_checked"]="Проверена целостность журнала",["audit_exported"]="Выгружен журнал аудита",
         ["data_added"]="Добавлена запись",["data_modified"]="Изменена запись",["data_deleted"]="Удалена запись"
     };
     private static readonly Dictionary<string,string> Entities=new()
@@ -28,7 +35,7 @@ public static class AuditEndpoints
         ["user"]="Пользователь",["User"]="Пользователь",["UserRole"]="Роль пользователя",["Role"]="Роль",
         ["cashbox"]="Касса",["Cashbox"]="Касса",["operation"]="Кассовый документ",["CashOperation"]="Кассовый документ",
         ["report"]="Отчёт",["shift_report"]="Отчёт по сменам",["branch_report"]="Отчёт по филиалу",["transfer_report"]="Отчёт по переводам",["settlement_report"]="Отчёт по задолженностям",["shift"]="Кассовая смена",["organization"]="Организация",["backup"]="Резервная копия",["branch"]="Филиал",["Branch"]="Филиал",["cash_transfer"]="Перевод",["CashTransfer"]="Перевод",["settlement"]="Задолженность",["Settlement"]="Задолженность",["PaymentAllocation"]="Погашение долга",["representative_receipt"]="Расписка представителя",["RepresentativeReceipt"]="Расписка представителя",["Category"]="Категория",["Counterparty"]="Контрагент",["Organization"]="Организация",
-        ["DocumentSequence"]="Нумерация документов",["CashAccess"]="Доступ к кассе",["Currency"]="Валюта",["DocumentType"]="Вид документа",["CashShift"]="Кассовый день",["CashboxOpening"]="Начальный остаток"
+        ["DocumentSequence"]="Нумерация документов",["CashAccess"]="Доступ к кассе",["Currency"]="Валюта",["DocumentType"]="Вид документа",["CashShift"]="Кассовый день",["CashboxOpening"]="Начальный остаток",["audit"]="Журнал аудита",["request"]="Запрос к системе",["OperationApproval"]="Согласование"
     };
     public static void MapAudit(this WebApplication app)
     {
@@ -37,10 +44,11 @@ public static class AuditEndpoints
             users=await db.Users.OrderBy(u=>u.FullName).Select(u=>new {u.Id,u.FullName}).ToListAsync(),
             actions=Actions.Select(x=>new{code=x.Key,name=x.Value}),entities=Entities.Select(x=>new{code=x.Key,name=x.Value})
         }));
-        group.MapGet("",async(CashDb db,HttpContext ctx,ICashboxAccess access,string? from,string? to,Guid? userId,string? entity,string? action,bool? includeTechnical,int page=1,int pageSize=50)=>
+        group.MapGet("",async(CashDb db,HttpContext ctx,ICashboxAccess access,string? from,string? to,Guid? userId,string? entity,string? action,bool? includeTechnical,long? cashboxId,long? branchId,string? result,long? entityId,int page=1,int pageSize=50)=>
         {
             var start=Moment(from,false);var end=Moment(to,true);
-            var rows=(await Visible(db,ctx,access)).AsNoTracking().Where(x=>(!start.HasValue||x.CreatedAt>=start)&&(!end.HasValue||x.CreatedAt<=end)&&(!userId.HasValue||x.UserId==userId)&&(entity==null||x.Entity==entity)&&(action==null||x.Action==action));
+            var rows=(await Visible(db,ctx,access)).AsNoTracking().Where(x=>(!start.HasValue||x.CreatedAt>=start)&&(!end.HasValue||x.CreatedAt<=end)&&(!userId.HasValue||x.UserId==userId)&&(entity==null||x.Entity==entity)&&(action==null||x.Action==action)
+                &&(!cashboxId.HasValue||x.CashboxId==cashboxId)&&(!branchId.HasValue||x.BranchId==branchId)&&(result==null||x.Result==result)&&(!entityId.HasValue||x.EntityId==entityId));
             // No events are removed. Technical grouping is an explicit optional filter.
             if(includeTechnical==false)rows=rows.Where(x=>!x.Action.StartsWith("data_") || !(new[]{"CashOperation","DocumentSequence","UserRole","Role","Currency"}).Contains(x.Entity));
             page=Math.Max(1,page);pageSize=Math.Clamp(pageSize,1,100);
@@ -56,7 +64,10 @@ public static class AuditEndpoints
                 var description=entityName;
                 if(e.Entity=="operation"&&e.EntityId.HasValue&&operations.TryGetValue(e.EntityId.Value,out var op))description=$"{Texts.T(op.Type=="income"?"Приход":"Расход")} · {op.DocumentNumber??Texts.T("Черновик №{0}",e.EntityId)} · {op.Description}";
                 var details=SafeDetails(e.Details);
-                return new {e.Id,e.UserId,e.Action,e.Entity,e.EntityId,e.CreatedAt,details,userName,actionName,entityName,description,isTechnical=e.Action.StartsWith("data_")};
+                // Адрес и браузер видят только администратор и аудитор.
+                var investigator=ctx.User.IsInRole("admin")||ctx.User.IsInRole("auditor");
+                return new {e.Id,eventId=e.Id,e.UserId,e.Action,e.Entity,e.EntityId,e.CreatedAt,timestampUtc=e.CreatedAt,details,userName,actionName,entityName,description,isTechnical=e.Action.StartsWith("data_"),
+                    e.UserRole,e.BranchId,e.CashboxId,e.ShiftId,e.Reason,e.Result,e.SessionId,e.CorrelationId,ipAddress=investigator?e.IpAddress:null,userAgent=investigator?e.UserAgent:null};
             })});
         });
     }
