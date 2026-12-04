@@ -110,9 +110,13 @@ app.MapGet("/api/settlements/{id:long}/history", [Authorize(Roles = DebtReaders)
 
 app.MapPost("/api/settlements/{id:long}/allocate", [Authorize(Roles = Admin + "," + Accountant + ",manager")] async (long id, PaymentAllocationInput x, HttpContext ctx, CashDb db, Audit audit) =>
 {
-    if(!Money.IsValid(x.Amount))return Results.BadRequest(); await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted,ctx.RequestAborted);
+    if(!Money.IsValid(x.Amount))return Results.BadRequest();
+    // V10: тот же порядок блокировок, что и при проведении сторно (операция → задолженность), иначе встречные
+    // распределение и сторно одного платежа взаимно блокировались. Serializable — как у остальных денежных записей.
+    await using var tx=await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable,ctx.RequestAborted);
+    var operation=await db.Operations.FromSqlInterpolated($"SELECT * FROM \"Operations\" WHERE \"Id\"={x.OperationId} FOR UPDATE").SingleOrDefaultAsync(ctx.RequestAborted);
     var settlement=await LockSettlement(db,id,ctx,ctx.RequestServices.GetRequiredService<ICashboxAccess>()); if(settlement is null)return Results.NotFound(); if(settlement.Status=="cancelled")return Results.Problem("Задолженность отменена.",statusCode:409);
-    var operation=await db.Operations.FromSqlInterpolated($"SELECT * FROM \"Operations\" WHERE \"Id\"={x.OperationId} FOR UPDATE").SingleOrDefaultAsync(ctx.RequestAborted); if(operation is null||operation.Status!="posted"||operation.CounterpartyId!=settlement.CounterpartyId)return Results.Problem("Платёж должен быть проведён и принадлежать тому же контрагенту.",statusCode:400); await ctx.RequestServices.GetRequiredService<ICashboxAccess>().Require(ctx.UserId(),operation.CashboxId,ctx.RequestAborted);
+    if(operation is null||operation.Status!="posted"||operation.CounterpartyId!=settlement.CounterpartyId)return Results.Problem("Платёж должен быть проведён и принадлежать тому же контрагенту.",statusCode:400); await ctx.RequestServices.GetRequiredService<ICashboxAccess>().Require(ctx.UserId(),operation.CashboxId,ctx.RequestAborted);
     if(operation.IsReversal||operation.ReversalId.HasValue)return Results.Problem("Сторнированный документ нельзя использовать для погашения долга.",statusCode:409);
     var expectedType=settlement.Direction=="receivable"?"income":"expense"; if(operation.Type!=expectedType)return Results.Problem("Направление платежа не соответствует задолженности.",statusCode:400);
     if(await db.PaymentAllocations.AnyAsync(a=>a.SettlementId==id&&a.OperationId==x.OperationId,ctx.RequestAborted))return Results.Problem("Этот платёж уже учтён в задолженности.",statusCode:409);

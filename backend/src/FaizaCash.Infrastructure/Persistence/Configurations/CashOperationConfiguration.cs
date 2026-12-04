@@ -29,6 +29,7 @@ internal sealed class CashOperationConfiguration : IEntityTypeConfiguration<Cash
         builder.ToTable(t =>
         {
             t.HasCheckConstraint("CK_Amount", "\"Amount\" > 0 AND \"Amount\" <= 9999999999999999.99");
+            t.HasCheckConstraint("CK_Operations_RequiredApprovals", "\"RequiredApprovals\" BETWEEN 0 AND 3");
             t.HasCheckConstraint("CK_Type", "\"Type\" IN ('income','expense')");
             t.HasCheckConstraint("CK_Operations_Status", "\"Status\" IN ('draft','pending_approval','approved','rejected','posted')");
             t.HasCheckConstraint("CK_Operations_Approval", "\"Status\" NOT IN ('approved') OR (\"ApprovedBy\" IS NOT NULL AND \"ApprovedBy\" <> \"CreatedBy\")");

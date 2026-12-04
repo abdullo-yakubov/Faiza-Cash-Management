@@ -21,6 +21,14 @@ public static class DocumentSupport
             : null;
     }
 
+    /// <summary>
+    /// V10: документ — сторона внесения/снятия наличных или перемещения денег. Такие документы не сторнируются отдельно,
+    /// иначе вторая сторона (банк или касса-получатель) осталась бы без пары.
+    /// </summary>
+    public static async Task<bool> IsLinkedFinanceDocument(CashDb db, long operationId, CancellationToken cancellationToken) =>
+        await db.CashBankMovements.AnyAsync(x => x.OperationId == operationId, cancellationToken)
+        || await db.CashTransits.AnyAsync(x => x.DispatchOperationId == operationId || x.ReceiveOperationId == operationId || x.ReturnOperationId == operationId, cancellationToken);
+
     /// <summary>Системная категория (например, «Межкассовые переводы»); создаётся при первом обращении.</summary>
     public static async Task<long> SystemCategoryId(CashDb db, string type, string name, CancellationToken cancellationToken)
     {

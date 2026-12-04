@@ -14,6 +14,10 @@ internal sealed class SettlementConfiguration : IEntityTypeConfiguration<Settlem
         builder.HasIndex(x => new { x.CounterpartyId, x.Status });
         builder.HasIndex(x => new { x.Status, x.DueDate });
         builder.HasIndex(x => new { x.CreatedBy, x.RequestKey }).IsUnique();
+        builder.Property(x => x.SourceModule).HasMaxLength(40);
+        builder.Property(x => x.SourceDocumentType).HasMaxLength(40);
+        // V10: один документ-источник — одна задолженность (идемпотентность ISettlementService).
+        builder.HasIndex(x => new { x.SourceModule, x.SourceDocumentType, x.SourceDocumentId }).IsUnique().HasFilter("\"SourceModule\" IS NOT NULL");
         builder.Property(x => x.RequestKey).HasDefaultValueSql("gen_random_uuid()");
         builder.HasOne(x => x.Branch).WithMany().HasForeignKey(x => x.BranchId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne(x => x.Responsible).WithMany().HasForeignKey(x => x.ResponsibleId).OnDelete(DeleteBehavior.Restrict);

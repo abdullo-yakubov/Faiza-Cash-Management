@@ -35,6 +35,20 @@ public class CashDb(DbContextOptions<CashDb> options, ICurrentActor? actor = nul
     public DbSet<PaymentAllocation> PaymentAllocations => Set<PaymentAllocation>();
     public DbSet<RepresentativeReceipt> RepresentativeReceipts => Set<RepresentativeReceipt>();
 
+    // V10 (агент 02): банк, деньги в пути, согласование, казначейство, интеграция.
+    public DbSet<Bank> Banks => Set<Bank>();
+    public DbSet<BankAccount> BankAccounts => Set<BankAccount>();
+    public DbSet<BankTransaction> BankTransactions => Set<BankTransaction>();
+    public DbSet<BankTransfer> BankTransfers => Set<BankTransfer>();
+    public DbSet<CashBankMovement> CashBankMovements => Set<CashBankMovement>();
+    public DbSet<BankStatementImport> BankStatementImports => Set<BankStatementImport>();
+    public DbSet<BankStatementLine> BankStatementLines => Set<BankStatementLine>();
+    public DbSet<CashTransit> CashTransits => Set<CashTransit>();
+    public DbSet<ApprovalLimit> ApprovalLimits => Set<ApprovalLimit>();
+    public DbSet<PlannedPayment> PlannedPayments => Set<PlannedPayment>();
+    public DbSet<Budget> Budgets => Set<Budget>();
+    public DbSet<IntegrationExchange> IntegrationExchanges => Set<IntegrationExchange>();
+
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<AuditSeal> AuditSeals => Set<AuditSeal>();
 

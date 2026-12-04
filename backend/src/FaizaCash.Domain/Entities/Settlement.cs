@@ -22,6 +22,10 @@ public class Settlement
     public DateTime? CancelledAt { get; set; }
     public Guid? CancelledBy { get; set; }
     public DateOnly DueDate { get; set; }
+    /// <summary>Модуль-источник долга (например, sales, purchases, integration:1c) — V10, контракт ISettlementService.</summary>
+    public string? SourceModule { get; set; }
+    public string? SourceDocumentType { get; set; }
+    public long? SourceDocumentId { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public List<PaymentAllocation> Allocations { get; set; } = [];
 }

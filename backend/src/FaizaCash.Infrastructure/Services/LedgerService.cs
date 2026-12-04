@@ -3,7 +3,7 @@ using FaizaCash.Domain;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 namespace FaizaCash.Infrastructure;
-public sealed class LedgerService(CashDb db, Audit audit, ICashboxAccess access) : ILedgerService
+public sealed class LedgerService(CashDb db, Audit audit, ICashboxAccess access, IApprovalPolicy policy) : ILedgerService
 {
     public async Task<object> Post(long id,int expectedVersion,Guid userId,bool privileged,CancellationToken cancellationToken=default)
     {
@@ -35,9 +35,10 @@ public sealed class LedgerService(CashDb db, Audit audit, ICashboxAccess access)
         if(operation.CashboxId!=box.Id)throw new BusinessException("Касса черновика изменилась. Повторите запрос.");
         EnsurePostable(operation.Status);
         // Повторная проверка порога согласования при проведении: порог могли изменить после создания черновика.
-        var threshold=await db.Organizations.Select(x=>x.ApprovalThreshold).SingleAsync(cancellationToken);
-        var approvalRequired=operation.RequiresApproval||ApprovalRules.Required(threshold,operation.Type,operation.Amount,operation.IsReversal,operation.TransferId);
-        if(!ApprovalRules.CanPost(operation.Status,approvalRequired))throw new BusinessException("Документ требует согласования бухгалтера или руководителя.",409);
+        // V10: уровни согласования пересчитываются по текущим правилам; согласования перепроверяются (активность, роль, доступ к кассе).
+        var levels=Math.Max(operation.RequiresApproval?Math.Max(1,operation.RequiredApprovals):0,await policy.RequiredLevels(operation,cancellationToken));
+        if(!ApprovalRules.CanPost(operation.Status,levels>0))throw new BusinessException("Документ требует согласования бухгалтера или руководителя.",409);
+        if(levels>0&&await policy.ValidApprovals(operation,cancellationToken)<levels)throw new BusinessException("Документу нужно дополнительное согласование: правила или полномочия согласующих изменились. Отправьте его на согласование снова.",409);
         if(operation.CreatedBy!=userId&&!privileged)throw new BusinessException("Можно проводить только собственный черновик",403);
         if(!box.Active)throw new BusinessException("Касса неактивна");
         if(!Money.IsValid(operation.Amount))throw new BusinessException("Недопустимая сумма",400);
@@ -63,6 +64,7 @@ public sealed class LedgerService(CashDb db, Audit audit, ICashboxAccess access)
             if(original is null || !ReversalRules.MatchesOriginal(operation,original,today))throw new BusinessException("Сторно не соответствует исходному документу.");
             if(original.ReversalId.HasValue || await db.Operations.AnyAsync(x=>x.ReversalOfId==original.Id&&x.Id!=operation.Id,cancellationToken))throw new BusinessException("Документ уже сторнирован");
             if(original.TransferId.HasValue)throw new BusinessException("Документ перевода нельзя сторнировать отдельно. Оформите обратный перевод.");
+            if(await DocumentSupport.IsLinkedFinanceDocument(db,original.Id,cancellationToken))throw new BusinessException("Документ банковской операции или перемещения денег сторнируется только вместе с ней (обратной операцией).",409);
             original.ReversalId=operation.Id;original.Version++;
             await ReleaseAllocations(original.Id,userId,cancellationToken);
         }

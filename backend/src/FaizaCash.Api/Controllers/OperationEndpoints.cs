@@ -27,7 +27,7 @@ app.MapGet("/api/operations", [Authorize] async (HttpContext ctx,CashDb db,ICash
     return await Paged(ordered, page, pageSize, x => x.View());
 });
 app.MapGet("/api/operations/{id:long}", [Authorize] async (long id,HttpContext ctx,CashDb db,ICashboxAccess access) => { var x = await db.Operations.Include(x => x.Category).Include(x => x.Counterparty).Include(x => x.Author).SingleOrDefaultAsync(x => x.Id == id);if(x is null)return Results.NotFound();await access.Require(ctx.UserId(),x.CashboxId,ctx.RequestAborted);return Results.Ok(x.View()); });
-app.MapPost("/api/operations", [Authorize(Roles = Admin + "," + Accountant + ",cashier")] async (OperationInput x, HttpContext ctx, CashDb db, Audit audit, ICashboxAccess access) =>
+app.MapPost("/api/operations", [Authorize(Roles = Admin + "," + Accountant + ",cashier")] async (OperationInput x, HttpContext ctx, CashDb db, Audit audit, ICashboxAccess access, IApprovalPolicy policy) =>
 {
     await using var tx = await db.Database.BeginTransactionAsync();
     await access.Require(ctx.UserId(),x.CashboxId,ctx.RequestAborted);
@@ -35,11 +35,11 @@ app.MapPost("/api/operations", [Authorize(Roles = Admin + "," + Accountant + ",c
     if (x.RequestKey == Guid.Empty) return Results.Problem("Требуется ключ запроса.",statusCode:400);
     var existing = await db.Operations.FirstOrDefaultAsync(o=>o.CreatedBy==ctx.UserId() && o.RequestKey==x.RequestKey); if(existing != null) { if(existing.CashboxId!=x.CashboxId || existing.Amount!=x.Amount || existing.Type!=x.Type || existing.Date!=x.Date || existing.Description!=x.Description?.Trim() || existing.CategoryId!=x.CategoryId || existing.CounterpartyId!=x.CounterpartyId || existing.DocumentTypeId!=x.DocumentTypeId) return Results.Problem("Ключ уже использован для другого запроса.",statusCode:409); return Results.Ok(existing.View()); }
     var o = new CashOperation { RequestKey = x.RequestKey, CashboxId = x.CashboxId, Date = x.Date, Type = x.Type!, Amount = x.Amount, Description = x.Description!.Trim(), CategoryId = x.CategoryId, CounterpartyId = x.CounterpartyId, DocumentTypeId = x.DocumentTypeId, CreatedBy = ctx.UserId() };
-    o.RequiresApproval=ApprovalRules.Required(await db.Organizations.Select(z=>z.ApprovalThreshold).SingleAsync(ctx.RequestAborted),o.Type,o.Amount,false,null);
+    o.RequiredApprovals=await policy.RequiredLevels(o,ctx.RequestAborted);o.RequiresApproval=o.RequiredApprovals>0;
     await CaptureDocumentSnapshot(db,o,ctx.RequestAborted);
     db.Operations.Add(o); await db.SaveChangesAsync(); await audit.Add(ctx.UserId(), "operation_created", "operation", o.Id, new { o.Type, o.Amount, o.RequiresApproval }, new AuditScope(CashboxId:o.CashboxId)); await tx.CommitAsync(); return Results.Created($"/api/operations/{o.Id}", o.View());
 });
-app.MapPatch("/api/operations/{id:long}", [Authorize(Roles = Admin + "," + Accountant + ",cashier")] async (long id, OperationPatch x, HttpContext ctx, CashDb db, Audit audit, ICashboxAccess access) =>
+app.MapPatch("/api/operations/{id:long}", [Authorize(Roles = Admin + "," + Accountant + ",cashier")] async (long id, OperationPatch x, HttpContext ctx, CashDb db, Audit audit, ICashboxAccess access, IApprovalPolicy policy) =>
 {
     await using var tx=await db.Database.BeginTransactionAsync();
     var o = await db.Operations.FromSqlInterpolated($"SELECT * FROM \"Operations\" WHERE \"Id\"={id} FOR UPDATE").SingleOrDefaultAsync(); if (o is null) return Results.NotFound();
@@ -51,7 +51,7 @@ app.MapPatch("/api/operations/{id:long}", [Authorize(Roles = Admin + "," + Accou
     var bad = await Validate(input, db, o); if (bad is not null) return bad;
     o.CashboxId = input.CashboxId; o.Date = input.Date; o.Type = input.Type!; o.Amount = input.Amount; o.Description = input.Description!.Trim(); o.CategoryId = input.CategoryId; o.CounterpartyId = input.CounterpartyId; o.DocumentTypeId = input.DocumentTypeId; await CaptureDocumentSnapshot(db,o,ctx.RequestAborted); o.Version++; o.UpdatedAt = DateTime.UtcNow;
     // Исправленный отклонённый документ снова становится черновиком; порог согласования пересчитывается.
-    if(!o.IsReversal){o.RequiresApproval=ApprovalRules.Required(await db.Organizations.Select(z=>z.ApprovalThreshold).SingleAsync(ctx.RequestAborted),o.Type,o.Amount,false,null);}
+    if(!o.IsReversal){o.RequiredApprovals=await policy.RequiredLevels(o,ctx.RequestAborted);o.RequiresApproval=o.RequiredApprovals>0;}
     if(o.Status==ApprovalRules.Rejected){o.Status=ApprovalRules.Draft;o.RejectionReason=null;}
     await db.SaveChangesAsync(); await audit.Add(ctx.UserId(), "operation_updated", "operation", id, new { }); await tx.CommitAsync(); return Results.Ok(o.View());
 });
@@ -73,6 +73,7 @@ app.MapPost("/api/operations/{id:long}/reversals", [Authorize(Roles = Admin + ",
     await access.Require(ctx.UserId(),original.CashboxId,ctx.RequestAborted);
     if (original.Status != "posted" || original.IsReversal || original.ReversalId.HasValue || await db.Operations.AnyAsync(o=>o.ReversalOfId==id)) return Results.Problem("Эту операцию нельзя сторнировать.", statusCode: 409);
     if (original.TransferId.HasValue) return Results.Problem("Документ перевода нельзя сторнировать отдельно. Оформите обратный перевод.", statusCode: 409);
+    if (await DocumentSupport.IsLinkedFinanceDocument(db, id, ctx.RequestAborted)) return Results.Problem("Документ банковской операции или перемещения денег сторнируется только вместе с ней (обратной операцией).", statusCode: 409);
     var date = x.Date ?? Local.Today; if (string.IsNullOrWhiteSpace(x.Reason) || date < original.Date || date > Local.Today) return Results.Problem("Укажите причину и корректную дату.", statusCode: 400);
     var reversal = new CashOperation { CashboxId = original.CashboxId, Date = date, Type = original.Type == "income" ? "expense" : "income", Amount = original.Amount, Description = "СТОРНО: " + original.Description, CategoryId = original.CategoryId, CounterpartyId = original.CounterpartyId, OrganizationNameSnapshot=original.OrganizationNameSnapshot,CashboxNameSnapshot=original.CashboxNameSnapshot,CashboxCodeSnapshot=original.CashboxCodeSnapshot,CategoryNameSnapshot=original.CategoryNameSnapshot,CounterpartyNameSnapshot=original.CounterpartyNameSnapshot,DocumentTypeId = original.DocumentTypeId, CreatedBy = ctx.UserId(), IsReversal = true, ReversalOfId = original.Id, ReversalReason=x.Reason!.Trim() };
     db.Operations.Add(reversal); await db.SaveChangesAsync(); await audit.Add(ctx.UserId(), "reversal_created", "operation", original.Id, new { reversal.Id, x.Reason }); await tx.CommitAsync(); return Results.Created($"/api/operations/{reversal.Id}", reversal.View());

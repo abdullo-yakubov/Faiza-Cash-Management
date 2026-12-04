@@ -37,6 +37,8 @@ public class CashOperation
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
     public int Version { get; set; } = 1;
     public bool RequiresApproval { get; set; }
+    /// <summary>Сколько разных согласующих нужно (0 — согласование не требуется). V10: многоуровневое согласование.</summary>
+    public int RequiredApprovals { get; set; }
     public DateTime? SubmittedAt { get; set; }
     public Guid? ApprovedBy { get; set; }
     public DateTime? ApprovedAt { get; set; }
