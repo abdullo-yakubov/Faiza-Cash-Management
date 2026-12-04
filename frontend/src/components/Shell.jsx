@@ -17,7 +17,7 @@ export const navigation = [
     ['shifts', t('Кассовые смены'), Clock], ['transfers', t('Переводы'), ArrowLeftRight], ['debts', t('Задолженности'), HandCoins]]},
   {label: t('Анализ'), items: [['dashboard', t('Аналитика'), ChartNoAxesCombined], ['reports', t('Отчёты'), FileText], ['audit', t('Журнал аудита'), History]]},
   {label: t('Организация'), items: [
-    ['cashboxes', t('Кассы'), Wallet], ['branches', t('Филиалы'), Building2], ['representatives', t('Торговые представители'), Truck],
+    ['cashboxes', t('Кассы'), Wallet], ['branches', t('Филиалы'), Building2], ['company', t('О компании'), Building2], ['partners', t('Партнёры'), Handshake], ['representatives', t('Торговые представители'), Truck],
     ['counterparties', t('Контрагенты'), Handshake], ['categories', t('Категории'), Tags]]},
   {label: t('Администрирование'), items: [['users', t('Сотрудники'), UsersRound], ['backups', t('Резервные копии'), Database], ['settings', t('Настройки'), Settings]]},
   {label: t('Профиль'), items: [['security', t('Безопасность'), ShieldCheck]]}

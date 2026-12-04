@@ -56,11 +56,11 @@ public sealed class RecoveryMail(IServiceScopeFactory scopes, IOptions<RecoveryS
                 if (user is null || address is null) continue;
                 var (subject, body) = job.Kind switch
                 {
-                    "recovery" => ("Восстановление доступа к Faiza Cash",
+                    "recovery" => ("Восстановление доступа к FAIZA Distribution Company",
                         $"Для смены пароля откройте ссылку в течение 15 минут:\n\n{ResetLink(links.Issue(user.Id, user.PasswordHash))}\n\nЕсли запрос отправили не вы, проигнорируйте письмо."),
-                    "admin_reset" => ("Сброс пароля Faiza Cash",
+                    "admin_reset" => ("Сброс пароля FAIZA Distribution Company",
                         $"Администратор подготовил смену вашего пароля. Ссылка действует 24 часа и только один раз:\n\n{ResetLink(links.Issue(user.Id, user.PasswordHash, RecoveryLinks.AdminLifetime))}\n\nПосле смены пароля потребуется вход с двухфакторным кодом."),
-                    "password_changed" => ("Пароль Faiza Cash изменён",
+                    "password_changed" => ("Пароль FAIZA Distribution Company изменён",
                         "Пароль вашей учётной записи изменён, все прежние сеансы завершены. Если это сделали не вы, немедленно обратитесь к администратору."),
                     _ => (null, null)
                 };

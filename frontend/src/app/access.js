@@ -14,6 +14,8 @@ export const sectionRoles = {
   debts: [A, B, M, U],
   reports: [A, B, M, U],
   branches: [A, B, M],
+  company: [A, B, C, M, U],
+  partners: [A, B, C, M, U],
   representatives: [A, B, C, M, U],
   cashboxes: [A, B, C, M, U],
   counterparties: [A, B, C, M, U],

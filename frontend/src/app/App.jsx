@@ -35,8 +35,10 @@ const UsersPage=lazy(()=>import('../pages/UsersPage').then(m=>({default:m.UsersP
 const SecurityPage=lazy(()=>import('../pages/SecurityPage.jsx').then(m=>({default:m.SecurityPage})));
 const ReportsPage=lazy(()=>import('../pages/ReportsPage').then(m=>({default:m.ReportsPage})));
 const ShiftsPage=lazy(()=>import('../pages/ShiftsPage.jsx').then(m=>({default:m.ShiftsPage})));
+const CompanyPage=lazy(()=>import('../pages/CompanyPage.jsx').then(m=>({default:m.CompanyPage})));
+const PartnersPage=lazy(()=>import('../pages/PartnersPage.jsx').then(m=>({default:m.PartnersPage})));
 
-const subtitles={overview:t('Остатки и движение наличных по проведённым документам.'),dashboard:t('Показатели по кассам, филиалам и задолженностям.'),operations:t('Черновики и проведённые кассовые документы.'),approvals:t('Двойной контроль: документы, ожидающие решения второго сотрудника.'),shifts:t('Открытие, закрытие и история кассовых смен.'),transfers:t('Перемещение наличных между кассами и филиалами.'),debts:t('Контрагенты, основания и частичные оплаты.'),branches:t('Филиалы, кассы и доступы сотрудников.'),representatives:t('Деньги торговых точек: от представителя до кассы.'),reports:t('Движение денег, категории и учебная кассовая книга.'),cashboxes:t('Доступные кассы и текущие остатки.'),counterparties:t('Клиенты, поставщики и сотрудники.'),categories:t('Категории прихода и расхода.'),audit:t('Кто, когда и какое действие выполнил.'),users:t('Сотрудники, роли и доступ к кассам.'),backups:t('Создание и проверка целостности копий базы данных.'),settings:t('Параметры организации.'),security:t('Двухфакторный вход, пароль, сеансы и история входов.')};
+const subtitles={overview:t('Остатки и движение наличных по проведённым документам.'),dashboard:t('Показатели по кассам, филиалам и задолженностям.'),operations:t('Черновики и проведённые кассовые документы.'),approvals:t('Двойной контроль: документы, ожидающие решения второго сотрудника.'),shifts:t('Открытие, закрытие и история кассовых смен.'),transfers:t('Перемещение наличных между кассами и филиалами.'),debts:t('Контрагенты, основания и частичные оплаты.'),branches:t('Филиалы, кассы и доступы сотрудников.'),company:t('Проверенные сведения о компании, инфраструктуре и контактах.'),partners:t('Реестр производителей, брендов, клиентов и торговых партнёров.'),representatives:t('Деньги торговых точек: от представителя до кассы.'),reports:t('Движение денег, категории и учебная кассовая книга.'),cashboxes:t('Доступные кассы и текущие остатки.'),counterparties:t('Клиенты, поставщики и сотрудники.'),categories:t('Категории прихода и расхода.'),audit:t('Кто, когда и какое действие выполнил.'),users:t('Сотрудники, роли и доступ к кассам.'),backups:t('Создание и проверка целостности копий базы данных.'),settings:t('Параметры организации.'),security:t('Двухфакторный вход, пароль, сеансы и история входов.')};
 export default function App(){
   const [user,setUser]=useState(null),[boot,setBoot]=useState(true),[route,navigate]=useRoute();
   const [revision,setRevision]=useState(0),[modal,setModal]=useState(null),[busy,setBusy]=useState(false),[busyLabel,setBusyLabel]=useState(''),[formError,setFormError]=useState(''),[actionError,setActionError]=useState(''),[notice,setNotice]=useState(''),[mobile,setMobile]=useState(false),[palette,setPalette]=useState(false),[theme,setTheme]=useState(()=>localStorage.getItem('faiza-theme')||'system');
@@ -107,7 +109,7 @@ export default function App(){
       if(route.page==='reports'){base.set('page',route.index);base.set('pageSize',15);return {summary,points,distribution,book:await api('/reports/cashbook?'+base,{signal})};}
       base.set('pageSize',6);base.set('sort','date_desc');return {summary,points,distribution,rows:await api('/operations?'+base,{signal})};
     }
-    if(['dashboard','approvals','security'].includes(route.page))return {};
+    if(['dashboard','approvals','security','company','partners'].includes(route.page))return {};
     if(route.page==='branches')return await api('/branches',{signal});
     if(['transfers','shifts'].includes(route.page))return {boxes:refs.boxes};
     if(route.page==='debts')return {parties:refs.parties,boxes:refs.boxes};
@@ -206,6 +208,8 @@ export default function App(){
       {route.page==='approvals'&&body&&<ApprovalsPage route={route} onChange={change} boxes={refs.boxes} currency={refs.org.currency} onDocument={details}/>}
       {route.page==='security'&&body&&<SecurityPage user={user} onUser={setUser} onNotice={setNotice} admin={admin} auditor={roles.includes('auditor')}/>}
       {route.page==='branches'&&body&&<BranchesPage admin={admin} onChange={refresh}/>}
+      {route.page==='company'&&body&&<CompanyPage/>}
+      {route.page==='partners'&&body&&<PartnersPage/>}
       {route.page==='transfers'&&body&&<TransfersPage boxes={body.boxes} currency={refs.org.currency} admin={admin} canWrite={canWrite}/>}
       {route.page==='shifts'&&body&&<ShiftsPage boxes={body.boxes} currency={refs.org.currency} canWrite={canWrite}/>}
       {route.page==='debts'&&body&&<DebtsPage users={refs.representatives} canCancel={can.financeManage} parties={body.parties} boxes={body.boxes} currency={refs.org.currency} canWrite={canCollect}/>}

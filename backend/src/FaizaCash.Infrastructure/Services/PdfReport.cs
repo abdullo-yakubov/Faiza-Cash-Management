@@ -18,9 +18,9 @@ public sealed class PdfReport : IPdfReport
             page.Size(PageSizes.A4);page.Margin(42);page.DefaultTextStyle(style=>style.FontSize(11));
             page.Header().Column(column=>
             {
-                column.Item().AlignCenter().Text(organization).Bold().FontColor("#1C5743").FontSize(15);
+                column.Item().Element(x=>PdfBrand.Header(x,organization));
                 column.Item().PaddingTop(20).AlignCenter().Text(title).Bold().FontSize(19);
-                column.Item().PaddingTop(8).AlignCenter().Text(posted?T("ПРОВЕДЁН"):T("ЧЕРНОВИК")).FontColor(posted?"#1C5743":"#8A5A00").Bold();
+                column.Item().PaddingTop(8).AlignCenter().Text(posted?T("ПРОВЕДЁН"):T("ЧЕРНОВИК")).FontColor(posted?"#146B50":"#8A5A00").Bold();
             });
             page.Content().PaddingVertical(24).Column(column=>
             {
@@ -45,7 +45,7 @@ public sealed class PdfReport : IPdfReport
                 });
                 column.Item().PaddingTop(30).Text(T("Учебное представление. Не является утверждённой бухгалтерской формой.")).FontColor(Colors.Grey.Darken1).FontSize(8);
             });
-            page.Footer().AlignRight().Text(t=>{t.Span(T("Faiza Cash · Страница "));t.CurrentPageNumber();t.Span(" / ");t.TotalPages();});
+            page.Footer().Element(PdfBrand.Footer);
         })).GeneratePdf();
     }
 
@@ -56,14 +56,14 @@ public sealed class PdfReport : IPdfReport
         return Document.Create(document=>document.Page(page=>
         {
             page.Size(PageSizes.A4.Landscape());page.Margin(28);page.DefaultTextStyle(s=>s.FontSize(8));
-            page.Header().Column(c=>{c.Item().Text("FAIZA CASH / "+organization).FontColor("#1C5743").Bold().FontSize(12);c.Item().PaddingTop(10).Text(title).FontSize(18).Bold();c.Item().PaddingTop(4).Text(subtitle).FontColor(Colors.Grey.Darken1);});
+            page.Header().Column(c=>{c.Item().Element(x=>PdfBrand.Header(x,organization));c.Item().PaddingTop(10).Text(title).FontSize(18).Bold();c.Item().PaddingTop(4).Text(subtitle).FontColor(Colors.Grey.Darken1);});
             page.Content().PaddingVertical(14).Table(t=>
             {
                 t.ColumnsDefinition(cols=>{for(var i=0;i<headers.Count;i++)cols.RelativeColumn();});
-                t.Header(h=>{foreach(var name in headers)h.Cell().Background("#EAF4ED").Padding(4).Text(name).Bold();});
+                t.Header(h=>{foreach(var name in headers)h.Cell().Background("#E7EAF8").Padding(4).Text(name).Bold();});
                 foreach(var row in rows)foreach(var value in row)t.Cell().BorderBottom(1).BorderColor("#E9EEEB").Padding(4).Text(value);
             });
-            page.Footer().AlignRight().Text(t=>{t.Span(T("Faiza Cash · Страница "));t.CurrentPageNumber();t.Span(" / ");t.TotalPages();});
+            page.Footer().Element(PdfBrand.Footer);
         })).GeneratePdf();
     }
 
@@ -76,7 +76,7 @@ public sealed class PdfReport : IPdfReport
         return Document.Create(document=>document.Page(page=>
         {
             page.Size(balances?PageSizes.A4.Landscape():PageSizes.A4);page.Margin(28);page.DefaultTextStyle(s=>s.FontSize(9));
-            page.Header().Column(c=>{c.Item().Text("FAIZA CASH / "+organization).FontColor("#1C5743").Bold().FontSize(12);c.Item().PaddingTop(12).Text(title).FontSize(20).Bold();c.Item().PaddingTop(6).Text(subtitle).FontColor(Colors.Grey.Darken1);});
+            page.Header().Column(c=>{c.Item().Element(x=>PdfBrand.Header(x,organization));c.Item().PaddingTop(12).Text(title).FontSize(20).Bold();c.Item().PaddingTop(6).Text(subtitle).FontColor(Colors.Grey.Darken1);});
             page.Content().PaddingVertical(18).Column(c=>
             {
                 if(balances)c.Item().Text(T("Остаток на начало: ")+Money(opening));
@@ -100,7 +100,7 @@ public sealed class PdfReport : IPdfReport
                 if(balances)c.Item().PaddingTop(8).Text(T("Остаток на конец: ")+Money(opening+lines.Where(x=>x.Type=="opening").Sum(x=>x.Amount)+income-expense)).Bold().FontSize(12);
                 c.Item().PaddingTop(24).Text(T("Учебное представление. Не является официальной бухгалтерской формой.")).FontColor(Colors.Grey.Darken1).FontSize(8);
             });
-            page.Footer().AlignRight().Text(t=>{t.Span(T("Faiza Cash · Страница "));t.CurrentPageNumber();t.Span(" / ");t.TotalPages();});
+            page.Footer().Element(PdfBrand.Footer);
         })).GeneratePdf();
     }
 }

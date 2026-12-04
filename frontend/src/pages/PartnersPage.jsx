@@ -1,0 +1,9 @@
+import React, {useMemo, useState} from 'react';
+import {ExternalLink, Search} from 'lucide-react';
+import {partners, evidence, kinds, checkedAt} from '../data/company.js';
+
+export function PartnersPage(){
+  const [query,setQuery]=useState(''); const [kind,setKind]=useState('');
+  const rows=useMemo(()=>partners.filter(p=>(!kind||p.kind===kind)&&(!query||[p.name,p.owner,p.country,p.category].join(' ').toLowerCase().includes(query.toLowerCase()))),[query,kind]);
+  return <section className="panel partners-page"><div className="panel-heading"><div><h2>Реестр партнёров и брендов</h2><p className="muted">{rows.length} записей · проверено {checkedAt}</p></div></div><div className="table-filters"><label className="search-label"><span>Поиск</span><span className="search"><Search size={16}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Название, владелец или категория"/></span></label><label className="search-label"><span>Тип</span><select value={kind} onChange={e=>setKind(e.target.value)}><option value="">Все типы</option>{Object.entries(kinds).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label></div><div className="table-scroll"><table><thead><tr><th>Партнёр</th><th>Владелец</th><th>Страна</th><th>Категория</th><th>Доказательство</th><th>Источник</th></tr></thead><tbody>{rows.map(p=><tr key={p.id}><td><strong>{p.name}</strong><small>{p.note}</small></td><td>{p.owner||'—'}</td><td>{p.country||'—'}</td><td>{p.category||'—'}</td><td><span className="badge posted">{evidence[p.evidence]?.label||p.evidence}</span></td><td><a className="text-btn" href={p.source} target="_blank" rel="noreferrer"><ExternalLink size={13}/>Открыть</a></td></tr>)}</tbody></table>{!rows.length&&<p className="empty">Ничего не найдено.</p>}</div></section>;
+}
