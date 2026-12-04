@@ -11,9 +11,18 @@ public static class RateLimitPolicies
     public const string Session = "session";
     public const string Backup = "backup";
     public const string Search = "search";
+    /// <summary>Read-only analytics, BI and job status: heavy aggregate queries.</summary>
+    public const string Analytics = "analytics";
+    /// <summary>Assistant questions: may call the optional local language model.</summary>
+    public const string Assistant = "assistant";
+    /// <summary>Manual start of a background job by an administrator.</summary>
+    public const string Jobs = "jobs";
 
     public static readonly IReadOnlyDictionary<string, int> DefaultPermitsPerMinute = new Dictionary<string, int>
     {
+        [Analytics] = 60,
+        [Assistant] = 20,
+        [Jobs] = 10,
         [Login] = 15,
         [Password] = 10,
         [Session] = 120,

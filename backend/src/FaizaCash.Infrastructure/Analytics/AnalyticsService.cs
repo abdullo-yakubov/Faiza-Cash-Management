@@ -6,19 +6,20 @@ using Microsoft.EntityFrameworkCore;
 namespace FaizaCash.Infrastructure.Analytics;
 
 public sealed record CurrencyForecast(string Currency, decimal CurrentBalance, int HorizonDays, ForecastResult Income, ForecastResult Expense, CashGap Gap);
-public sealed record FinanceAnalytics(DateOnly From, DateOnly To, IReadOnlyList<Insight> Insights, IReadOnlyList<CurrencyForecast> Forecasts, IReadOnlyList<AgingBucket>? Aging, bool Truncated, string Disclaimer);
+public sealed record FinanceAnalytics(DateOnly From, DateOnly To, IReadOnlyList<Insight> Insights, IReadOnlyList<CurrencyForecast> Forecasts, IReadOnlyList<AgingBucket>? Aging, bool Truncated, string Disclaimer, DateTime ComputedAt = default);
 public sealed record ProductForecast(long ProductId, string Product, ForecastResult Demand);
-public sealed record DistributionAnalytics(bool Available, string? Reason, DateOnly From, DateOnly To, IReadOnlyList<Insight> Insights, IReadOnlyList<StockoutRisk> Stockouts, IReadOnlyList<ExpiryRisk> Expiry, IReadOnlyList<Turnover> Turnover, IReadOnlyList<ProductForecast> Forecasts, object? Evaluation, string Disclaimer);
+public sealed record DistributionAnalytics(bool Available, string? Reason, DateOnly From, DateOnly To, IReadOnlyList<Insight> Insights, IReadOnlyList<StockoutRisk> Stockouts, IReadOnlyList<ExpiryRisk> Expiry, IReadOnlyList<Turnover> Turnover, IReadOnlyList<ProductForecast> Forecasts, object? Evaluation, string Disclaimer, DateTime ComputedAt = default);
 
 /// <summary>
 /// Read-only analytics over posted documents. Every query is restricted to the cashboxes and branches in
 /// <see cref="AnalyticsScope"/>, which the API computes on the server. Nothing here writes to the database.
 /// </summary>
-public sealed class AnalyticsService(CashDb db, IBalanceService balances, IDistributionAnalyticsSource distribution)
+public sealed class AnalyticsService(CashDb db, IBalanceService balances, IDistributionAnalyticsSource distribution, AnalyticsCache cache)
 {
     public const int HistoryDays = 180;
     public const int HorizonDays = 30;
-    public const int RowLimit = 20000;
+    /// <summary>Upper bound of duplicate candidates per request; beyond it the result is marked as truncated.</summary>
+    public const int CandidateLimit = 5000;
     private static readonly CultureInfo Ru = CultureInfo.GetCultureInfo("ru-RU");
 
     private sealed record Box(long Id, long BranchId, string Branch, string Code, string Name, string Currency);
@@ -36,7 +37,12 @@ public sealed class AnalyticsService(CashDb db, IBalanceService balances, IDistr
         return (start, end);
     }
 
-    public async Task<FinanceAnalytics> FinanceAsync(AnalyticsScope scope, DateOnly from, DateOnly to, long? branchId, long? cashboxId, CancellationToken ct)
+    /// <summary>Finance analytics for the scope; reused for <see cref="AnalyticsSettings.CacheSeconds"/> (see <see cref="AnalyticsCache"/>).</summary>
+    public Task<FinanceAnalytics> FinanceAsync(AnalyticsScope scope, DateOnly from, DateOnly to, long? branchId, long? cashboxId, CancellationToken ct) =>
+        cache.GetOrAddAsync($"finance|{AnalyticsCache.ScopeKey(scope)}|{from:O}|{to:O}|{branchId}|{cashboxId}",
+            async token => (await ComputeFinanceAsync(scope, from, to, branchId, cashboxId, token)) with { ComputedAt = DateTime.UtcNow }, ct);
+
+    private async Task<FinanceAnalytics> ComputeFinanceAsync(AnalyticsScope scope, DateOnly from, DateOnly to, long? branchId, long? cashboxId, CancellationToken ct)
     {
         var boxes = await Boxes(scope, branchId, cashboxId, ct);
         var ids = boxes.Select(x => x.Id).ToArray();
@@ -44,11 +50,15 @@ public sealed class AnalyticsService(CashDb db, IBalanceService balances, IDistr
         var insights = new List<Insight>();
 
         // Daily totals per cashbox for forecasting and period comparison: aggregated in PostgreSQL.
-        var daily = await db.Operations.AsNoTracking()
+        // Grouped by category id only: joining the category name into the group key doubled the cost on 100k documents.
+        var categoryNames = await db.Categories.AsNoTracking().ToDictionaryAsync(x => x.Id, x => x.Name, ct);
+        var daily = (await db.Operations.AsNoTracking()
             .Where(x => ids.Contains(x.CashboxId) && x.Status == "posted" && x.TransferId == null && x.Date >= historyFrom && x.Date <= to)
-            .GroupBy(x => new { x.CashboxId, x.Date, x.Type, x.CategoryId, Category = x.Category.Name })
-            .Select(g => new { g.Key.CashboxId, g.Key.Date, g.Key.Type, g.Key.CategoryId, g.Key.Category, Amount = g.Sum(x => x.Amount), Count = g.Count() })
-            .ToListAsync(ct);
+            .GroupBy(x => new { x.CashboxId, x.Date, x.Type, x.CategoryId })
+            .Select(g => new { g.Key.CashboxId, g.Key.Date, g.Key.Type, g.Key.CategoryId, Amount = g.Sum(x => x.Amount) })
+            .ToListAsync(ct))
+            .Select(x => (x.CashboxId, x.Date, x.Type, x.CategoryId, Category: categoryNames.GetValueOrDefault(x.CategoryId, "#" + x.CategoryId), x.Amount))
+            .ToList();
         var boxById = boxes.ToDictionary(x => x.Id);
         var current = await balances.AtAsync(ids, to, ct);
         var forecasts = new List<CurrencyForecast>();
@@ -77,22 +87,23 @@ public sealed class AnalyticsService(CashDb db, IBalanceService balances, IDistr
 
         // Row-level checks: 90 days of history give each (type, category) group enough points for robust statistics.
         var detailFrom = to.AddDays(-89) < from ? to.AddDays(-89) : from;
-        var points = await db.Operations.AsNoTracking()
-            .Where(x => ids.Contains(x.CashboxId) && x.Status == "posted" && x.TransferId == null && !x.IsReversal && x.ReversalId == null && x.Date >= detailFrom && x.Date <= to)
-            .OrderByDescending(x => x.Date).ThenByDescending(x => x.Id).Take(RowLimit + 1)
-            .Select(x => new OperationPoint(x.Id, x.CashboxId, 0, x.Date, x.Type, x.Amount, x.CategoryId, x.Category.Name, x.CounterpartyId, x.Description, x.DocumentNumber, x.CreatedAt))
-            .ToListAsync(ct);
-        var truncated = points.Count > RowLimit;
-        if (truncated) points.RemoveAt(points.Count - 1);
-        points = points.Select(x => x with { BranchId = boxById[x.CashboxId].BranchId }).ToList();
+        // Median and MAD are computed exactly (numeric) in PostgreSQL over ALL documents of the 90 days, and only
+        // candidates travel to the application. Earlier the application loaded at most 20 000 rows, so on large
+        // databases the statistics silently covered only the most recent part of the window.
+        var hits = await AnomalyCandidatesAsync(ids, detailFrom, from, to, ct);
+        var candidates = await DuplicateCandidatesAsync(ids, from, to, ct);
+        var truncated = candidates.Count > CandidateLimit;
+        if (truncated) candidates = candidates.Take(CandidateLimit).ToList();
+        AnomalyHit WithBranch(AnomalyHit h) => h with { Operation = h.Operation with { BranchId = boxById[h.Operation.CashboxId].BranchId } };
 
-        foreach (var hit in FinancialSignals.Anomalies(points).Where(x => x.Operation.Date >= from).Take(10))
+        foreach (var hit in hits.Select(WithBranch).Take(10))
             insights.Add(new("insight", "unusual_amount", "warning", $"Необычная сумма: {hit.Operation.DocumentNumber ?? "№" + hit.Operation.Id}",
                 $"{Kind(hit.Operation.Type)} {Money(hit.Operation.Amount)} по статье «{hit.Operation.Category}» заметно больше типичной суммы {Money(hit.GroupMedian)} (медиана {hit.GroupSize} документов). {Disclaimers.NotEvidence}",
                 $"Модифицированный z-score (медиана и MAD), порог {FinancialSignals.AnomalyThreshold.ToString(Ru)}; z = {hit.RobustZ.ToString(Ru)}",
                 detailFrom, to, [Doc(hit.Operation), new("metric", "group_median", "Медиана группы", Money(hit.GroupMedian))]));
 
-        foreach (var pair in FinancialSignals.Duplicates(points.Where(x => x.Date >= from)).Take(10))
+        // Candidates are rows that have another row with the same key within 2 days, so the pair rule sees every possible pair.
+        foreach (var pair in FinancialSignals.Duplicates(candidates).Take(10))
             insights.Add(new("insight", "possible_duplicate", "warning", "Возможный дубликат документа",
                 $"{pair.First.DocumentNumber ?? "№" + pair.First.Id} и {pair.Second.DocumentNumber ?? "№" + pair.Second.Id}: одна касса, сумма {Money(pair.First.Amount)}, тот же контрагент или статья, разница {pair.DaysApart} дн., сходство назначения {pair.DescriptionSimilarity.ToString("P0", Ru)}. {Disclaimers.NotEvidence}",
                 "Правило: совпадение кассы, вида, суммы и контрагента/статьи, разница дат ≤ 2 дней, сходство описаний по Жаккару ≥ 0,6",
@@ -120,6 +131,93 @@ public sealed class AnalyticsService(CashDb db, IBalanceService balances, IDistr
         if (boxes.Length == 0)
             insights.Add(new("insight", "no_access", "info", "Нет доступных касс", "Для анализа нужна хотя бы одна назначенная касса.", "—", from, to, []));
         return new(from, to, insights, forecasts, aging, truncated, Disclaimers.NotEvidence);
+    }
+
+    /// <summary>Row shape of the candidate queries (raw SQL, parameters are bound by Npgsql).</summary>
+    private sealed class CandidateRow
+    {
+        public long Id { get; set; }
+        public long CashboxId { get; set; }
+        public DateOnly Date { get; set; }
+        public string Type { get; set; } = "";
+        public decimal Amount { get; set; }
+        public long CategoryId { get; set; }
+        public string Category { get; set; } = "";
+        public long? CounterpartyId { get; set; }
+        public string Description { get; set; } = "";
+        public string? DocumentNumber { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public decimal Median { get; set; }
+        public decimal Mad { get; set; }
+        public int GroupSize { get; set; }
+
+        public OperationPoint Point() => new(Id, CashboxId, 0, Date, Type, Amount, CategoryId, Category, CounterpartyId, Description, DocumentNumber, CreatedAt);
+    }
+
+    /// <summary>
+    /// Same rule as <see cref="FinancialSignals.Anomalies"/>: per (type, category) group of the 90-day window with at least
+    /// <see cref="FinancialSignals.MinimumGroupSize"/> documents, z = 0.6745·(x − median)/MAD, MAD &gt; 0, z above the threshold.
+    /// The median is the mean of the two middle values for an even count, as in <see cref="FinancialSignals.Median"/>.
+    /// </summary>
+    private async Task<List<AnomalyHit>> AnomalyCandidatesAsync(long[] ids, DateOnly windowFrom, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var minimum = FinancialSignals.MinimumGroupSize;
+        var threshold = (decimal)FinancialSignals.AnomalyThreshold;
+        var rows = await db.Database.SqlQuery<CandidateRow>($"""
+            WITH base AS (
+                SELECT o."Type", o."CategoryId", o."Amount" FROM "Operations" o
+                WHERE o."CashboxId" = ANY({ids}) AND o."Status" = 'posted' AND o."TransferId" IS NULL
+                  AND NOT o."IsReversal" AND o."ReversalId" IS NULL AND o."Date" >= {windowFrom} AND o."Date" <= {to}),
+            ranked AS (
+                SELECT "Type", "CategoryId", "Amount",
+                       row_number() OVER (PARTITION BY "Type", "CategoryId" ORDER BY "Amount") AS rn,
+                       count(*) OVER (PARTITION BY "Type", "CategoryId") AS n
+                FROM base),
+            med AS (
+                SELECT "Type", "CategoryId", max(n) AS n, avg("Amount") AS median FROM ranked
+                WHERE n >= {minimum} AND rn IN ((n + 1) / 2, (n + 2) / 2) GROUP BY "Type", "CategoryId"),
+            dev AS (
+                SELECT b."Type", b."CategoryId", abs(b."Amount" - m.median) AS d,
+                       row_number() OVER (PARTITION BY b."Type", b."CategoryId" ORDER BY abs(b."Amount" - m.median)) AS rn, m.n
+                FROM base b JOIN med m ON m."Type" = b."Type" AND m."CategoryId" = b."CategoryId"),
+            stats AS (
+                SELECT m."Type", m."CategoryId", m.n, m.median, avg(d.d) AS mad
+                FROM med m JOIN dev d ON d."Type" = m."Type" AND d."CategoryId" = m."CategoryId" AND d.rn IN ((m.n + 1) / 2, (m.n + 2) / 2)
+                GROUP BY m."Type", m."CategoryId", m.n, m.median HAVING avg(d.d) > 0)
+            SELECT o."Id", o."CashboxId", o."Date", o."Type", o."Amount", o."CategoryId", c."Name" AS "Category", o."CounterpartyId",
+                   o."Description", o."DocumentNumber", o."CreatedAt", s.median AS "Median", s.mad AS "Mad", s.n::int AS "GroupSize"
+            FROM "Operations" o
+            JOIN stats s ON s."Type" = o."Type" AND s."CategoryId" = o."CategoryId"
+            JOIN "Categories" c ON c."Id" = o."CategoryId"
+            WHERE o."CashboxId" = ANY({ids}) AND o."Status" = 'posted' AND o."TransferId" IS NULL
+              AND NOT o."IsReversal" AND o."ReversalId" IS NULL AND o."Date" >= {from} AND o."Date" <= {to}
+              AND 0.6745 * (o."Amount" - s.median) / s.mad > {threshold}
+            ORDER BY 0.6745 * (o."Amount" - s.median) / s.mad DESC
+            LIMIT 50
+            """).ToListAsync(ct);
+        return rows.Select(r => new AnomalyHit(r.Point(), r.Median, r.Mad, Math.Round(FinancialSignals.RobustZ(r.Amount, r.Median, r.Mad), 2), r.GroupSize)).ToList();
+    }
+
+    /// <summary>Rows of the period that have another row with the same cashbox, type, amount and counterparty (or category) within 2 days.</summary>
+    private async Task<List<OperationPoint>> DuplicateCandidatesAsync(long[] ids, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var limit = CandidateLimit + 1;
+        var rows = await db.Database.SqlQuery<CandidateRow>($"""
+            SELECT o."Id", o."CashboxId", o."Date", o."Type", o."Amount", o."CategoryId", c."Name" AS "Category", o."CounterpartyId",
+                   o."Description", o."DocumentNumber", o."CreatedAt", 0::numeric AS "Median", 0::numeric AS "Mad", 0 AS "GroupSize"
+            FROM "Operations" o JOIN "Categories" c ON c."Id" = o."CategoryId"
+            WHERE o."CashboxId" = ANY({ids}) AND o."Status" = 'posted' AND o."TransferId" IS NULL
+              AND NOT o."IsReversal" AND o."ReversalId" IS NULL AND o."Date" >= {from} AND o."Date" <= {to}
+              AND EXISTS (
+                SELECT 1 FROM "Operations" p
+                WHERE p."CashboxId" = o."CashboxId" AND p."Id" <> o."Id" AND p."Type" = o."Type" AND p."Amount" = o."Amount"
+                  AND coalesce(p."CounterpartyId", -p."CategoryId") = coalesce(o."CounterpartyId", -o."CategoryId")
+                  AND p."Status" = 'posted' AND p."TransferId" IS NULL AND NOT p."IsReversal" AND p."ReversalId" IS NULL
+                  AND p."Date" >= {from} AND p."Date" <= {to} AND p."Date" BETWEEN o."Date" - 2 AND o."Date" + 2)
+            ORDER BY o."Date" DESC, o."Id" DESC
+            LIMIT {limit}
+            """).ToListAsync(ct);
+        return rows.Select(r => r.Point()).ToList();
     }
 
     private static void Dynamics(List<Insight> insights, IEnumerable<(DateOnly Date, string Type, decimal Amount)> rows, string currency, DateOnly from, DateOnly to)
@@ -170,7 +268,11 @@ public sealed class AnalyticsService(CashDb db, IBalanceService balances, IDistr
         }
     }
 
-    public async Task<DistributionAnalytics> DistributionAsync(AnalyticsScope scope, DateOnly from, DateOnly to, CancellationToken ct)
+    public Task<DistributionAnalytics> DistributionAsync(AnalyticsScope scope, DateOnly from, DateOnly to, CancellationToken ct) =>
+        cache.GetOrAddAsync($"distribution|{AnalyticsCache.ScopeKey(scope)}|{from:O}|{to:O}",
+            async token => (await ComputeDistributionAsync(scope, from, to, token)) with { ComputedAt = DateTime.UtcNow }, ct);
+
+    private async Task<DistributionAnalytics> ComputeDistributionAsync(AnalyticsScope scope, DateOnly from, DateOnly to, CancellationToken ct)
     {
         const string disclaimer = Disclaimers.Forecast;
         if (!distribution.Available)

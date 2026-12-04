@@ -35,7 +35,7 @@ public static class FinancialSignals
             if (mad == 0) continue;
             foreach (var item in items)
             {
-                var z = 0.6745 * (double)(item.Amount - median) / (double)mad;
+                var z = RobustZ(item.Amount, median, mad);
                 if (z > AnomalyThreshold) hits.Add(new(item, median, mad, Math.Round(z, 2), items.Length));
             }
         }
@@ -135,6 +135,9 @@ public static class FinancialSignals
         }
         return result.OrderByDescending(x => x.ChangePercent).ToList();
     }
+
+    /// <summary>Iglewicz–Hoaglin modified z-score: 0.6745·(x − median)/MAD.</summary>
+    public static double RobustZ(decimal value, decimal median, decimal mad) => 0.6745 * (double)(value - median) / (double)mad;
 
     public static decimal Median(IEnumerable<decimal> values)
     {

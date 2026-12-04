@@ -47,6 +47,9 @@ public static class DependencyInjection
         services.AddScoped<ICashTransitService, CashTransitService>();
         services.AddScoped<ILedgerService, LedgerService>();
         services.AddScoped<ITransferService, TransferService>();
+        services.Configure<AnalyticsSettings>(configuration.GetSection(AnalyticsSettings.SectionName));
+        services.AddMemoryCache();
+        services.AddSingleton<AnalyticsCache>();
         services.AddScoped<AnalyticsService>();
         services.AddSingleton<AssistantGate>();
         services.AddScoped<AssistantService>();
