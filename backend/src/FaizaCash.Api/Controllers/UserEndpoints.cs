@@ -104,7 +104,7 @@ app.MapPost("/api/users/{id:guid}/password-reset-link", [Authorize(Roles = Admin
     if(emailed)return Results.Ok(new{delivery="email",expiresAt=DateTimeOffset.UtcNow.Add(RecoveryLinks.AdminLifetime)});
     var token=links.Issue(user.Id,user.PasswordHash,RecoveryLinks.AdminLifetime);
     return Results.Ok(new{delivery="manual",token,link=mail.Configured?mail.ResetLink(token).ToString():null,expiresAt=DateTimeOffset.UtcNow.Add(RecoveryLinks.AdminLifetime)});
-}).RequireRateLimiting("password");
+}).RequireRateLimiting(RateLimitPolicies.Password);
 app.MapGet("/api/users/{id:guid}/sessions", [Authorize(Roles = Admin)] async (Guid id, CashDb db, HttpContext ctx) =>
 {
     var org=await db.Organizations.AsNoTracking().SingleAsync(ctx.RequestAborted);

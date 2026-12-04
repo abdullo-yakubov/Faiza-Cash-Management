@@ -35,7 +35,7 @@ public static partial class ApiEndpoints
             await tx.CommitAsync(ctx.RequestAborted);
             ctx.Response.Headers.CacheControl = "no-store";
             return Results.Ok(new { secret, uri, issuer = "Faiza Cash", account = user.Login, digits = 6, period = 30, algorithm = "SHA1" });
-        }).RequireRateLimiting("login");
+        }).RequireRateLimiting(RateLimitPolicies.Login);
 
         app.MapPost("/api/auth/2fa/enable", [Authorize] async (TwoFactorInput input, HttpContext ctx, CashDb db, TwoFactor twoFactor, Audit audit, TokenIssuer tokens) =>
         {
@@ -57,7 +57,7 @@ public static partial class ApiEndpoints
             await tx.CommitAsync(ctx.RequestAborted);
             ctx.Response.Headers.CacheControl = "no-store";
             return Results.Ok(new { session, recoveryCodes });
-        }).RequireRateLimiting("login");
+        }).RequireRateLimiting(RateLimitPolicies.Login);
 
         app.MapPost("/api/auth/2fa/recovery-codes", [Authorize] async (TwoFactorInput input, HttpContext ctx, CashDb db, TwoFactor twoFactor, Audit audit) =>
         {
@@ -72,7 +72,7 @@ public static partial class ApiEndpoints
             await tx.CommitAsync(ctx.RequestAborted);
             ctx.Response.Headers.CacheControl = "no-store";
             return Results.Ok(new { recoveryCodes = codes });
-        }).RequireRateLimiting("login");
+        }).RequireRateLimiting(RateLimitPolicies.Login);
 
         // Отключение (например, смена телефона) требует пароль и действующий код. Если 2FA обязательна,
         // сотрудник сразу попадёт в ограниченный сеанс настройки и подключит новое устройство.
@@ -89,7 +89,7 @@ public static partial class ApiEndpoints
             var session = await tokens.IssueAsync(user, ctx);
             await tx.CommitAsync(ctx.RequestAborted);
             return Results.Ok(new { session });
-        }).RequireRateLimiting("login");
+        }).RequireRateLimiting(RateLimitPolicies.Login);
 
         // Сотрудник потерял телефон и резервные коды. Администратор подтверждает свою личность паролем,
         // указывает основание (проверка личности сотрудника), а событие попадает в журнал безопасности.
@@ -112,7 +112,7 @@ public static partial class ApiEndpoints
             await audit.Add(ctx.UserId(), "two_factor_reset", "user", null, new { userId = id }, new AuditScope(Reason: reason));
             await tx.CommitAsync(ctx.RequestAborted);
             return Results.NoContent();
-        }).RequireRateLimiting("password");
+        }).RequireRateLimiting(RateLimitPolicies.Password);
     }
 
     private static async Task<bool> TooManySecondFactorFailures(CashDb db, User user)

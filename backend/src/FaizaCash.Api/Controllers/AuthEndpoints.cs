@@ -67,7 +67,7 @@ app.MapPost("/api/auth/login", async (LoginDto input, HttpContext ctx, CashDb db
     await audit.Add(user!.Id, "login", "user", null, new { }, null);
     await loginTx.CommitAsync(ctx.RequestAborted);
     return Results.Ok(result);
-}).RequireRateLimiting("login");
+}).RequireRateLimiting(RateLimitPolicies.Login);
 app.MapPost("/api/auth/refresh", async (HttpContext ctx, CashDb db, Audit audit, TokenIssuer tokens) =>
 {
     if (!ctx.Request.Cookies.TryGetValue(Tokens.Cookie, out var raw)) return Results.Problem("Сеанс не найден.", statusCode: 401);
@@ -88,7 +88,7 @@ app.MapPost("/api/auth/refresh", async (HttpContext ctx, CashDb db, Audit audit,
     var response = await tokens.IssueAsync(old.User, ctx, old, session);
     await db.SaveChangesAsync();
     await tx.CommitAsync(); return Results.Ok(response);
-}).RequireRateLimiting("session");
+}).RequireRateLimiting(RateLimitPolicies.Session);
 app.MapPost("/api/auth/logout", [Authorize] async (HttpContext ctx, CashDb db, Audit audit, TokenIssuer tokens) =>
 {
     if (ctx.SessionId() is { } sid) await Sessions.Revoke(db, sid, "logout", ctx.RequestAborted);
@@ -122,7 +122,7 @@ app.MapPost("/api/auth/change-password", [Authorize] async (PasswordDto input, H
     await tx.CommitAsync(ctx.RequestAborted);
     mail.Enqueue(new MailJob("password_changed", UserId: u.Id));
     return Results.Ok(session);
-}).RequireRateLimiting("password");
+}).RequireRateLimiting(RateLimitPolicies.Password);
 
 // --- Сеансы и блокировка рабочего места ---
 app.MapGet("/api/auth/session", [Authorize] async (HttpContext ctx, CashDb db) =>
@@ -169,7 +169,7 @@ app.MapPost("/api/auth/unlock", [Authorize] async (UnlockInput input, HttpContex
     await audit.Add(user.Id, "session_unlocked", "user", null, new { sessionId = sid });
     await tx.CommitAsync(ctx.RequestAborted);
     return Results.NoContent();
-}).RequireRateLimiting("password");
+}).RequireRateLimiting(RateLimitPolicies.Password);
 app.MapGet("/api/auth/sessions", [Authorize] async (HttpContext ctx, CashDb db) =>
 {
     var org = await db.Organizations.AsNoTracking().SingleAsync(ctx.RequestAborted);

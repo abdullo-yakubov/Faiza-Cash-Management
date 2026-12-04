@@ -101,7 +101,7 @@ public static partial class ApiEndpoints
                     .Take(limit).Select(x => new { x.Id, x.FullName, x.EmployeeCode, x.Active }).ToListAsync(ct)
                 : [];
             return Results.Ok(new { query = text, operations, transfers, shifts, cashboxes, counterparties, users });
-        }).RequireRateLimiting("search");
+        }).RequireRateLimiting(RateLimitPolicies.Search);
 
         // Liveness — процесс жив; readiness — база доступна и миграции применены.
         app.MapGet("/health/live", () => Results.Ok(new { status = "ok" }));
