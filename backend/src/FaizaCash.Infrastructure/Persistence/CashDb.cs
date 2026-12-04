@@ -52,6 +52,19 @@ public class CashDb(DbContextOptions<CashDb> options, ICurrentActor? actor = nul
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<AuditSeal> AuditSeals => Set<AuditSeal>();
     public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
+    // Продажи, логистика и маркетинг V10 (Agent 02).
+    public DbSet<SalesOrder> SalesOrders => Set<SalesOrder>();
+    public DbSet<SalesOrderLine> SalesOrderLines => Set<SalesOrderLine>();
+    public DbSet<StockReservation> StockReservations => Set<StockReservation>();
+    public DbSet<Shipment> Shipments => Set<Shipment>();
+    public DbSet<ShipmentLine> ShipmentLines => Set<ShipmentLine>();
+    public DbSet<CustomerReturn> CustomerReturns => Set<CustomerReturn>();
+    public DbSet<Vehicle> Vehicles => Set<Vehicle>();
+    public DbSet<Driver> Drivers => Set<Driver>();
+    public DbSet<DeliveryTrip> DeliveryTrips => Set<DeliveryTrip>();
+    public DbSet<VehicleExpense> VehicleExpenses => Set<VehicleExpense>();
+    public DbSet<MarketingCampaign> MarketingCampaigns => Set<MarketingCampaign>();
+    public DbSet<MarketingExpense> MarketingExpenses => Set<MarketingExpense>();
     public DbSet<PurchaseOrderLine> PurchaseOrderLines => Set<PurchaseOrderLine>();
 
     /// <summary>Every save also writes technical <c>data_*</c> audit rows in the same transaction.</summary>

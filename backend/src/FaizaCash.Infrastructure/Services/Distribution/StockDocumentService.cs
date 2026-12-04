@@ -54,7 +54,8 @@ public sealed class StockDocumentService(CashDb db, IStockService stock, Audit a
         return (code, Quantity.ToBase(unitQuantity, factor));
     }
 
-    public async Task<(StockDocument Document, bool Created)> Create(StockDocumentInput x, Guid actor, long[]? branches, DateOnly today, CancellationToken ct)
+    public async Task<(StockDocument Document, bool Created)> Create(StockDocumentInput x, Guid actor, long[]? branches, DateOnly today, CancellationToken ct,
+        (string Type, long Id)? source = null, long? supplierId = null)
     {
         var kind = x.Kind?.Trim().ToLowerInvariant() ?? "";
         if (!Kinds.Contains(kind) || x.RequestKey == Guid.Empty || x.Date == DateOnly.MinValue || x.Date > today || x.Date < today.AddYears(-1) || x.Lines is not { Count: > 0 and <= 500 })
@@ -92,7 +93,7 @@ public sealed class StockDocumentService(CashDb db, IStockService stock, Audit a
             }
             line.LotId = l.LotId is { } lotId
                 ? await db.Set<StockLot>().AnyAsync(t => t.Id == lotId && t.ProductId == product.Id, ct) ? lotId : throw new BusinessException("Партия не принадлежит товару.", 400)
-                : kind is "receipt" or "count" ? await stock.ResolveLot(product.Id, l.LotNumber, l.ProductionDate, l.ExpiryDate, null, ct)
+                : kind is "receipt" or "count" ? await stock.ResolveLot(product.Id, l.LotNumber, l.ProductionDate, l.ExpiryDate, kind == "receipt" ? supplierId : null, ct)
                 : throw new BusinessException("Укажите партию.", 400);
             if (kind == "receipt")
             {
@@ -113,17 +114,17 @@ public sealed class StockDocumentService(CashDb db, IStockService stock, Audit a
             lines.Add(line);
         }
         await CheckLocations(lines, warehouse.Id, target, ct);
-        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
+        await using var tx = await JoinableTransaction.Begin(db, IsolationLevel.ReadCommitted, ct);
         var document = new StockDocument
         {
             Number = $"{Prefix[kind]}-{x.Date.Year}-{await Numbers.Next(db, "dist:" + kind, x.Date.Year, ct):D6}",
             Kind = kind, WarehouseId = warehouse.Id, TargetWarehouseId = target, Date = x.Date, Reason = reason.Length == 0 ? null : reason,
-            RequestKey = x.RequestKey, CreatedBy = actor, Lines = lines,
+            RequestKey = x.RequestKey, CreatedBy = actor, Lines = lines, SourceType = source?.Type, SourceId = source?.Id,
         };
         db.Set<StockDocument>().Add(document);
         await db.SaveChangesAsync(ct);
         await audit.Add(actor, "stock_document_created", "stock_document", document.Id, new { document.Number, document.Kind, document.WarehouseId, document.TargetWarehouseId, lines = lines.Count });
-        await tx.CommitAsync(ct);
+        await tx.Commit(ct);
         return (document, true);
     }
 
@@ -155,7 +156,7 @@ public sealed class StockDocumentService(CashDb db, IStockService stock, Audit a
 
     public async Task<StockDocument> Post(long id, Guid actor, long[]? branches, CancellationToken ct)
     {
-        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
+        await using var tx = await JoinableTransaction.Begin(db, IsolationLevel.ReadCommitted, ct);
         var d = await Lock(id, branches, ct);
         if (d.Status != "draft") throw new BusinessException("Провести можно только черновик.", 409);
         var w = d.WarehouseId;
@@ -195,14 +196,14 @@ public sealed class StockDocumentService(CashDb db, IStockService stock, Audit a
         (d.PostedAt, d.PostedBy) = (DateTime.UtcNow, actor);
         await db.SaveChangesAsync(ct);
         await audit.Add(actor, "stock_document_posted", "stock_document", d.Id, new { d.Number, d.Kind, d.Status, movements = entries.Count });
-        await tx.CommitAsync(ct);
+        await tx.Commit(ct);
         return d;
     }
 
     /// <summary>Приёмка перемещения на складе назначения. Нужен доступ к филиалу склада назначения.</summary>
     public async Task<StockDocument> Receive(long id, Guid actor, long[]? branches, CancellationToken ct)
     {
-        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
+        await using var tx = await JoinableTransaction.Begin(db, IsolationLevel.ReadCommitted, ct);
         var d = await Lock(id, null, ct);
         var targetBranch = await db.Set<Warehouse>().Where(x => x.Id == d.TargetWarehouseId).Select(x => (long?)x.BranchId).SingleOrDefaultAsync(ct);
         if (targetBranch is null || branches is not null && !branches.Contains(targetBranch.Value)) throw new BusinessException("Документ не найден.", 404);
@@ -212,7 +213,7 @@ public sealed class StockDocumentService(CashDb db, IStockService stock, Audit a
         (d.Status, d.ReceivedAt, d.ReceivedBy) = ("received", DateTime.UtcNow, actor);
         await db.SaveChangesAsync(ct);
         await audit.Add(actor, "stock_transfer_received", "stock_document", d.Id, new { d.Number, d.TargetWarehouseId });
-        await tx.CommitAsync(ct);
+        await tx.Commit(ct);
         return d;
     }
 
@@ -222,7 +223,7 @@ public sealed class StockDocumentService(CashDb db, IStockService stock, Audit a
     /// </summary>
     public async Task<StockDocument> Reverse(long id, string reason, Guid actor, long[]? branches, CancellationToken ct)
     {
-        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
+        await using var tx = await JoinableTransaction.Begin(db, IsolationLevel.ReadCommitted, ct);
         var original = await Lock(id, branches, ct);
         if (original.Status is not ("posted" or "in_transit" or "received")) throw new BusinessException("Сторнировать можно только проведённый документ.", 409);
         var movements = await db.Set<StockMovement>().AsNoTracking().Where(m => m.DocumentType == JournalType && m.DocumentId == id).ToListAsync(ct);
@@ -245,18 +246,18 @@ public sealed class StockDocumentService(CashDb db, IStockService stock, Audit a
         original.Status = "reversed";
         await db.SaveChangesAsync(ct);
         await audit.Add(actor, "stock_document_reversed", "stock_document", original.Id, new { original.Number, reversal = reversal.Number, reason });
-        await tx.CommitAsync(ct);
+        await tx.Commit(ct);
         return reversal;
     }
 
     public async Task Cancel(long id, string reason, Guid actor, long[]? branches, CancellationToken ct)
     {
-        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
+        await using var tx = await JoinableTransaction.Begin(db, IsolationLevel.ReadCommitted, ct);
         var d = await Lock(id, branches, ct);
         if (d.Status != "draft") throw new BusinessException("Отменить можно только черновик. Проведённый документ сторнируется.", 409);
         (d.Status, d.Reason) = ("cancelled", reason);
         await db.SaveChangesAsync(ct);
         await audit.Add(actor, "stock_document_cancelled", "stock_document", d.Id, new { d.Number, reason });
-        await tx.CommitAsync(ct);
+        await tx.Commit(ct);
     }
 }

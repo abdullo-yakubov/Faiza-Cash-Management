@@ -21,6 +21,8 @@ internal sealed class CashOperationConfiguration : IEntityTypeConfiguration<Cash
         builder.Property(x => x.Version).IsConcurrencyToken();
         builder.Property(x => x.Amount).HasPrecision(18, 2);
         builder.HasIndex(x => new { x.CreatedBy, x.RequestKey }).IsUnique();
+        // Покрывающий частичный индекс для расчёта остатков и аналитики (замер Agent 03: 95 → 30 мс на 100 тыс. документов).
+        builder.HasIndex(x => new { x.CashboxId, x.Date }).IncludeProperties(x => new { x.Type, x.Amount, x.CategoryId }).HasFilter("\"Status\" = 'posted'").HasDatabaseName("IX_Operations_Posted_CashboxId_Date");
         builder.HasIndex(x => x.ReversalOfId).IsUnique().HasFilter("\"ReversalOfId\" IS NOT NULL");
         builder.HasIndex(x => x.ReversalId).IsUnique().HasFilter("\"ReversalId\" IS NOT NULL");
         builder.HasIndex(x => new { x.CashboxId, x.Date, x.PostingSeq });
