@@ -68,8 +68,9 @@ async function employee(roles, boxes = [], extra = {}) {
   const first = await expect('/auth/login', {method: 'POST', body: {login, password}, auth: null});
   assert.equal(first.twoFactorSetupRequired, true);
   const setup = await expect('/auth/2fa/setup', {method: 'POST', auth: first.accessToken, body: {password}});
-  const enabled = await expect('/auth/2fa/enable', {method: 'POST', auth: first.accessToken, body: {code: totp(setup.secret)}});
-  return {...user, login, password, secret: setup.secret, codes: enabled.recoveryCodes, token: enabled.session.accessToken, sessionId: enabled.session.session.id};
+  const enrollmentCode = totp(setup.secret);
+  const enabled = await expect('/auth/2fa/enable', {method: 'POST', auth: first.accessToken, body: {code: enrollmentCode}});
+  return {...user, login, password, secret: setup.secret, enrollmentCode, codes: enabled.recoveryCodes, token: enabled.session.accessToken, sessionId: enabled.session.session.id};
 }
 
 try {
@@ -119,8 +120,9 @@ try {
     accountant = await employee(['accountant'], [box, foreignBox]);
     manager = await employee(['manager'], [box]);
     auditor = await employee(['auditor'], [box]);
-    // Код, принятый при подключении, повторно не принимается.
-    const replay = await request('/auth/login', {method: 'POST', body: {login: cashier.login, password: cashier.password, code: totp(cashier.secret)}, auth: null});
+    // Код, принятый при подключении, повторно не принимается. Повторяется именно он: новый код
+    // после смены 30-секундного шага был бы честным и правильно принимался бы.
+    const replay = await request('/auth/login', {method: 'POST', body: {login: cashier.login, password: cashier.password, code: cashier.enrollmentCode}, auth: null});
     assert.equal(replay.status, 401);
     assert.equal((await replay.json()).code, 'two_factor_invalid');
     const viaEmail = await expect('/auth/login', {method: 'POST', body: {login: cashier.email, password: cashier.password, code: cashier.codes[0]}, auth: null});
