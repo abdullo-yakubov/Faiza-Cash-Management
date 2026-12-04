@@ -50,7 +50,7 @@ public static partial class ApiEndpoints
             var branches = await db.Cashboxes.AsNoTracking().Where(x => allowed.Contains(x.Id)).Select(x => x.BranchId).Distinct().ToArrayAsync(ctx.RequestAborted);
             var roles = ctx.User.Claims.Where(x => x.Type == System.Security.Claims.ClaimTypes.Role).Select(x => x.Value).ToArray();
             var scope = new AnalyticsScope(ctx.UserId(), allowed, branches, roles.Any(x => x is Admin or Accountant or Manager or Auditor), ctx.User.IsInRole(Admin), roles);
-            return Results.Ok(await assistant.AskAsync(scope, input.Question, period.From, period.To, ctx.RequestAborted));
+            return Results.Ok(await assistant.AskAsync(scope, input.Question ?? string.Empty, period.From, period.To, ctx.RequestAborted));
         });
     }
 

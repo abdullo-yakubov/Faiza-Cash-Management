@@ -7,4 +7,4 @@
 5. Run API, security, ledger, warehouse, banking, E2E, Docker and backup checks.
 6. Update the requirements matrix only with evidence.
 
-Current checkpoint: Agent 02 and Agent 01 are integrated; Agent 03 backend is being integrated. Agent 04 remains pending.
+Current checkpoint: Agents 01, 02, 03 and 04 are integrated. Agent 04 focused analytics/assistant checks pass; full PostgreSQL, security, infrastructure and E2E validation remains pending.
