@@ -12,7 +12,8 @@
 | `npm --prefix frontend run build` | успешно |
 | Линтер фронтенда | отсутствует |
 | `node tests/integration.mjs --suite=integration` | 48 из 48 на PostgreSQL |
-| Остальные API-наборы | см. раздел «Как проверять» |
+| `security` / `catalog` / `ledger-integrity` / `features` / `v81` | 23 / 92 / 7 / все PASS / 19 — без ошибок |
+| `v811` (новый набор из незакоммиченной работы) | **3 из 8 уже до рефакторинга** (`session_locked` в RBAC-матрице, изоляция филиалов) — исходное состояние, не регрессия |
 
 Незакоммиченная работа V8.1, найденная в `feature/diploma-completion`, сохранена первым коммитом ветки
 (`chore: snapshot uncommitted V8.1 work before refactoring`) без изменений.
@@ -87,11 +88,11 @@ EF хранит полное имя типа в `CashDbModelSnapshot.cs`, и с�
 Каждый шаг — отдельный коммит. После каждого: `dotnet build` без новых предупреждений, юнит-тесты, тесты и сборка фронтенда;
 для шагов, затрагивающих API, — интеграционные наборы на PostgreSQL.
 
-- [ ] 1. Безопасность: S-3 (проверка доступа до загрузки связанных данных)
-- [ ] 2. Репозиторий: `.editorconfig`, `.gitignore`, исправление A-9
-- [ ] 3. Domain: одна сущность — один файл, обычное форматирование (A-2, A-6)
-- [ ] 4. Application: DTO и интерфейсы — по одному типу на файл (A-2, A-6)
-- [ ] 5. EF: `IEntityTypeConfiguration<T>` для каждой сущности, аудит изменений — отдельный класс (A-5); проверка `dotnet ef migrations has-pending-model-changes`
+- [x] 1. Безопасность: S-3 (проверка доступа до загрузки связанных данных)
+- [x] 2. Репозиторий: `.editorconfig`, `.gitignore`, исправление A-9
+- [x] 3. Domain: одна сущность — один файл, обычное форматирование (A-2, A-6)
+- [x] 4. Application: DTO и интерфейсы — по одному типу на файл (A-2, A-6)
+- [x] 5. EF: `IEntityTypeConfiguration<T>` для каждой сущности, аудит изменений — отдельный класс (A-5); проверка `dotnet ef migrations has-pending-model-changes`
 - [ ] 6. Options pattern для настроек (A-4)
 - [ ] 7. `Program.cs` → extension-методы (A-3)
 - [ ] 8. Тонкие эндпоинты: операции (создание, изменение, удаление, сторно) → `IOperationService` (A-1)
