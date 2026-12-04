@@ -1,13 +1,15 @@
-# AGENT 05 — результаты проверок
+# Agent 05 — Test Results
 
-## Базовая сборка `4d0da53`, 04.12.2026
+Дата: 2026-12-04.
 
-| Проверка | Команда | Результат |
-|---|---|---|
-| Сборка .NET | `dotnet build backend/FaizaCash.sln` | Успешно, 0 предупреждений, 0 ошибок |
-| xUnit | `dotnet test backend/tests/FaizaCash.UnitTests` | 83 пройдено, 0 не пройдено |
-| Frontend unit | `npm --prefix frontend test` | 16 пройдено, 0 не пройдено |
-| Frontend build | `npm --prefix frontend run build` | Успешно (`index` 265.7 kB, `charts` 360.4 kB) |
-| API-сьюты с БД | `node tests/run-all.mjs` | NOT_STARTED: ждём окна для `.runtime/database-tests.lock` |
-| e2e защиты | `node tests/e2e/workday.mjs` | NOT_STARTED |
-| GitHub Actions | — | BLOCKED: нет `gh` |
+| Проверка | Результат |
+|---|---|
+| `dotnet build backend/FaizaCash.sln --no-restore` | PASS, 0 errors, 0 warnings |
+| `dotnet test backend/tests/FaizaCash.UnitTests --no-build` | PASS, 83/83 |
+| `npm run build` в `frontend` | PASS |
+| `npm test` в `frontend` | PASS, 16/16 |
+| PostgreSQL API suites | NOT RUN |
+| Browser E2E | NOT RUN |
+| Docker smoke | NOT RUN |
+| Backup/restore | NOT RUN |
+| V8.1 → V10 migration replay | NOT RUN |
