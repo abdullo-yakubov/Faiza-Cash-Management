@@ -71,6 +71,15 @@ try
     var migrations = new List<string>();
     while (await reader.ReadAsync()) migrations.Add(reader.GetString(0));
     if (!migrations.SequenceEqual(manifest.Migrations)) throw new InvalidDataException("Restored migrations differ from the manifest.");
+    await reader.CloseAsync();
+    // Format 2 manifests carry control totals read in the dump's snapshot: money, stock and debts must match exactly.
+    if (manifest.Controls is { } expected)
+    {
+        var differences = BackupControls.Compare(expected, await BackupControls.ReadAsync(db, null, CancellationToken.None));
+        if (differences.Count > 0) throw new InvalidDataException("Control totals differ: " + string.Join("; ", differences));
+        Console.WriteLine($"Control totals match: operations {expected.Operations}, cash {string.Join(", ", expected.CashByCurrency.Select(x => x.Key + " " + x.Value))}, stock {expected.StockOnHand?.ToString() ?? "n/a"}.");
+    }
+    else Console.WriteLine("Manifest format 1: no control totals to compare.");
     Console.WriteLine($"Restored {id} into {connection.Database}; migrations: {migrations.Count}.");
 }
 finally

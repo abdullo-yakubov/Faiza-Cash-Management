@@ -3,6 +3,7 @@ using FaizaCash.Infrastructure.Services;
 using FaizaCash.Infrastructure.Services.Distribution;
 using FaizaCash.Infrastructure.Settings;
 using FaizaCash.Infrastructure.Analytics;
+using FaizaCash.Infrastructure.Automation;
 using FaizaCash.Application.Analytics;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
@@ -47,6 +48,9 @@ public static class DependencyInjection
         services.AddScoped<ICashTransitService, CashTransitService>();
         services.AddScoped<ILedgerService, LedgerService>();
         services.AddScoped<ITransferService, TransferService>();
+        services.Configure<AnalyticsSettings>(configuration.GetSection(AnalyticsSettings.SectionName));
+        services.AddMemoryCache();
+        services.AddSingleton<AnalyticsCache>();
         services.AddScoped<AnalyticsService>();
         services.AddSingleton<AssistantGate>();
         services.AddScoped<AssistantService>();
@@ -54,6 +58,7 @@ public static class DependencyInjection
         services.AddHttpClient("ollama", client => client.Timeout = TimeSpan.FromSeconds(20));
         services.AddSingleton<IPdfReport, PdfReport>();
         services.AddDistribution(configuration);
+        services.AddAutomation(configuration);
         return services;
     }
 

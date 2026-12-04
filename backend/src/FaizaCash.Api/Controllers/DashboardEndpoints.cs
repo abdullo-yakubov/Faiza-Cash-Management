@@ -21,7 +21,7 @@ app.MapGet("/api/summary", [Authorize] async (HttpContext ctx,ICashboxAccess acc
     return Results.Ok(new{from=start,to=end,opening=total.Opening,activationAmount=total.Activation,income=total.Income,expense=total.Expense,closing=total.Closing});
 });
 
-app.MapGet("/api/notifications", [Authorize] async (HttpContext ctx, CashDb db, ICashboxAccess access, IBalanceService balanceService, BackupService backups) =>
+app.MapGet("/api/notifications", [Authorize] async (HttpContext ctx, CashDb db, ICashboxAccess access, IBalanceService balanceService, BackupService backups, FaizaCash.Infrastructure.Automation.AutomationState automation) =>
 {
     var allowed=await access.AllowedCashboxes(ctx.UserId(),ctx.RequestAborted);
     var today=Local.Today;
@@ -44,6 +44,11 @@ app.MapGet("/api/notifications", [Authorize] async (HttpContext ctx, CashDb db, 
     {
         var status=await backups.StatusAsync(ctx.RequestAborted);
         if(status.Status=="failed") items.Add(new{code="backup_failed",severity="danger",message="Последняя попытка резервного копирования завершилась ошибкой."});
+    }
+    // Background job alerts (read-only monitoring); the backup failure is already reported above.
+    foreach(var alert in (await AutomationAlertsFor(ctx,db,access,automation)).Where(x=>x.Code!="backup_failed"))
+    {
+        items.Add(new{code=alert.Code,severity=alert.Severity,message=alert.Message,source="automation"});
     }
     return Results.Ok(items);
 });

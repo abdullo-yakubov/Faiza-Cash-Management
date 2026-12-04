@@ -20,4 +20,10 @@ public sealed class BackupSettings
 
     /// <summary>Days to keep backups; not set means <see cref="DefaultRetentionDays"/>.</summary>
     public int? RetentionDays { get; set; }
+
+    /// <summary>Second location for each encrypted copy (another disk or a mounted share); empty means none.</summary>
+    public string? MirrorDirectory { get; set; }
+
+    /// <summary>Days an archived copy is kept after <see cref="RetentionDays"/>; 0 or not set keeps the archive forever.</summary>
+    public int? ArchiveRetentionDays { get; set; }
 }

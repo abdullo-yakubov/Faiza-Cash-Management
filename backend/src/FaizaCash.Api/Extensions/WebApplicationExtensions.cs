@@ -29,6 +29,7 @@ public static class WebApplicationExtensions
         app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
         {
             app.Logger.LogError(context.Features.Get<IExceptionHandlerFeature>()?.Error, "Unhandled exception");
+            context.RequestServices.GetService<FaizaCash.Infrastructure.Automation.ServerErrorCounter>()?.Increment();
             await Results.Problem("Внутренняя ошибка сервера.", statusCode: StatusCodes.Status500InternalServerError).ExecuteAsync(context);
         }));
         app.Use(async (context, next) =>
