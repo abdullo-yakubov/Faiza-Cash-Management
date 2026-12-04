@@ -59,13 +59,26 @@ public static class FinanceIntegrity
             SELECT a."Id", 'операция ' || a."OperationId" AS "Detail" FROM "PaymentAllocations" a JOIN "Operations" o ON o."Id"=a."OperationId"
             WHERE o."Status"<>'posted' OR o."ReversalId" IS NOT NULL OR o."IsReversal"
             """),
+        ("bank_allocation_over_payment", "Банковский платёж распределён на сумму больше самого платежа", "critical", """
+            SELECT t."Id", t."Number" || ': платёж ' || t."Amount" || ', распределено ' || sum(a."Amount") AS "Detail"
+            FROM "PaymentAllocations" a JOIN "BankTransactions" t ON t."Id"=a."BankTransactionId" GROUP BY t."Id", t."Number", t."Amount" HAVING sum(a."Amount") > t."Amount"
+            """),
+        ("bank_allocation_reversed_payment", "Сторнированная банковская строка погашает задолженность", "critical", """
+            SELECT a."Id", 'банковская строка ' || a."BankTransactionId" AS "Detail" FROM "PaymentAllocations" a JOIN "BankTransactions" t ON t."Id"=a."BankTransactionId"
+            WHERE t."ReversalId" IS NOT NULL OR t."Kind" NOT IN ('receipt','payment')
+            """),
+        ("stock_reserved_mismatch", "Резерв строки остатка не равен сумме активных резервов заказов", "critical", """
+            SELECT b."Id", 'резерв ' || b."Reserved" || ', по заказам ' || coalesce(r.total, 0) AS "Detail" FROM "DistStockBalances" b
+            LEFT JOIN (SELECT "StockBalanceId", sum("Quantity" - "ConsumedQuantity") AS total FROM "DistStockReservations" WHERE "Status" = 'active' GROUP BY "StockBalanceId") r ON r."StockBalanceId" = b."Id"
+            WHERE b."Reserved" <> coalesce(r.total, 0)
+            """),
         ("receipt_without_document", "Принятая расписка без проведённого приходного документа (историческая запись)", "warning", """
             SELECT r."Id", 'расписка ' || r."Id" || ' на ' || r."Amount" AS "Detail" FROM "RepresentativeReceipts" r
             LEFT JOIN "Operations" o ON o."Id"=r."OperationId"
             WHERE r."Status"='accepted' AND (o."Id" IS NULL OR o."Status"<>'posted' OR o."Amount"<>r."Amount" OR o."Type"<>'income')
             """),
         ("transfer_sides_mismatch", "Межкассовый перевод без пары проведённых документов на ту же сумму", "critical", """
-            SELECT t."Id", coalesce(t."Number", t."Id"::text) AS "Detail" FROM "CashTransfers" t
+            SELECT t."Id", coalesce(t."Number", t."Id"::text) AS "Detail" FROM "Transfers" t
             LEFT JOIN "Operations" s ON s."Id"=t."SourceOperationId" LEFT JOIN "Operations" d ON d."Id"=t."TargetOperationId"
             WHERE s."Id" IS NULL OR d."Id" IS NULL OR s."Amount"<>t."Amount" OR d."Amount"<>t."Amount" OR s."Type"<>'expense' OR d."Type"<>'income' OR s."Status"<>'posted' OR d."Status"<>'posted'
             """),

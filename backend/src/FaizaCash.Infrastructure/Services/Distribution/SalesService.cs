@@ -101,7 +101,7 @@ public sealed class SalesService(CashDb db, IStockService stock, ISettlementServ
         var limit = (await db.Set<PartnerProfile>().FromSqlInterpolated($"""SELECT * FROM "DistPartnerProfiles" WHERE "CounterpartyId" = {order.CustomerId} FOR UPDATE""").SingleAsync(ct)).CreditLimit;
         if (limit is { } credit)
         {
-            var debt = await db.Settlements.Where(s => s.CounterpartyId == order.CustomerId && s.Direction == "receivable" && (s.Status == "open" || s.Status == "partial")).SumAsync(s => (decimal?)(s.TotalAmount - s.PaidAmount), ct) ?? 0m;
+            var debt = await db.Settlements.Where(s => s.CounterpartyId == order.CustomerId && s.Direction == "receivable" && (s.Status == "open" || s.Status == "partially_paid")).SumAsync(s => (decimal?)(s.TotalAmount - s.PaidAmount), ct) ?? 0m;
             var pending = await db.SalesOrderLines.Where(l => l.SalesOrder.CustomerId == order.CustomerId && l.SalesOrderId != order.Id
                     && (l.SalesOrder.Status == "confirmed" || l.SalesOrder.Status == "reserved" || l.SalesOrder.Status == "partially_shipped"))
                 .Select(l => new { l.Quantity, l.ShippedQuantity, l.UnitPrice, l.DiscountPercent }).ToListAsync(ct);

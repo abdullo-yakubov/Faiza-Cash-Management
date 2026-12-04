@@ -40,7 +40,7 @@ public static partial class DistributionApi
         {
             var (expense, created) = await marketing.AddExpense(id, input, ctx.UserId(), await Branches(ctx, db), Local.Today, ctx.RequestAborted);
             return created ? Results.Created($"/api/distribution/campaigns/{id}/expenses", MarketingService.View(expense)) : Results.Ok(MarketingService.View(expense));
-        }).RequireAuthorization(p => p.RequireRole(write + ",accountant"));
+        }).RequireAuthorization(p => p.RequireRole([.. write, "accountant"]));
         api.MapGet("/campaigns/{id:long}/effect", async (long id, HttpContext ctx, CashDb db, MarketingService marketing) =>
             Results.Ok(await marketing.Effect(id, await Branches(ctx, db), ctx.RequestAborted)))
             .RequireAuthorization(p => p.RequireRole(read));

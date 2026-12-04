@@ -95,9 +95,9 @@ public static partial class DistributionApi
         {
             var (expense, created) = await logistics.AddExpense(input, ctx.UserId(), await Branches(ctx, db), Local.Today, ctx.RequestAborted);
             return created ? Results.Created($"/api/distribution/vehicle-expenses/{expense.Id}", LogisticsService.View(expense)) : Results.Ok(LogisticsService.View(expense));
-        }).RequireAuthorization(p => p.RequireRole(write + ",accountant"));
+        }).RequireAuthorization(p => p.RequireRole([.. write, "accountant"]));
         api.MapPost("/vehicle-expenses/{id:long}/close", async (long id, MaintenanceCloseInput input, HttpContext ctx, CashDb db, LogisticsService logistics) =>
             Results.Ok(LogisticsService.View(await logistics.CloseMaintenance(id, input.Done, input.Amount, input.OperationId, input.BankTransactionId, input.Note, ctx.UserId(), await Branches(ctx, db), Local.Today, ctx.RequestAborted))))
-            .RequireAuthorization(p => p.RequireRole(write + ",accountant"));
+            .RequireAuthorization(p => p.RequireRole([.. write, "accountant"]));
     }
 }
