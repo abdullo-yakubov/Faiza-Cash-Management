@@ -17,7 +17,7 @@ public static class AuditEndpoints
         ["two_factor_enabled"]="Включён двухфакторный вход",["two_factor_disabled"]="Отключён двухфакторный вход",["two_factor_reset"]="Сброшен двухфакторный вход сотрудника",["two_factor_failed"]="Неверный код двухфакторного входа",
         ["shift_opened"]="Открыта смена",["shift_closed"]="Закрыта смена",["cashbox_updated"]="Изменена касса",["cashbox_opening_set"]="Установлен начальный остаток",["settings_updated"]="Изменены настройки организации",
         ["settlement_cancelled"]="Отменена задолженность",["settlement_responsible_changed"]="Изменён ответственный за задолженность",["representative_receipt_cancelled"]="Отменена расписка представителя",["backup_created"]="Создана резервная копия",["backup_verified"]="Проверена резервная копия",
-        ["backup_restore_tested"]="Проверено восстановление копии",["branch_created"]="Создан филиал",["branch_updated"]="Изменён филиал",["cash_transfer_posted"]="Проведён межкассовый перевод",
+        ["backup_restore_tested"]="Проверено восстановление копии",["automation_job_started"]="Запущена фоновая задача",["branch_created"]="Создан филиал",["branch_updated"]="Изменён филиал",["cash_transfer_posted"]="Проведён межкассовый перевод",
         ["settlement_created"]="Создана задолженность",["settlement_payment_allocated"]="Погашена задолженность",["settlement_payment_released"]="Погашение отменено сторно",
         ["representative_receipt_created"]="Зарегистрировано получение денег",["representative_receipt_handed_over"]="Деньги переданы кассиру",["representative_receipt_accepted"]="Деньги приняты в кассу",
         ["report_exported"]="Выгружен отчёт CSV",["pdf_exported"]="Выгружен отчёт PDF",

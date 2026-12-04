@@ -31,13 +31,16 @@ public sealed class AnalyticsCache(IMemoryCache cache, IOptions<AnalyticsSetting
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text)))[..32];
     }
 
+    private static async Task<T> Invoke<T>(Func<CancellationToken, Task<T>> factory, CancellationToken ct) => await factory(ct);
+
     public async Task<T> GetOrAddAsync<T>(string key, Func<CancellationToken, Task<T>> factory, CancellationToken ct)
     {
         if (!Enabled) return await factory(ct);
         var entry = cache.GetOrCreate("analytics:" + key, e =>
         {
             e.AbsoluteExpirationRelativeToNow = lifetime;
-            return new Lazy<Task<T>>(() => factory(ct), LazyThreadSafetyMode.ExecutionAndPublication);
+            // The async wrapper turns a synchronous throw into a faulted task, so Lazy never caches an exception.
+            return new Lazy<Task<T>>(() => Invoke(factory, ct), LazyThreadSafetyMode.ExecutionAndPublication);
         })!;
         try
         {
