@@ -1,0 +1,16 @@
+using FaizaCash.Application;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace FaizaCash.Infrastructure.Services.Distribution;
+
+public static class DistributionModule
+{
+    /// <summary>Сервисы модуля V10 «Дистрибуция» (AGENT 03).</summary>
+    public static IServiceCollection AddDistribution(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddScoped<IStockService, StockService>();
+        services.AddScoped<StockDocumentService>();
+        return services;
+    }
+}

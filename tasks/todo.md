@@ -1,9 +1,9 @@
 # V10 integration checklist
 
-- [x] Подключить Agent 02 v2.0.0 и проверить сборку
-- [ ] Проверить и интегрировать Agent 03
-- [ ] Проверить и интегрировать Agent 04 (ветка собирается после исправления using; перенос требует merge)
-- [ ] Проверить и интегрировать Agent 01
-- [ ] Выполнить backend/frontend/API/E2E проверки
-- [ ] Проверить миграцию V8.1 → V10 на копии БД
-- [ ] Обновить `docs/v10/REQUIREMENTS_MATRIX.md` и финальный отчёт
+- [x] Integrate Agent 02 and verify build
+- [x] Integrate Agent 01 and verify frontend build
+- [x] Integrate Agent 03 backend slice
+- [ ] Add Agent 03 API/WMS integration tests
+- [ ] Integrate Agent 04
+- [ ] Run full PostgreSQL migration and E2E suites
+- [ ] Update final requirements matrix

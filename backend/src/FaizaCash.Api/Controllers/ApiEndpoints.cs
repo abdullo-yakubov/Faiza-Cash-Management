@@ -32,6 +32,7 @@ public static void MapCashApi(this WebApplication app, IConfiguration configurat
     MapDashboard(app, configuration);
     MapApproval(app);
     MapSecurity(app, configuration);
+    app.MapDistributionApi();
 }
 
 static async Task<IResult?> Validate(OperationInput x, CashDb db, CashOperation? previous=null)

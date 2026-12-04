@@ -1,25 +1,10 @@
-# План реализации FAIZA Distribution Company V10
+# V10 integration plan
 
-## Цель
+1. Preserve V8.1 cash invariants.
+2. Integrate Agent 02, then Agent 03, Agent 04 and Agent 01 as separate commits.
+3. After each merge run build and focused tests.
+4. Verify EF migration order and replay V8.1 → V10 on a database copy.
+5. Run API, security, ledger, warehouse, banking, E2E, Docker and backup checks.
+6. Update the requirements matrix only with evidence.
 
-Собрать интеграционную ветку из проверенных изменений агентов, сохранив рабочий кассовый модуль V8.1 и добавляя новые модули только сквозным срезом: домен → БД → логика → API → права → UI → тесты → документация.
-
-## Порядок
-
-1. Зафиксировать базу и состояние рабочих деревьев.
-2. Подключить закоммиченный финансовый релиз Agent 02 и проверить backend/frontend.
-3. Подключить Agent 03 после проверки миграций, контрактов и финансовых инвариантов.
-4. Подключить Agent 04 после проверки RBAC, аудита, аналитики и безопасности.
-5. Подключить Agent 01 после проверки UI, исследований и локализации.
-6. Выполнить интеграционные проверки, миграцию V8.1 → V10 на копии БД и браузерный дипломный сценарий.
-7. Обновить матрицу требований и отчёты только доказанными статусами.
-
-## Ограничения
-
-- Незакоммиченные изменения в рабочих деревьях агентов не перезаписывать и не считать готовым релизом.
-- Не менять реальные секреты и финансовые данные.
-- Не объявлять модуль VERIFIED без тестов соответствующих слоёв.
-
-## Критерий завершения
-
-Все P0 проверены; P1 либо проверены, либо явно описаны как PARTIAL; сборка, регрессии, интеграционные и E2E-проверки имеют сохранённые результаты.
+Current checkpoint: Agent 02 and Agent 01 are integrated; Agent 03 backend is being integrated. Agent 04 remains pending.

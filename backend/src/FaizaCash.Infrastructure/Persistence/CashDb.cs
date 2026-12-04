@@ -51,6 +51,8 @@ public class CashDb(DbContextOptions<CashDb> options, ICurrentActor? actor = nul
 
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<AuditSeal> AuditSeals => Set<AuditSeal>();
+    public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
+    public DbSet<PurchaseOrderLine> PurchaseOrderLines => Set<PurchaseOrderLine>();
 
     /// <summary>Every save also writes technical <c>data_*</c> audit rows in the same transaction.</summary>
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)

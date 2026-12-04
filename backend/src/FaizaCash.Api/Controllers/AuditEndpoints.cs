@@ -37,6 +37,8 @@ public static class AuditEndpoints
         ["report"]="Отчёт",["shift_report"]="Отчёт по сменам",["branch_report"]="Отчёт по филиалу",["transfer_report"]="Отчёт по переводам",["settlement_report"]="Отчёт по задолженностям",["shift"]="Кассовая смена",["organization"]="Организация",["backup"]="Резервная копия",["branch"]="Филиал",["Branch"]="Филиал",["cash_transfer"]="Перевод",["CashTransfer"]="Перевод",["settlement"]="Задолженность",["Settlement"]="Задолженность",["PaymentAllocation"]="Погашение долга",["representative_receipt"]="Расписка представителя",["RepresentativeReceipt"]="Расписка представителя",["Category"]="Категория",["Counterparty"]="Контрагент",["Organization"]="Организация",
         ["DocumentSequence"]="Нумерация документов",["CashAccess"]="Доступ к кассе",["Currency"]="Валюта",["DocumentType"]="Вид документа",["CashShift"]="Кассовый день",["CashboxOpening"]="Начальный остаток",["audit"]="Журнал аудита",["request"]="Запрос к системе",["OperationApproval"]="Согласование"
     };
+    // Модули V10 добавляют свои названия событий и сущностей, не меняя словари выше.
+    static AuditEndpoints(){foreach(var (k,v) in DistributionApi.AuditActions)Actions.TryAdd(k,v);foreach(var (k,v) in DistributionApi.AuditEntities)Entities.TryAdd(k,v);}
     public static void MapAudit(this WebApplication app)
     {
         var group=app.MapGroup("/api/audit").RequireAuthorization(p=>p.RequireRole("admin","accountant","manager","auditor"));

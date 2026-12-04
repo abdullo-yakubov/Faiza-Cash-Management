@@ -1,5 +1,6 @@
 using FaizaCash.Application;
 using FaizaCash.Infrastructure.Services;
+using FaizaCash.Infrastructure.Services.Distribution;
 using FaizaCash.Infrastructure.Settings;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
@@ -41,6 +42,7 @@ public static class DependencyInjection
         services.AddScoped<ILedgerService, LedgerService>();
         services.AddScoped<ITransferService, TransferService>();
         services.AddSingleton<IPdfReport, PdfReport>();
+        services.AddDistribution(configuration);
         return services;
     }
 
