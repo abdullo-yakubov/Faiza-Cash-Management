@@ -79,8 +79,9 @@ app.MapPost("/api/operations/{id:long}/reversals", [Authorize(Roles = Admin + ",
 });
 
 app.MapGet("/api/operations/{id:long}/document.pdf", [Authorize] async (long id,HttpContext ctx,CashDb db,ICashboxAccess access,IPdfReport pdf)=>{
-    var row=await db.Operations.Include(x=>x.Counterparty).Include(x=>x.Category).SingleOrDefaultAsync(x=>x.Id==id);if(row==null)return Results.NotFound();var org=await db.Organizations.SingleAsync();var box=await db.Cashboxes.AsNoTracking().SingleAsync(x=>x.Id==row.CashboxId);
+    var row=await db.Operations.AsNoTracking().Include(x=>x.Counterparty).Include(x=>x.Category).SingleOrDefaultAsync(x=>x.Id==id,ctx.RequestAborted);if(row==null)return Results.NotFound();
     await access.Require(ctx.UserId(),row.CashboxId,ctx.RequestAborted);
+    var org=await db.Organizations.AsNoTracking().SingleAsync(ctx.RequestAborted);var box=await db.Cashboxes.AsNoTracking().SingleAsync(x=>x.Id==row.CashboxId,ctx.RequestAborted);
     var bytes=pdf.GenerateVoucher(row.OrganizationNameSnapshot??org.Name,org.Currency,row.Type=="income",row.Status=="posted",row.DocumentNumber??Texts.T("Черновик №{0}",row.Id),row.Date,row.CashboxNameSnapshot??box.Name,row.CashboxCodeSnapshot??box.Code,row.CategoryNameSnapshot??row.Category.Name,row.CounterpartyNameSnapshot??row.Counterparty?.Name,row.Description,row.Amount);
     return Results.File(bytes,"application/pdf",$"Faiza-{row.Id}.pdf");
 });
