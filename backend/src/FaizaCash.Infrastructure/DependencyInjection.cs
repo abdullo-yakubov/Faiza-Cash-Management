@@ -42,6 +42,9 @@ public static class DependencyInjection
         // The audit journal hash chain is sealed in the background (V8.1).
         services.AddHostedService<AuditSealService>();
         services.AddScoped<IBalanceService, BalanceService>();
+        services.AddScoped<IApprovalPolicy, ApprovalPolicy>();
+        services.AddScoped<IBankingService, BankingService>();
+        services.AddScoped<ICashTransitService, CashTransitService>();
         services.AddScoped<ILedgerService, LedgerService>();
         services.AddScoped<ITransferService, TransferService>();
         services.AddScoped<AnalyticsService>();
