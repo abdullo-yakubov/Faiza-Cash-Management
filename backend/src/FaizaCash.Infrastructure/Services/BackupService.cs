@@ -14,9 +14,12 @@ using Npgsql;
 namespace FaizaCash.Infrastructure.Services;
 
 public sealed record BackupInfo(string Id, DateTime CreatedAt, long SizeBytes, string Sha256, string Status, string? Error);
-public sealed record BackupManifest(int FormatVersion, string Id, DateTime CreatedAt, long SizeBytes, string Sha256, string[] Migrations);
-public sealed record RestoreTestResult(string Id, int Tables, long Operations, long AuditEvents, decimal TotalBalance, int Migrations, double Seconds);
-public sealed record BackupStatus(DateTime? LastAttemptAt, DateTime? LastSuccessfulAt, string Status, string? Error, double IntervalHours, int RetentionDays);
+/// <summary>Format 2 adds <see cref="Controls"/>: totals read in the same database snapshot as the dump.</summary>
+public sealed record BackupManifest(int FormatVersion, string Id, DateTime CreatedAt, long SizeBytes, string Sha256, string[] Migrations, BackupControls? Controls = null);
+public sealed record RestoreTestResult(string Id, int Tables, long Operations, long AuditEvents, decimal TotalBalance, int Migrations, double Seconds,
+    bool? ControlsMatch = null, IReadOnlyList<string>? Differences = null);
+public sealed record BackupStatus(DateTime? LastAttemptAt, DateTime? LastSuccessfulAt, string Status, string? Error, double IntervalHours, int RetentionDays,
+    string? MirrorStatus = null);
 
 public sealed class BackupService(IOptions<BackupSettings> options, IConfiguration configuration, IHostEnvironment environment, ILogger<BackupService> logger)
 {
@@ -94,18 +97,26 @@ public sealed class BackupService(IOptions<BackupSettings> options, IConfigurati
 
             var id = "cash-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") + "-" + Guid.NewGuid().ToString("N");
             var file = Path.Combine(root, id + ".dump");
-            var migrations = await ReadMigrations(connectionString, ct);
-
             // Открытый дамп существует только до шифрования.
             var plain = encryptionKey is null ? file : file + ".plain";
             temporary = encryptionKey is null ? null : plain;
-            var pgDumpArgs = new string[] { "--no-password", "--format=custom", "--file", plain };
-            await RunAsync("pg_dump", pgDumpArgs, ct);
 
-            var currentMigrations = await ReadMigrations(connectionString, ct);
-            if (!migrations.SequenceEqual(currentMigrations))
+            // Контрольные итоги и список миграций читаются в том же снимке базы, что и дамп (pg_export_snapshot):
+            // они описывают ровно те данные, которые попали в копию, даже если в это время проводятся документы.
+            string[] migrations;
+            BackupControls controls;
+            await using (var snapshotConnection = new NpgsqlConnection(connectionString))
             {
-                throw new InvalidDataException("Схема изменилась во время копирования. Повторите после завершения миграции.");
+                await snapshotConnection.OpenAsync(ct);
+                await using var snapshot = await snapshotConnection.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, ct);
+                await using (var readOnly = new NpgsqlCommand("SET TRANSACTION READ ONLY", snapshotConnection, snapshot)) await readOnly.ExecuteNonQueryAsync(ct);
+                string snapshotId;
+                await using (var export = new NpgsqlCommand("SELECT pg_export_snapshot()", snapshotConnection, snapshot))
+                    snapshotId = (string)(await export.ExecuteScalarAsync(ct))!;
+                migrations = await ReadMigrations(snapshotConnection, snapshot, ct);
+                controls = await BackupControls.ReadAsync(snapshotConnection, snapshot, ct);
+                await RunAsync("pg_dump", ["--no-password", "--format=custom", "--snapshot=" + snapshotId, "--file", plain], ct);
+                await snapshot.CommitAsync(ct);
             }
 
             var pgRestoreArgs = new string[] { "--list", plain };
@@ -118,10 +129,12 @@ public sealed class BackupService(IOptions<BackupSettings> options, IConfigurati
                 throw new InvalidDataException("Резервная копия пуста.");
             }
 
-            var manifest = new BackupManifest(1, id, DateTime.UtcNow, size, await HashAsync(file, ct), migrations);
+            var manifest = new BackupManifest(2, id, DateTime.UtcNow, size, await HashAsync(file, ct), migrations, controls);
             await AtomicJson(file + ".json", manifest, ct);
-            await SaveStatus(new BackupStatus(DateTime.UtcNow, manifest.CreatedAt, "success", null, IntervalHours, RetentionDays), ct);
+            var mirror = await MirrorAsync(file, manifest, ct);
+            await SaveStatus(new BackupStatus(DateTime.UtcNow, manifest.CreatedAt, "success", null, IntervalHours, RetentionDays, mirror), ct);
             ArchiveExpired();
+            PurgeArchive();
             logger.LogInformation("PostgreSQL backup created: {BackupId}, {SizeBytes} bytes", id, size);
             return new BackupInfo(id, manifest.CreatedAt, size, manifest.Sha256, "available", null);
         }
@@ -209,6 +222,13 @@ public sealed class BackupService(IOptions<BackupSettings> options, IConfigurati
                 await using var reader = await command.ExecuteReaderAsync(ct);
                 await reader.ReadAsync(ct);
                 var result = new RestoreTestResult(id, reader.GetInt32(0), reader.GetInt64(1), reader.GetInt64(2), reader.GetDecimal(3), migrations.Length, Math.Round(started.Elapsed.TotalSeconds, 1));
+                await reader.CloseAsync();
+                if (manifest.Controls is { } expected)
+                {
+                    var differences = BackupControls.Compare(expected, await BackupControls.ReadAsync(connection, null, ct));
+                    result = result with { ControlsMatch = differences.Count == 0, Differences = differences };
+                    if (differences.Count > 0) logger.LogError("Restore test {BackupId}: control totals differ ({Count})", id, differences.Count);
+                }
                 logger.LogInformation("PostgreSQL backup restore tested: {BackupId}", id);
                 return result;
             }
@@ -251,7 +271,7 @@ public sealed class BackupService(IOptions<BackupSettings> options, IConfigurati
 
     public static void ValidateManifest(BackupManifest manifest, string id, long length, string hash)
     {
-        if (manifest.FormatVersion != 1 || manifest.Id != id || manifest.SizeBytes <= 0 || manifest.SizeBytes != length || !string.Equals(manifest.Sha256, hash, StringComparison.OrdinalIgnoreCase) || manifest.Migrations is not { Length: > 0 })
+        if (manifest.FormatVersion is not (1 or 2) || manifest.Id != id || manifest.SizeBytes <= 0 || manifest.SizeBytes != length || !string.Equals(manifest.Sha256, hash, StringComparison.OrdinalIgnoreCase) || manifest.Migrations is not { Length: > 0 })
         {
             throw new InvalidDataException("Контрольная сумма или манифест резервной копии не соответствует файлу.");
         }
@@ -318,12 +338,56 @@ public sealed class BackupService(IOptions<BackupSettings> options, IConfigurati
         }
     }
 
+    /// <summary>
+    /// Copies the encrypted dump and its manifest to <see cref="BackupSettings.MirrorDirectory"/> (another disk, a mounted
+    /// network share) and checks the copy's SHA-256. The key is never written there. Returns null when no mirror is set.
+    /// </summary>
+    private async Task<string?> MirrorAsync(string file, BackupManifest manifest, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(settings.MirrorDirectory)) return null;
+        try
+        {
+            var mirror = Directory.CreateDirectory(settings.MirrorDirectory).FullName;
+            var target = Path.Combine(mirror, Path.GetFileName(file));
+            File.Copy(file, target + ".tmp", true);
+            if (!string.Equals(await HashAsync(target + ".tmp", ct), manifest.Sha256, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("Контрольная сумма зеркальной копии не совпала.");
+            File.Move(target + ".tmp", target, true);
+            await AtomicJson(target + ".json", manifest, ct);
+            return "copied";
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            logger.LogError("Backup mirror copy failed ({ErrorType}).", ex.GetType().Name);
+            return "failed";
+        }
+    }
+
+    /// <summary>Deletes archived copies older than RetentionDays + ArchiveRetentionDays. 0 (default) keeps the archive forever.</summary>
+    private void PurgeArchive()
+    {
+        if (settings.ArchiveRetentionDays is not > 0) return;
+        var archive = Path.Combine(root, "archive");
+        if (!Directory.Exists(archive)) return;
+        var limit = DateTime.UtcNow.AddDays(-(RetentionDays + settings.ArchiveRetentionDays.Value));
+        foreach (var file in Directory.EnumerateFiles(archive, "cash-*.dump").Where(x => File.GetLastWriteTimeUtc(x) < limit))
+        {
+            File.Delete(file);
+            if (File.Exists(file + ".json")) File.Delete(file + ".json");
+            logger.LogInformation("Archived backup deleted by retention policy: {BackupId}", Path.GetFileNameWithoutExtension(file));
+        }
+    }
+
     private static async Task<string[]> ReadMigrations(string connection, CancellationToken ct)
     {
         await using var conn = new NpgsqlConnection(connection);
         await conn.OpenAsync(ct);
+        return await ReadMigrations(conn, null, ct);
+    }
 
-        await using var cmd = new NpgsqlCommand("SELECT \"MigrationId\" FROM \"__EFMigrationsHistory\" ORDER BY \"MigrationId\"", conn);
+    private static async Task<string[]> ReadMigrations(NpgsqlConnection conn, NpgsqlTransaction? transaction, CancellationToken ct)
+    {
+        await using var cmd = new NpgsqlCommand("SELECT \"MigrationId\" FROM \"__EFMigrationsHistory\" ORDER BY \"MigrationId\"", conn, transaction);
         await using var reader = await cmd.ExecuteReaderAsync(ct);
 
         var ids = new List<string>();
