@@ -59,6 +59,7 @@ public static partial class DistributionApi
         {
             var order = await db.PurchaseOrders.SingleOrDefaultAsync(x => x.Id == id, ctx.RequestAborted);
             if (order is null) return Results.NotFound();
+            if (!await VisibleWarehouses(db, await Branches(ctx, db)).AnyAsync(x => x.Id == order.WarehouseId, ctx.RequestAborted)) return Results.NotFound();
             if (order.Status is "received" or "cancelled") throw new BusinessException("Заказ уже завершён.", 409);
             order.Status = "cancelled"; order.Note = $"{order.Note}\nОтмена: {Reason(input)}";
             await db.SaveChangesAsync(ctx.RequestAborted);

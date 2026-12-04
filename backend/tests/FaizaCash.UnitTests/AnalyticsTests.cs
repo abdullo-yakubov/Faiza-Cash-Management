@@ -196,3 +196,15 @@ public class DistributionSignalsTests
         Assert.Null(DistributionSignals.TurnoverOf(1, 0, 100, 30).TurnoverRatio);
     }
 }
+
+public class AssistantAnswerGuardTests
+{
+    [Fact]
+    public void RejectsInventedShortNumbers()
+    {
+        const string facts = "[{\"value\":\"5\"}]";
+        Assert.True(AssistantGuard.IsSafeAnswer("5", facts));
+        Assert.False(AssistantGuard.IsSafeAnswer("9", facts));
+        Assert.False(AssistantGuard.IsSafeAnswer("42", facts));
+    }
+}

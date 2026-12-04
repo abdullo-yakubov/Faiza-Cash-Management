@@ -1,6 +1,7 @@
 // English interface translation. Key: Russian text. Accounting terms follow common IFRS/cash-desk usage;
 // see docs/v8.1/LOCALIZATION_REPORT.md for terms pending review.
 export const en = {
+  "??????????? ????????? ??????": "Independent diploma project",
   "24 ч": "24 h",
   "Проверенные сведения о компании, инфраструктуре и контактах.": "Verified company, infrastructure and contact information.",
   "Реестр производителей, брендов, клиентов и торговых партнёров.": "Directory of manufacturers, brands, customers and trading partners.",

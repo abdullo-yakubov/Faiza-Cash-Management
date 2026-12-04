@@ -3,7 +3,7 @@ import {Wallet,ArrowUpRight,ChevronLeft,ChevronRight} from 'lucide-react';
 import {api} from '../services/api';
 import {money,records,dateText,today} from '../utils/format';
 import {t,language,switchLanguage} from '../i18n/index.js';
-export function Brand(){return <div className="brand"><span className="brand-mark"><Wallet size={23}/></span><span>faiza<span className="brand-light">cash</span><small>{t('ФИНАНСЫ В ПОРЯДКЕ')}</small></span></div>}
+export function Brand(){return <div className="brand faiza-brand"><img src="/brand/faiza-logo.svg" alt="FAIZA Distribution Company"/><span><small>Enterprise Management System ? 10.0.0</small><small>{t('??????????? ????????? ??????')}</small></span></div>}
 export function LanguageButton(){const next=language==='tg'?'Русский':'Тоҷикӣ';return <button type="button" className="text-btn language-button" lang={language==='tg'?'ru':'tg'} onClick={switchLanguage}>{next}</button>}
 export function Field({label,children,error,errorId}){return <label className="field"><span>{label}</span>{children}{error&&<span id={errorId} className="field-error" role="alert">{error}</span>}</label>}
 export function Empty({text}){return <div className="empty"><Wallet size={28}/><p>{text}</p></div>}

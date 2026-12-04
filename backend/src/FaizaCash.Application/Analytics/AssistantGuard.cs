@@ -73,7 +73,7 @@ public static partial class AssistantGuard
         if (string.IsNullOrWhiteSpace(answer) || answer.Length > 2000) return false;
         if (Forbidden().IsMatch(answer)) return false;
         var factNumbers = Numbers().Matches(factsJson).Select(m => Canonical(m.Value)).ToHashSet();
-        return Numbers().Matches(answer).Select(m => Canonical(m.Value)).Where(n => n.Length >= 3).All(factNumbers.Contains);
+        return Numbers().Matches(answer).Select(m => Canonical(m.Value)).All(factNumbers.Contains);
     }
 
     private static string Canonical(string number)

@@ -302,3 +302,9 @@ main.fc-lock { margin-left: 0; width: 100%; }
   .fc-lock-facts { grid-template-columns: minmax(0, 1fr); }
 }
 @media print { .fc-topbar, .skip-link, .fc-palette-backdrop { display: none !important; } }
+
+.faiza-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; letter-spacing: normal; max-width: 100%; }
+.faiza-brand img { display: block; width: 190px; max-width: 100%; height: auto; }
+.faiza-brand small { font-size: 10px; line-height: 1.4; letter-spacing: normal; color: var(--muted); }
+.login-story .faiza-brand { background: #fff; padding: 10px; border-radius: 8px; width: fit-content; }
+.login-story .faiza-brand small { color: #4f6559; }
