@@ -1,8 +1,8 @@
-﻿using FaizaCash.Infrastructure;
+﻿using FaizaDistribution.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
 using Xunit;
 
-namespace FaizaCash.UnitTests;
+namespace FaizaDistribution.UnitTests;
 
 public sealed class RecoveryLinksTests
 {

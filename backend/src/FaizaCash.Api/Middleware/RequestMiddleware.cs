@@ -1,11 +1,11 @@
 using Microsoft.Extensions.Options;
-using FaizaCash.Api.Settings;
-using FaizaCash.Application;
+using FaizaDistribution.Api.Settings;
+using FaizaDistribution.Application;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
-namespace FaizaCash.Api.Middleware;
+namespace FaizaDistribution.Api.Middleware;
 
 public sealed class DecimalStringConverter : JsonConverter<decimal>
 {
@@ -62,11 +62,11 @@ public sealed class RequestMiddleware(RequestDelegate next, ILogger<RequestMiddl
         try
         {
             using var scope=c.RequestServices.GetRequiredService<IServiceScopeFactory>().CreateScope();
-            var db=scope.ServiceProvider.GetRequiredService<FaizaCash.Infrastructure.CashDb>();
+            var db=scope.ServiceProvider.GetRequiredService<FaizaDistribution.Infrastructure.CashDb>();
             Guid? user=Guid.TryParse(c.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value,out var id)?id:null;
             long? box=long.TryParse(c.Request.Query["cashboxId"],out var b)?b:null;
             var path=c.Request.Path.Value??"";
-            db.AuditEvents.Add(FaizaCash.Infrastructure.Audit.Build(FaizaCash.Api.CurrentActor.For(c),user,"access_denied","request",null,
+            db.AuditEvents.Add(FaizaDistribution.Infrastructure.Audit.Build(FaizaDistribution.Api.CurrentActor.For(c),user,"access_denied","request",null,
                 new{method=c.Request.Method,path=path[..Math.Min(path.Length,200)]},new AuditScope(CashboxId:box,Result:"denied")));
             await db.SaveChangesAsync(CancellationToken.None);
         }

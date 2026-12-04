@@ -1,7 +1,7 @@
-using FaizaCash.Domain;
+using FaizaDistribution.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Infrastructure;
+namespace FaizaDistribution.Infrastructure;
 
 /// <summary>
 /// Номера объектов: EMP-000001, SHF-2026-000001, TRF-2026-000001, CASH-DSH-001.

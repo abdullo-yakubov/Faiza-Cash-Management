@@ -1,10 +1,10 @@
-using FaizaCash.Application;
-using FaizaCash.Domain;
-using FaizaCash.Infrastructure;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
+using FaizaDistribution.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 // Maker–checker: автор отправляет документ на согласование, бухгалтер или руководитель с доступом к кассе
 // согласует или отклоняет его. Самосогласование запрещено и в коде, и ограничением CK_Operations_Approval.

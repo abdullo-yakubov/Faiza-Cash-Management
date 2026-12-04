@@ -1,4 +1,4 @@
-namespace FaizaCash.Application;
+namespace FaizaDistribution.Application;
 
 /// <summary>Возрастные группы задолженности (Aging Report) по дням просрочки относительно срока оплаты.</summary>
 public static class AgingRules

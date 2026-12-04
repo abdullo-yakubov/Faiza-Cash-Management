@@ -1,4 +1,4 @@
-namespace FaizaCash.Infrastructure.Settings;
+namespace FaizaDistribution.Infrastructure.Settings;
 
 /// <summary>Organisation security policy, section <c>Security</c>.</summary>
 public sealed class SecuritySettings

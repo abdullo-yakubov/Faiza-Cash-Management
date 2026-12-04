@@ -1,10 +1,10 @@
-using FaizaCash.Domain;
-using FaizaCash.Application;
-using FaizaCash.Infrastructure;
+using FaizaDistribution.Domain;
+using FaizaDistribution.Application;
+using FaizaDistribution.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 public static partial class ApiEndpoints
 {

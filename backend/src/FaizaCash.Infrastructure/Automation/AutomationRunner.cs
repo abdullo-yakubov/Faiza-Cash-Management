@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
-using FaizaCash.Application.Automation;
+using FaizaDistribution.Application.Automation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Npgsql;
 
-namespace FaizaCash.Infrastructure.Automation;
+namespace FaizaDistribution.Infrastructure.Automation;
 
 /// <summary>Automation settings, section <c>Automation</c>.</summary>
 public sealed class AutomationSettings

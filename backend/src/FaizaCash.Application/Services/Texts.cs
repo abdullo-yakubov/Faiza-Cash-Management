@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace FaizaCash.Application;
+namespace FaizaDistribution.Application;
 
 /// <summary>Тексты PDF, CSV и журнала. Ключ — русский текст, язык запроса задаёт CurrentUICulture.</summary>
 public static class Texts

@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>
 /// Заказ клиента (V10, Agent 02). Состояния: draft → confirmed → reserved → partially_shipped → shipped → delivered → closed,

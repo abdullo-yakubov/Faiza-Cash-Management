@@ -1,10 +1,10 @@
-using FaizaCash.Application;
-using FaizaCash.Domain;
-using FaizaCash.Infrastructure;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
+using FaizaDistribution.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 // Казначейство: платёжный календарь, бюджеты, план-факт, прогноз разрывов, просрочки и уведомления.
 // Плановые и прогнозные показатели всегда возвращаются отдельно от фактического остатка.

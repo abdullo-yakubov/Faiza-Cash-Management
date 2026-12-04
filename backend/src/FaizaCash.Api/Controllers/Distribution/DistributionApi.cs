@@ -1,10 +1,10 @@
 using System.Text.RegularExpressions;
-using FaizaCash.Application;
-using FaizaCash.Domain;
-using FaizaCash.Infrastructure;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
+using FaizaDistribution.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 /// <summary>
 /// Модуль V10 «Дистрибуция» (AGENT 03): каталог, партнёры, склады, остатки, складские документы.

@@ -1,9 +1,9 @@
-using FaizaCash.Application;
-using FaizaCash.Infrastructure;
-using FaizaCash.Infrastructure.Services.Distribution;
+using FaizaDistribution.Application;
+using FaizaDistribution.Infrastructure;
+using FaizaDistribution.Infrastructure.Services.Distribution;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 // Продажи V10 (Agent 02): заказы клиентов, резерв, отгрузки, доставка и возвраты. Правила — в SalesService.
 public static partial class DistributionApi

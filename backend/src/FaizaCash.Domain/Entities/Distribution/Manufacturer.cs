@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>Производитель продукции.</summary>
 public class Manufacturer

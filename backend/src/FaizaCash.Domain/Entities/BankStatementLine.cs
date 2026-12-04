@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>Строка выписки: unmatched → matched (сопоставлена с проведённой банковской строкой) или ignored.</summary>
 public class BankStatementLine

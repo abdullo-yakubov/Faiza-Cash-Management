@@ -1,9 +1,9 @@
-using FaizaCash.Application;
-using FaizaCash.Domain;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
-namespace FaizaCash.Infrastructure;
+namespace FaizaDistribution.Infrastructure;
 
 /// <summary>
 /// Банковские операции V10: поступления, платежи, комиссии, сторно, переводы между счетами (в том числе межвалютные

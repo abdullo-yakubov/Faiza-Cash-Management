@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>Цена товара с даты. Только добавляется: история цен не переписывается.</summary>
 public class ProductPrice

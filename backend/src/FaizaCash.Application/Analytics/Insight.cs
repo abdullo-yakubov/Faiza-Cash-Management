@@ -1,4 +1,4 @@
-namespace FaizaCash.Application.Analytics;
+namespace FaizaDistribution.Application.Analytics;
 
 /// <summary>
 /// One analytics result with its evidence. <c>Kind</c> is "insight" (statistics on posted data) or "forecast".

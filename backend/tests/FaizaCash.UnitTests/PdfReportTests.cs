@@ -1,8 +1,8 @@
-using FaizaCash.Application;
-using FaizaCash.Infrastructure;
+using FaizaDistribution.Application;
+using FaizaDistribution.Infrastructure;
 using Xunit;
 
-namespace FaizaCash.UnitTests;
+namespace FaizaDistribution.UnitTests;
 
 /// <summary>
 /// Печатные формы должны собираться без ошибок вёрстки QuestPDF при длинном названии организации и брендированной шапке.

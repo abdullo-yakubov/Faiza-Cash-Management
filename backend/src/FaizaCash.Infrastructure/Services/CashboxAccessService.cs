@@ -1,7 +1,7 @@
-using FaizaCash.Application;
+using FaizaDistribution.Application;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Infrastructure;
+namespace FaizaDistribution.Infrastructure;
 
 public sealed class CashboxAccessService(CashDb db) : ICashboxAccess
 {

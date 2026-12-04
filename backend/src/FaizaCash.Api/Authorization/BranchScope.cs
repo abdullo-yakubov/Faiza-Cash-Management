@@ -1,9 +1,9 @@
-using FaizaCash.Application;
-using FaizaCash.Domain;
-using FaizaCash.Infrastructure;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
+using FaizaDistribution.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 /// <summary>Филиалы сотрудника определяются назначенными ему кассами. null — администратор, без ограничений.</summary>
 public static class BranchScope

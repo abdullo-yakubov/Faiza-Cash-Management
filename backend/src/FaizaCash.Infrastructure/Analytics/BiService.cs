@@ -1,9 +1,9 @@
-using FaizaCash.Application;
-using FaizaCash.Application.Analytics;
-using FaizaCash.Domain;
+using FaizaDistribution.Application;
+using FaizaDistribution.Application.Analytics;
+using FaizaDistribution.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Infrastructure.Analytics;
+namespace FaizaDistribution.Infrastructure.Analytics;
 
 /// <summary>
 /// One KPI with its evidence. <c>Value</c> is null when <c>Available</c> is false; <c>Reason</c> then says why.

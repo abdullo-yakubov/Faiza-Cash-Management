@@ -1,11 +1,11 @@
 using System.Buffers.Binary;
 using System.Globalization;
 using System.Security.Cryptography;
-using FaizaCash.Domain;
+using FaizaDistribution.Domain;
 using Microsoft.AspNetCore.DataProtection;
-using FaizaCash.Infrastructure.Settings;
+using FaizaDistribution.Infrastructure.Settings;
 
-namespace FaizaCash.Infrastructure;
+namespace FaizaDistribution.Infrastructure;
 
 /// <summary>Одноразовые коды по RFC 6238: SHA-1, 30 секунд, 6 цифр.</summary>
 public static class Totp

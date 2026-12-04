@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>Платёжный календарь: планируемое поступление (inflow) или расход (outflow). Не меняет фактический остаток.</summary>
 public class PlannedPayment

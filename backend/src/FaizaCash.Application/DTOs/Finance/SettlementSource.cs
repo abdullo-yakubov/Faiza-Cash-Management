@@ -1,4 +1,4 @@
-namespace FaizaCash.Application;
+namespace FaizaDistribution.Application;
 
 /// <summary>
 /// Документ-источник долга (контракт с агентом 03, INTEGRATION_CONTRACTS.md §2).

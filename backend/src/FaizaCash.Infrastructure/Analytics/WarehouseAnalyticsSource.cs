@@ -1,8 +1,8 @@
-using FaizaCash.Application.Analytics;
-using FaizaCash.Domain;
+using FaizaDistribution.Application.Analytics;
+using FaizaDistribution.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Infrastructure.Analytics;
+namespace FaizaDistribution.Infrastructure.Analytics;
 
 internal sealed class WarehouseAnalyticsSource(CashDb db) : IDistributionAnalyticsSource
 {

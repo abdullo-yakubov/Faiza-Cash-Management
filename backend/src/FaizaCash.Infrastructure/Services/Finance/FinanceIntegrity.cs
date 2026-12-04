@@ -1,8 +1,8 @@
-using FaizaCash.Application;
-using FaizaCash.Domain;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Infrastructure;
+namespace FaizaDistribution.Infrastructure;
 
 /// <summary>Результат одной проверки целостности: число нарушений и до 50 примеров.</summary>
 public sealed record IntegrityCheck(string Code, string Title, string Severity, int Count, IReadOnlyList<string> Samples);

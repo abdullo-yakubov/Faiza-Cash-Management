@@ -1,7 +1,7 @@
 using System.Globalization;
 using Npgsql;
 
-namespace FaizaCash.Infrastructure.Services;
+namespace FaizaDistribution.Infrastructure.Services;
 
 /// <summary>
 /// Control totals of a database: read in the same snapshot as the dump when a backup is created and recomputed

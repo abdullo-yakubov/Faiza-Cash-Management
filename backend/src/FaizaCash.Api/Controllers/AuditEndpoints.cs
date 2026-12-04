@@ -1,9 +1,9 @@
-using FaizaCash.Application;
-using FaizaCash.Domain;
-using FaizaCash.Infrastructure;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
+using FaizaDistribution.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json;
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 public static class AuditEndpoints
 {

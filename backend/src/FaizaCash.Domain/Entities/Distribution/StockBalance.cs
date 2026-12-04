@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>Остаток партии в ячейке в определённом состоянии. Резерв не может превышать наличие.</summary>
 public class StockBalance

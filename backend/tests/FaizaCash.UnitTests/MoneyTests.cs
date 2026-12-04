@@ -1,7 +1,7 @@
-using FaizaCash.Domain;
+using FaizaDistribution.Domain;
 using Xunit;
 
-namespace FaizaCash.UnitTests;
+namespace FaizaDistribution.UnitTests;
 
 public class MoneyTests
 {

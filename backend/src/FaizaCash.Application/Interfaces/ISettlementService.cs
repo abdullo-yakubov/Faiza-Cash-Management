@@ -1,4 +1,4 @@
-namespace FaizaCash.Application;
+namespace FaizaDistribution.Application;
 
 /// <summary>
 /// Денежный контракт для модулей продаж и закупок (агент 03, INTEGRATION_CONTRACTS.md §2).

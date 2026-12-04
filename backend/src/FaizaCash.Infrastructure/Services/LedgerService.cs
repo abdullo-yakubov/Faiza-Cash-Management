@@ -1,8 +1,8 @@
-using FaizaCash.Application;
-using FaizaCash.Domain;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
-namespace FaizaCash.Infrastructure;
+namespace FaizaDistribution.Infrastructure;
 public sealed class LedgerService(CashDb db, Audit audit, ICashboxAccess access, IApprovalPolicy policy) : ILedgerService
 {
     public async Task<object> Post(long id,int expectedVersion,Guid userId,bool privileged,CancellationToken cancellationToken=default)

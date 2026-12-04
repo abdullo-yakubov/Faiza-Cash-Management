@@ -1,10 +1,10 @@
-using FaizaCash.Application;
-using FaizaCash.Domain;
-using FaizaCash.Infrastructure;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
+using FaizaDistribution.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 // Задолженности (Aging Report, акт сверки), денежный поток по статьям и независимая сверка целостности на уровне БД.
 public static partial class ApiEndpoints

@@ -1,4 +1,4 @@
-namespace FaizaCash.Application;
+namespace FaizaDistribution.Application;
 
 /// <summary>Количества: базовая единица товара, три знака после запятой.</summary>
 public static class Quantity

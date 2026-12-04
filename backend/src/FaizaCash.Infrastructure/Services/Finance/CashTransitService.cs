@@ -1,8 +1,8 @@
-using FaizaCash.Application;
-using FaizaCash.Domain;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Infrastructure;
+namespace FaizaDistribution.Infrastructure;
 
 /// <summary>
 /// Деньги в пути (передача в другую кассу и инкассация на счёт). Отправка проводит РКО кассы-источника, приём —

@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Logging;
 using System.Text.Json;
-namespace FaizaCash.Infrastructure;
+namespace FaizaDistribution.Infrastructure;
 public sealed class JsonFileLoggerProvider(string directory) : ILoggerProvider
 {
     private readonly object gate=new();

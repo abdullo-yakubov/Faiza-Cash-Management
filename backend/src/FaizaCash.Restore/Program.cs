@@ -2,10 +2,10 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using FaizaCash.Infrastructure.Services;
+using FaizaDistribution.Infrastructure.Services;
 using Npgsql;
 
-if (args.Length != 1) throw new ArgumentException("Usage: FaizaCash.Restore <cash-...dump>. Set FAIZA_BACKUP_KEY and FAIZA_RESTORE_DB in the environment.");
+if (args.Length != 1) throw new ArgumentException("Usage: FaizaDistribution.Restore <cash-...dump>. Set FAIZA_BACKUP_KEY and FAIZA_RESTORE_DB in the environment.");
 
 var file = Path.GetFullPath(args[0]);
 var id = Path.GetFileNameWithoutExtension(file);

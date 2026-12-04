@@ -1,4 +1,4 @@
-using FaizaCash.Application;
+using FaizaDistribution.Application;
 using Xunit;
 
 public class SettlementRulesTests

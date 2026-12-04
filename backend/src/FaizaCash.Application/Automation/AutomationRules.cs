@@ -1,4 +1,4 @@
-namespace FaizaCash.Application.Automation;
+namespace FaizaDistribution.Application.Automation;
 
 /// <summary>
 /// A signal produced by a background job. Jobs only read data: an alert asks a person to look, it never changes documents.

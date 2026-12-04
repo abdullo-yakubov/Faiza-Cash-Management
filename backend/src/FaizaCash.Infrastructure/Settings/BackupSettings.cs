@@ -1,4 +1,4 @@
-namespace FaizaCash.Infrastructure.Settings;
+namespace FaizaDistribution.Infrastructure.Settings;
 
 /// <summary>Backup settings, section <c>Backups</c>.</summary>
 public sealed class BackupSettings

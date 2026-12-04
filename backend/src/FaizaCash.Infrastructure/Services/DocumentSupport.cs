@@ -1,7 +1,7 @@
-using FaizaCash.Domain;
+using FaizaDistribution.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Infrastructure;
+namespace FaizaDistribution.Infrastructure;
 
 /// <summary>Общие шаги при создании кассовых документов, нужные нескольким сценариям.</summary>
 public static class DocumentSupport

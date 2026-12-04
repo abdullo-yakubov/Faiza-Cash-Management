@@ -1,4 +1,4 @@
-namespace FaizaCash.Application;
+namespace FaizaDistribution.Application;
 
 /// <summary>Сумма прописью на русском языке: сомони и дирамы.</summary>
 public static class MoneyWords

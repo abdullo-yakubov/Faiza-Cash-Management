@@ -1,4 +1,4 @@
-namespace FaizaCash.Application;
+namespace FaizaDistribution.Application;
 
 /// <summary>Начальный остаток кассы, введённый внутри периода.</summary>
 public sealed record BalanceActivation(long CashboxId, DateOnly Date, decimal Amount);

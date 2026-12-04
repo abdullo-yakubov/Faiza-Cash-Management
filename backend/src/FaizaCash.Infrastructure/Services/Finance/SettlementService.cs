@@ -1,9 +1,9 @@
 using System.Text.RegularExpressions;
-using FaizaCash.Application;
-using FaizaCash.Domain;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Infrastructure;
+namespace FaizaDistribution.Infrastructure;
 
 /// <summary>
 /// Задолженности из документов продаж и закупок (контракт с агентом 03). Работает в транзакции вызывающего;

@@ -1,8 +1,8 @@
-using FaizaCash.Domain;
+using FaizaDistribution.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace FaizaCash.Infrastructure.Persistence.Configurations.Distribution;
+namespace FaizaDistribution.Infrastructure.Persistence.Configurations.Distribution;
 
 internal sealed class ProductPackageConfiguration : IEntityTypeConfiguration<ProductPackage>
 {

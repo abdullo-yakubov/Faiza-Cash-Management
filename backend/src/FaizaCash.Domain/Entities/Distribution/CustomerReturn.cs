@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>
 /// Возврат клиента по отгрузке (в том числе возврат с маршрута). Товар возвращается в выбранную ячейку и состояние,

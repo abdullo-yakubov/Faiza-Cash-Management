@@ -1,13 +1,13 @@
 using System.Globalization;
-using FaizaCash.Application.Analytics;
-using FaizaCash.Application.Automation;
-using FaizaCash.Domain;
-using FaizaCash.Infrastructure.Analytics;
-using FaizaCash.Infrastructure.Services;
+using FaizaDistribution.Application.Analytics;
+using FaizaDistribution.Application.Automation;
+using FaizaDistribution.Domain;
+using FaizaDistribution.Infrastructure.Analytics;
+using FaizaDistribution.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace FaizaCash.Infrastructure.Automation;
+namespace FaizaDistribution.Infrastructure.Automation;
 
 /// <summary>Counts unhandled server errors for the error monitor (incremented by the API exception handler).</summary>
 public sealed class ServerErrorCounter

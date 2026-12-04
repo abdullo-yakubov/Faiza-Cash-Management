@@ -1,9 +1,9 @@
-using FaizaCash.Application;
-using FaizaCash.Domain;
-using FaizaCash.Infrastructure;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
+using FaizaDistribution.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 /// <summary>Общие правила доступа V10 (агент 02): филиал счёта определяет, кто его видит.</summary>
 public static partial class ApiEndpoints

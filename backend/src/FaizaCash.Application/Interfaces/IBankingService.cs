@@ -1,6 +1,6 @@
-using FaizaCash.Domain;
+using FaizaDistribution.Domain;
 
-namespace FaizaCash.Application;
+namespace FaizaDistribution.Application;
 
 /// <summary>Результат создания финансового документа. Replayed — повтор запроса с тем же ключом идемпотентности.</summary>
 public sealed record FinanceResult<T>(T Value, bool Replayed);

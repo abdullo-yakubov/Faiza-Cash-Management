@@ -1,9 +1,9 @@
 using System.Data;
-using FaizaCash.Application;
-using FaizaCash.Domain;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Infrastructure.Services.Distribution;
+namespace FaizaDistribution.Infrastructure.Services.Distribution;
 
 /// <summary>
 /// Внутренние складские документы: оприходование, перемещение, списание, инвентаризация, смена состояния.

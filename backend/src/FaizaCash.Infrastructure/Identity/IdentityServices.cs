@@ -5,10 +5,10 @@ using System.Text;
 using System.IdentityModel.Tokens.Jwt;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.Http;
-using FaizaCash.Infrastructure.Settings;
-using FaizaCash.Domain;
-using FaizaCash.Application;
-namespace FaizaCash.Infrastructure;
+using FaizaDistribution.Infrastructure.Settings;
+using FaizaDistribution.Domain;
+using FaizaDistribution.Application;
+namespace FaizaDistribution.Infrastructure;
 public class Audit(CashDb db)
 {
     /// <summary>Добавляет бизнес-событие в текущую транзакцию: событие фиксируется вместе с изменением или не фиксируется вовсе.</summary>

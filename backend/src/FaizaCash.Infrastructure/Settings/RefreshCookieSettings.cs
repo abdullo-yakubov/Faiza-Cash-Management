@@ -1,4 +1,4 @@
-namespace FaizaCash.Infrastructure.Settings;
+namespace FaizaDistribution.Infrastructure.Settings;
 
 /// <summary>Refresh token cookie settings, section <c>RefreshCookie</c>.</summary>
 public sealed class RefreshCookieSettings

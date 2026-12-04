@@ -1,10 +1,10 @@
-using FaizaCash.Application;
-using FaizaCash.Domain;
-using FaizaCash.Infrastructure;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
+using FaizaDistribution.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 // Погашение задолженности банковской строкой (V10): поступление гасит дебиторку, списание — кредиторку.
 // Правила — в BankAllocations; здесь доступ к счёту и филиалу задолженности, блокировки и транзакция.

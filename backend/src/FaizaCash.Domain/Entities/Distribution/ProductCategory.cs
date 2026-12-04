@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>Товарная категория (не путать с категориями доходов и расходов кассы).</summary>
 public class ProductCategory

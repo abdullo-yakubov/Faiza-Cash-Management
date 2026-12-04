@@ -2,7 +2,7 @@ import {spawn} from 'node:child_process';
 // Database suites share one throwaway schema and must run sequentially.
 const npm=process.platform==='win32'?'npm.cmd':'npm';
 const commands=[
- ['dotnet',['build','backend/FaizaCash.sln','--nologo']],
+ ['dotnet',['build','backend/FaizaDistribution.sln','--nologo']],
  ['dotnet',['test','backend/tests/FaizaCash.UnitTests','--no-build','--nologo','--logger','trx;LogFileName=unit-tests.trx','--results-directory','.runtime/unit-results']],
  [npm,['--prefix','frontend','test']],
  [npm,['--prefix','frontend','run','build']],

@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>Бюджет подразделения по статье на месяц (Month — первое число месяца). BranchId = null — вся организация.</summary>
 public class Budget

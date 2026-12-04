@@ -2,16 +2,16 @@ using System.Net;
 using System.Security.Claims;
 using System.Text;
 using System.Threading.RateLimiting;
-using FaizaCash.Api.Middleware;
-using FaizaCash.Api.Settings;
-using FaizaCash.Application;
-using FaizaCash.Infrastructure;
-using FaizaCash.Infrastructure.Settings;
+using FaizaDistribution.Api.Middleware;
+using FaizaDistribution.Api.Settings;
+using FaizaDistribution.Application;
+using FaizaDistribution.Infrastructure;
+using FaizaDistribution.Infrastructure.Settings;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.IdentityModel.Tokens;
 
-namespace FaizaCash.Api.Extensions;
+namespace FaizaDistribution.Api.Extensions;
 
 public static class ServiceCollectionExtensions
 {

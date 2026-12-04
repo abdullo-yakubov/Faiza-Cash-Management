@@ -1,8 +1,8 @@
-using FaizaCash.Application;
-using FaizaCash.Domain;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Infrastructure;
+namespace FaizaDistribution.Infrastructure;
 
 public class CashDb(DbContextOptions<CashDb> options, ICurrentActor? actor = null) : DbContext(options)
 {

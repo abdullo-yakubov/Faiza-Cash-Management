@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>
 /// Заявка на банковский платёж (V10). Крупный платёж проводится только через заявку: draft → pending_approval →

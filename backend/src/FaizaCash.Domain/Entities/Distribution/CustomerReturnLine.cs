@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>Строка возврата клиента: какая строка отгрузки, сколько, куда и в каком состоянии принят товар.</summary>
 public class CustomerReturnLine

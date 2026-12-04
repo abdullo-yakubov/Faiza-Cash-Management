@@ -1,10 +1,10 @@
-using FaizaCash.Application;
-using FaizaCash.Domain;
-using FaizaCash.Infrastructure;
-using FaizaCash.Infrastructure.Services.Distribution;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
+using FaizaDistribution.Infrastructure;
+using FaizaDistribution.Infrastructure.Services.Distribution;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 public static partial class DistributionApi
 {

@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>Строка заказа клиента. Количества — в базовых единицах товара; цена фиксируется при создании заказа.</summary>
 public class SalesOrderLine

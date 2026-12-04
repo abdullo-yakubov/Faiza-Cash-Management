@@ -1,8 +1,8 @@
-using FaizaCash.Domain;
+using FaizaDistribution.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace FaizaCash.Infrastructure.Persistence.Configurations.Distribution;
+namespace FaizaDistribution.Infrastructure.Persistence.Configurations.Distribution;
 
 // Маркетинг V10 (Agent 02): бюджет кампании — план, расходы — факт со ссылкой ровно на один финансовый документ.
 

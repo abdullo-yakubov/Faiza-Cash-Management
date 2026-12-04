@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>Учётная дата организации: все кассовые даты считаются по времени Душанбе.</summary>
 public static class BusinessClock

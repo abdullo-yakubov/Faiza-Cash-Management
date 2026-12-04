@@ -1,8 +1,8 @@
 using System.Text;
-using FaizaCash.Application;
-using FaizaCash.Domain;
-using FaizaCash.Infrastructure;
-using FaizaCash.Infrastructure.Services;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
+using FaizaDistribution.Infrastructure;
+using FaizaDistribution.Infrastructure.Services;
 using Microsoft.AspNetCore.DataProtection;
 using Xunit;
 

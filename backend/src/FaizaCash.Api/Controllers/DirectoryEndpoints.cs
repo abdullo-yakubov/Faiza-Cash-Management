@@ -1,8 +1,8 @@
-using FaizaCash.Application;
-using FaizaCash.Infrastructure;
+using FaizaDistribution.Application;
+using FaizaDistribution.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using System.Text.RegularExpressions;
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 public static class DirectoryEndpoints
 {

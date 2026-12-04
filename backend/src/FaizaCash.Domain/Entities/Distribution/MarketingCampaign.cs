@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>
 /// Маркетинговая кампания: акция, дегустация, мерчендайзинг, продвижение бренда, реклама. Бюджет — план; факт —

@@ -1,11 +1,11 @@
 using System.Globalization;
 using System.Text;
-using FaizaCash.Application;
-using FaizaCash.Infrastructure;
+using FaizaDistribution.Application;
+using FaizaDistribution.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 // Собрано, передано и принято считаются по датам событий (дни Душанбе), остатки — на конец периода.
 public static partial class ApiEndpoints

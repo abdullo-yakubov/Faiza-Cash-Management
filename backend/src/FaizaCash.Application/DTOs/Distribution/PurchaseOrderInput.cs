@@ -1,4 +1,4 @@
-namespace FaizaCash.Application;
+namespace FaizaDistribution.Application;
 
 public sealed record PurchaseOrderInput(long SupplierId, long WarehouseId, DateOnly OrderDate, DateOnly? ExpectedDate, string? Note, List<PurchaseOrderLineInput> Lines, Guid RequestKey);
 public sealed record PurchaseOrderLineInput(long ProductId, decimal Quantity, decimal UnitPrice);

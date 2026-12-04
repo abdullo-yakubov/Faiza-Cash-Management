@@ -13,9 +13,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: dotnet restore backend/FaizaCash.sln --locked-mode
-      - run: dotnet build backend/FaizaCash.sln --no-restore
-      - run: dotnet test backend/FaizaCash.sln --no-build
+      - run: dotnet restore backend/FaizaDistribution.sln --locked-mode
+      - run: dotnet build backend/FaizaDistribution.sln --no-restore
+      - run: dotnet test backend/FaizaDistribution.sln --no-build
       - run: npm --prefix frontend ci
       - run: npm --prefix frontend test
       - run: npm --prefix frontend run build
@@ -54,7 +54,7 @@ jobs:
         run: |
           createdb -h 127.0.0.1 -U faiza_ci faiza_ci_test
           createdb -h 127.0.0.1 -U faiza_ci faiza_ci_restore
-      - run: dotnet build backend/FaizaCash.sln
+      - run: dotnet build backend/FaizaDistribution.sln
       - run: npm --prefix frontend ci
       - run: node tests/integration.mjs --suite=integration
       - run: node tests/security.mjs

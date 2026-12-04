@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace FaizaCash.Application;
+namespace FaizaDistribution.Application;
 
 /// <summary>Разобранная строка банковской выписки.</summary>
 public sealed record StatementRow(int LineNumber, DateOnly Date, string Type, decimal Amount, string Description, string? Reference, string? CounterpartyName);

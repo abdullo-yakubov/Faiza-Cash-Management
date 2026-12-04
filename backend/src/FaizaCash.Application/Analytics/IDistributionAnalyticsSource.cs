@@ -1,4 +1,4 @@
-namespace FaizaCash.Application.Analytics;
+namespace FaizaDistribution.Application.Analytics;
 
 /// <summary>
 /// Read-only inventory and sales data for analytics. Implemented by the distribution module (AGENT 03);

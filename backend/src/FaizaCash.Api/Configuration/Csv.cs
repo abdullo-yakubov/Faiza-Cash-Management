@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 public static class Csv
 {

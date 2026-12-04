@@ -1,4 +1,4 @@
-# Faiza Cash
+# FAIZA Distribution Company 10.0.0
 
 Система кассового учёта ООО «Фаиза». React 19 и Vite 7 обращаются к ASP.NET Core API. Слой Domain описывает кассы и документы, Application содержит контракты и финансовые правила, Infrastructure сохраняет операции через EF Core и Npgsql. Migrator обновляет схему PostgreSQL.
 
@@ -42,12 +42,14 @@
 
 Установите .NET SDK 10.0.203, Node.js 22 и PostgreSQL 18 с клиентскими утилитами. Локальные скрипты ожидают PostgreSQL в стандартном каталоге Program Files и сервер на порту 5432. Команды выполняются из корня репозитория.
 
-1. Выполните `dotnet build backend/FaizaCash.sln` и `npm --prefix frontend ci`.
+1. Выполните `dotnet build backend/FaizaDistribution.sln` и `npm --prefix frontend ci`.
 2. При первой установке запустите `node scripts/configure-local.mjs` и передайте пароль локального администратора PostgreSQL через стандартный ввод. Скрипт создаёт отдельную роль, базу разработки и базы с суффиксами _test и _restore. Сохраните сгенерированный файл .runtime/local.json на машине демонстрации. Повторный запуск создаёт новые базы и заменяет этот файл.
 3. Запустите `node scripts/run-local.mjs`. API разработки применяет миграции при запуске. Проверьте http://localhost:5080/health.
 4. Во втором терминале выполните `npm --prefix frontend run dev` и откройте адрес, выведенный Vite. Для учебных данных на новой базе выполните `node scripts/seed-demo.mjs --bootstrap`: скрипт сменит начальный пароль и запишет новый в .runtime/local.json. Начальные данные для входа администратора находятся в .runtime/local.json. При первом входе задайте новый пароль.
 
 Для контейнерной среды подготовьте локальный .env по .env.example и выполните `docker compose up --build`. Интерфейс доступен на http://localhost:8085. Для проверки одного только описания сервисов выполните `docker compose config --quiet`.
+
+При запуске существующей установки из переименованной папки сохраните исходное имя проекта Compose. Посмотрите его в `docker compose ls` и передайте в `docker compose -p <имя-существующего-проекта> up --build` или задайте `COMPOSE_PROJECT_NAME` в локальном `.env`. Compose подбирает тома базы, резервных копий и ключей по этому имени.
 
 ## Проверки
 

@@ -1,10 +1,10 @@
-using FaizaCash.Infrastructure;
-using FaizaCash.Infrastructure.Settings;
+using FaizaDistribution.Infrastructure;
+using FaizaDistribution.Infrastructure.Settings;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Xunit;
 
-namespace FaizaCash.UnitTests;
+namespace FaizaDistribution.UnitTests;
 
 public class RefreshCookieTests
 {

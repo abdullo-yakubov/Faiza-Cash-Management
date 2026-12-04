@@ -1,4 +1,4 @@
-namespace FaizaCash.Api.Settings;
+namespace FaizaDistribution.Api.Settings;
 
 /// <summary>Password recovery mail, section <c>Recovery</c>. Mail is off until <see cref="SmtpHost"/> is set.</summary>
 public sealed class RecoverySettings

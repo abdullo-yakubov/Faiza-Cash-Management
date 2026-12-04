@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>Зона склада с условием хранения.</summary>
 public class WarehouseZone

@@ -1,5 +1,5 @@
-using FaizaCash.Api.Extensions;
-using FaizaCash.Infrastructure;
+using FaizaDistribution.Api.Extensions;
+using FaizaDistribution.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddApiServices();

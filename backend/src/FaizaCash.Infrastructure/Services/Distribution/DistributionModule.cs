@@ -1,8 +1,8 @@
-using FaizaCash.Application;
+using FaizaDistribution.Application;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace FaizaCash.Infrastructure.Services.Distribution;
+namespace FaizaDistribution.Infrastructure.Services.Distribution;
 
 public static class DistributionModule
 {

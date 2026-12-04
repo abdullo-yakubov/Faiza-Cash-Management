@@ -1,10 +1,10 @@
 ﻿using Microsoft.Extensions.Options;
-using FaizaCash.Api.Settings;
+using FaizaDistribution.Api.Settings;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
-using FaizaCash.Infrastructure;
+using FaizaDistribution.Infrastructure;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +12,7 @@ using Microsoft.IdentityModel.Protocols;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 public sealed class AppleSignIn(IOptions<AppleSettings> options, IDataProtectionProvider protection, IHttpClientFactory clients)
 {

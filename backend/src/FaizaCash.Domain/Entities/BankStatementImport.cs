@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>Загруженная банковская выписка. Повторная загрузка тех же строк отклоняется по хешу строки.</summary>
 public class BankStatementImport

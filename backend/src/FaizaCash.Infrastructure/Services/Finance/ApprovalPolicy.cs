@@ -1,8 +1,8 @@
-using FaizaCash.Application;
-using FaizaCash.Domain;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Infrastructure;
+namespace FaizaDistribution.Infrastructure;
 
 /// <summary>Правила согласования из таблицы ApprovalLimits и порога организации (см. <see cref="ApprovalPolicyRules"/>).</summary>
 public sealed class ApprovalPolicy(CashDb db) : IApprovalPolicy

@@ -1,4 +1,4 @@
-namespace FaizaCash.Infrastructure.Settings;
+namespace FaizaDistribution.Infrastructure.Settings;
 
 /// <summary>Access token signing settings, section <c>Jwt</c>.</summary>
 public sealed class JwtSettings

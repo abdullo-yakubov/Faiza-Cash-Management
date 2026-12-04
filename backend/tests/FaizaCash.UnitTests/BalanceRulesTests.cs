@@ -1,7 +1,7 @@
-using FaizaCash.Application;
+using FaizaDistribution.Application;
 using Xunit;
 
-namespace FaizaCash.UnitTests;
+namespace FaizaDistribution.UnitTests;
 
 public class BalanceRulesTests
 {

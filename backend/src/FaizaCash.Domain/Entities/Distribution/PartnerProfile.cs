@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>
 /// Расширение контрагента для дистрибуции (D-004): роли партнёра и коммерческие условия.

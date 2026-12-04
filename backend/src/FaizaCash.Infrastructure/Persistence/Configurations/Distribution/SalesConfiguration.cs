@@ -1,8 +1,8 @@
-using FaizaCash.Domain;
+using FaizaDistribution.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace FaizaCash.Infrastructure.Persistence.Configurations.Distribution;
+namespace FaizaDistribution.Infrastructure.Persistence.Configurations.Distribution;
 
 // Продажи V10 (Agent 02): CHECK-ограничения — последний рубеж инвариантов (резерв и отгрузка не больше заказа,
 // возврат не больше отгрузки), уникальные (CreatedBy, RequestKey) — идемпотентность, Restrict — история не удаляется.

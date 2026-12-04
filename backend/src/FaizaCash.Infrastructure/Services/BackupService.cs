@@ -2,16 +2,16 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using FaizaCash.Application;
+using FaizaDistribution.Application;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using FaizaCash.Infrastructure.Settings;
+using FaizaDistribution.Infrastructure.Settings;
 using Npgsql;
 
-namespace FaizaCash.Infrastructure.Services;
+namespace FaizaDistribution.Infrastructure.Services;
 
 public sealed record BackupInfo(string Id, DateTime CreatedAt, long SizeBytes, string Sha256, string Status, string? Error);
 /// <summary>Format 2 adds <see cref="Controls"/>: totals read in the same database snapshot as the dump.</summary>

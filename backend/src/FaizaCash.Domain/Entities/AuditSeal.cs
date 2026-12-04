@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>Звено хеш-цепочки журнала. Хранится отдельно, потому что строки журнала неизменяемы.</summary>
 public class AuditSeal

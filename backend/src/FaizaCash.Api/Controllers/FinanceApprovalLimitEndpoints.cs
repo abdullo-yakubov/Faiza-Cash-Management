@@ -1,10 +1,10 @@
-using FaizaCash.Application;
-using FaizaCash.Domain;
-using FaizaCash.Infrastructure;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
+using FaizaDistribution.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 // Настройка согласования: правила-требования (сколько согласующих нужно расходу) и лимиты полномочий согласующих.
 // Правила настраивает администратор; изменение не трогает уже согласованные документы, но проведение перепроверяет уровни.

@@ -1,11 +1,11 @@
 using System.Text.RegularExpressions;
-using FaizaCash.Application;
-using FaizaCash.Domain;
-using FaizaCash.Infrastructure;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
+using FaizaDistribution.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 // Банк V10: справочник банков и валют, расчётные счета, банковский журнал, переводы, внесение и снятие наличных.
 public static partial class ApiEndpoints

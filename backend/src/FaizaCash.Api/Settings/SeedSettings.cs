@@ -1,4 +1,4 @@
-namespace FaizaCash.Api.Settings;
+namespace FaizaDistribution.Api.Settings;
 
 /// <summary>First administrator created on an empty database, section <c>Seed</c>.</summary>
 public sealed class SeedSettings

@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
-namespace FaizaCash.Infrastructure.Migrations;
+namespace FaizaDistribution.Infrastructure.Migrations;
 [DbContext(typeof(CashDb))]
 [Migration("20261112060000_ImmutableLedger")]
 public sealed class ImmutableLedger : Migration

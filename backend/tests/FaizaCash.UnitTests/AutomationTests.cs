@@ -1,7 +1,7 @@
-using FaizaCash.Application.Analytics;
-using FaizaCash.Application.Automation;
-using FaizaCash.Infrastructure.Analytics;
-using FaizaCash.Infrastructure.Automation;
+using FaizaDistribution.Application.Analytics;
+using FaizaDistribution.Application.Automation;
+using FaizaDistribution.Infrastructure.Analytics;
+using FaizaDistribution.Infrastructure.Automation;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Xunit;
 
-namespace FaizaCash.UnitTests;
+namespace FaizaDistribution.UnitTests;
 
 public class AutomationRulesTests
 {

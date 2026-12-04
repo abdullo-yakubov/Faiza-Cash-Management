@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>Товар. Количество везде хранится в базовой единице BaseUnit.</summary>
 public class Product

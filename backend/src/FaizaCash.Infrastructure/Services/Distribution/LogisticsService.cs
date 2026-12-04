@@ -1,10 +1,10 @@
 using System.Data;
 using System.Text.RegularExpressions;
-using FaizaCash.Application;
-using FaizaCash.Domain;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Infrastructure.Services.Distribution;
+namespace FaizaDistribution.Infrastructure.Services.Distribution;
 
 /// <summary>
 /// Логистика V10: автопарк, водители, рейсы доставки и расходы ТС. Отгрузка попадает в рейс только своего филиала;

@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace FaizaCash.Application.Analytics;
+namespace FaizaDistribution.Application.Analytics;
 
 /// <summary>
 /// The assistant answers only a fixed list of questions. The question text selects one read-only tool;

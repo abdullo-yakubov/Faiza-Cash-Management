@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>Внутренний складской документ: перемещение, списание, инвентаризация, смена состояния, корректировка.</summary>
 public class StockDocument

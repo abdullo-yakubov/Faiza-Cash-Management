@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>
 /// Правило согласования расходов. Kind = requirement: расход от <see cref="Threshold"/> требует <see cref="Levels"/>

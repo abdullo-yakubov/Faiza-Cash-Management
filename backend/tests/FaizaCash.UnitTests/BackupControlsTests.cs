@@ -1,7 +1,7 @@
-using FaizaCash.Infrastructure.Services;
+using FaizaDistribution.Infrastructure.Services;
 using Xunit;
 
-namespace FaizaCash.UnitTests;
+namespace FaizaDistribution.UnitTests;
 
 public sealed class BackupControlsTests
 {

@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>Расчётный счёт организации. Остаток = начальный остаток + проведённые банковские строки.</summary>
 public class BankAccount

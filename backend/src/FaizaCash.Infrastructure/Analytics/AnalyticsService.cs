@@ -1,9 +1,9 @@
 using System.Globalization;
-using FaizaCash.Application;
-using FaizaCash.Application.Analytics;
+using FaizaDistribution.Application;
+using FaizaDistribution.Application.Analytics;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Infrastructure.Analytics;
+namespace FaizaDistribution.Infrastructure.Analytics;
 
 public sealed record CurrencyForecast(string Currency, decimal CurrentBalance, int HorizonDays, ForecastResult Income, ForecastResult Expense, CashGap Gap);
 public sealed record FinanceAnalytics(DateOnly From, DateOnly To, IReadOnlyList<Insight> Insights, IReadOnlyList<CurrencyForecast> Forecasts, IReadOnlyList<AgingBucket>? Aging, bool Truncated, string Disclaimer, DateTime ComputedAt = default);

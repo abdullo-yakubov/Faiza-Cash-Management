@@ -1,6 +1,6 @@
-using FaizaCash.Domain;
+using FaizaDistribution.Domain;
 
-namespace FaizaCash.Application;
+namespace FaizaDistribution.Application;
 
 /// <summary>Деньги в пути: отправка, приём (полный или с расхождением), возврат и решение по расхождению.</summary>
 public interface ICashTransitService

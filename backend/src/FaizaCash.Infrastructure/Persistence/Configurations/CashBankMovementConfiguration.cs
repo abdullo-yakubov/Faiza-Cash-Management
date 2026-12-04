@@ -1,8 +1,8 @@
-using FaizaCash.Domain;
+using FaizaDistribution.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace FaizaCash.Infrastructure.Persistence.Configurations;
+namespace FaizaDistribution.Infrastructure.Persistence.Configurations;
 
 internal sealed class CashBankMovementConfiguration : IEntityTypeConfiguration<CashBankMovement>
 {

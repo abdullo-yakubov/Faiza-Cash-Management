@@ -1,4 +1,4 @@
-namespace FaizaCash.Application;
+namespace FaizaDistribution.Application;
 
 /// <summary>Остаток в разрезе склад/ячейка/товар/партия/состояние.</summary>
 public sealed record StockKey(long WarehouseId, long LocationId, long ProductId, long LotId, string State);

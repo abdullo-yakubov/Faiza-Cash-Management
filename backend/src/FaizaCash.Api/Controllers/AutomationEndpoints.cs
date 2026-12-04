@@ -1,9 +1,9 @@
-using FaizaCash.Application.Automation;
-using FaizaCash.Infrastructure;
-using FaizaCash.Infrastructure.Automation;
+using FaizaDistribution.Application.Automation;
+using FaizaDistribution.Infrastructure;
+using FaizaDistribution.Infrastructure.Automation;
 using Microsoft.AspNetCore.Authorization;
 
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 public static partial class ApiEndpoints
 {

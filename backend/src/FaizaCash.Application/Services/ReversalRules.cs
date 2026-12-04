@@ -1,6 +1,6 @@
-using FaizaCash.Domain;
+using FaizaDistribution.Domain;
 
-namespace FaizaCash.Application;
+namespace FaizaDistribution.Application;
 
 public static class ReversalRules
 {

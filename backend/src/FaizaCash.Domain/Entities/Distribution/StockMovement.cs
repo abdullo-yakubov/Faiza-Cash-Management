@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>Строка неизменяемого журнала складских движений. Quantity со знаком, в базовых единицах.</summary>
 public class StockMovement

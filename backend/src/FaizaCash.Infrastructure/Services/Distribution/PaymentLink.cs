@@ -1,8 +1,8 @@
-using FaizaCash.Application;
-using FaizaCash.Domain;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Infrastructure.Services.Distribution;
+namespace FaizaDistribution.Infrastructure.Services.Distribution;
 
 /// <summary>
 /// Проверка ссылки операционного расхода (автопарк, маркетинг) на уже проведённый платёж. Деньги учитываются один раз —

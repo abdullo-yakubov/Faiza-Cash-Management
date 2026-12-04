@@ -1,12 +1,12 @@
-using FaizaCash.Domain;
-using FaizaCash.Application;
-using FaizaCash.Infrastructure;
-using FaizaCash.Infrastructure.Services;
+using FaizaDistribution.Domain;
+using FaizaDistribution.Application;
+using FaizaDistribution.Infrastructure;
+using FaizaDistribution.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 public static partial class ApiEndpoints
 {
@@ -21,7 +21,7 @@ app.MapGet("/api/summary", [Authorize] async (HttpContext ctx,ICashboxAccess acc
     return Results.Ok(new{from=start,to=end,opening=total.Opening,activationAmount=total.Activation,income=total.Income,expense=total.Expense,closing=total.Closing});
 });
 
-app.MapGet("/api/notifications", [Authorize] async (HttpContext ctx, CashDb db, ICashboxAccess access, IBalanceService balanceService, BackupService backups, FaizaCash.Infrastructure.Automation.AutomationState automation) =>
+app.MapGet("/api/notifications", [Authorize] async (HttpContext ctx, CashDb db, ICashboxAccess access, IBalanceService balanceService, BackupService backups, FaizaDistribution.Infrastructure.Automation.AutomationState automation) =>
 {
     var allowed=await access.AllowedCashboxes(ctx.UserId(),ctx.RequestAborted);
     var today=Local.Today;

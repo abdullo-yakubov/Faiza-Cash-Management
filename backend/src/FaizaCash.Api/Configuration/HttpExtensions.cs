@@ -1,6 +1,6 @@
 using System.Security.Claims;
-namespace FaizaCash.Api;
-public static class Local { public static DateOnly Today => FaizaCash.Domain.BusinessClock.Today; }
+namespace FaizaDistribution.Api;
+public static class Local { public static DateOnly Today => FaizaDistribution.Domain.BusinessClock.Today; }
 public static class HttpExt
 {
     public static Guid UserId(this HttpContext c) => Guid.Parse(c.User.FindFirstValue(ClaimTypes.NameIdentifier)!);

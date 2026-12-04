@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>Прайс-лист закупочных или отпускных цен.</summary>
 public class PriceList

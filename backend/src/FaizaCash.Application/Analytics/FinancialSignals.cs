@@ -1,4 +1,4 @@
-namespace FaizaCash.Application.Analytics;
+namespace FaizaDistribution.Application.Analytics;
 
 /// <summary>One posted document as the analytics sees it (read model, no tracking).</summary>
 public sealed record OperationPoint(long Id, long CashboxId, long BranchId, DateOnly Date, string Type, decimal Amount, long CategoryId, string Category, long? CounterpartyId, string Description, string? DocumentNumber, DateTime CreatedAt);

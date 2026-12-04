@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>Атомарные счётчики номеров: сотрудники, смены, переводы, коды касс.</summary>
 public class NumberSequence

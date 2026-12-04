@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>
 /// Резерв конкретной партии в ячейке под строку заказа. Сумма активных резервов строки остатка равна его полю Reserved:

@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>Запись истории заявки на платёж: отправка, согласование уровня, согласование, отклонение, отмена, проведение.</summary>
 public class PaymentRequestDecision

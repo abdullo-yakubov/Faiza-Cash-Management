@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>
 /// Внесение наличных на счёт (deposit: РКО кассы + поступление на счёт) или снятие наличных

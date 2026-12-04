@@ -2,7 +2,7 @@
 
 #nullable disable
 
-namespace FaizaCash.Infrastructure.Migrations
+namespace FaizaDistribution.Infrastructure.Migrations
 {
     /// <inheritdoc />
     public partial class TwoFactorAuthentication : Migration

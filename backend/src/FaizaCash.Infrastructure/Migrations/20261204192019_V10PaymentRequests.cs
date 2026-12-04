@@ -4,7 +4,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
-namespace FaizaCash.Infrastructure.Migrations
+namespace FaizaDistribution.Infrastructure.Migrations
 {
     /// <inheritdoc />
     public partial class V10PaymentRequests : Migration

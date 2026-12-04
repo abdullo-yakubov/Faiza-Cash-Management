@@ -1,5 +1,5 @@
-using FaizaCash.Domain;
-namespace FaizaCash.Application;
+using FaizaDistribution.Domain;
+namespace FaizaDistribution.Application;
 public static class BalanceRules
 {
     public static decimal BalanceAt(decimal opening, IEnumerable<PostingItem> ledger, DateOnly date) =>

@@ -1,4 +1,4 @@
-namespace FaizaCash.Application;
+namespace FaizaDistribution.Application;
 
 /// <summary>
 /// Двойное согласование (maker–checker). Согласования требует расходный документ на сумму не ниже порога

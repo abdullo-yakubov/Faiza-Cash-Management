@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>
 /// Расход автопарка: топливо, техническое обслуживание, ремонт. Обслуживание можно запланировать (planned → done/cancelled).

@@ -1,13 +1,13 @@
 using Microsoft.Extensions.Options;
-using FaizaCash.Infrastructure.Settings;
-using FaizaCash.Application;
-using FaizaCash.Domain;
-using FaizaCash.Infrastructure;
-using FaizaCash.Infrastructure.Services;
+using FaizaDistribution.Infrastructure.Settings;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
+using FaizaDistribution.Infrastructure;
+using FaizaDistribution.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 // Центр безопасности, контроль целостности журнала, глобальный поиск с учётом прав и состояние системы.
 public static partial class ApiEndpoints

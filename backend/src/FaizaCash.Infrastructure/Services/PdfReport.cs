@@ -1,10 +1,10 @@
-using FaizaCash.Application;
-using static FaizaCash.Application.Texts;
+using FaizaDistribution.Application;
+using static FaizaDistribution.Application.Texts;
 using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using System.Globalization;
-namespace FaizaCash.Infrastructure;
+namespace FaizaDistribution.Infrastructure;
 public sealed class PdfReport : IPdfReport
 {
     public byte[] GenerateVoucher(string organization,string currency,bool income,bool posted,string number,DateOnly date,string cashbox,string cashboxCode,string category,string? counterparty,string description,decimal amount)

@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>Строка отгрузки: конкретная партия из конкретной ячейки (FEFO), сумма — по цене и скидке строки заказа.</summary>
 public class ShipmentLine

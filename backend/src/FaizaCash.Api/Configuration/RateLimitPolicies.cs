@@ -1,4 +1,4 @@
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 /// <summary>
 /// Names and default per-address limits (requests per minute) of rate limiting policies.

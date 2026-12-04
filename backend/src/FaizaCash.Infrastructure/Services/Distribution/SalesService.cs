@@ -1,9 +1,9 @@
 using System.Data;
-using FaizaCash.Application;
-using FaizaCash.Domain;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Infrastructure.Services.Distribution;
+namespace FaizaDistribution.Infrastructure.Services.Distribution;
 
 /// <summary>
 /// Продажи V10: заказ клиента → подтверждение (кредитный лимит) → резерв FEFO → отгрузка (частичная) → доставка → возврат.

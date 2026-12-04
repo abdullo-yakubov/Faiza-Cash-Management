@@ -1,7 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace FaizaCash.Infrastructure.Automation;
+namespace FaizaDistribution.Infrastructure.Automation;
 
 public static class AutomationModule
 {

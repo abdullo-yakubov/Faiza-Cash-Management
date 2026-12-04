@@ -1,12 +1,12 @@
 using System.Security.Cryptography;
 using System.Text;
-using FaizaCash.Application;
-using FaizaCash.Domain;
-using FaizaCash.Infrastructure;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
+using FaizaDistribution.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 // Импорт банковских выписок (CSV/XLSX): предпросмотр без сохранения, импорт без повторов, сопоставление и банковская сверка.
 public static partial class ApiEndpoints

@@ -20,7 +20,7 @@ const local = JSON.parse(fs.readFileSync('.runtime/local.json', 'utf8'));
 const adminPassword = args.password ?? process.env.FAIZA_BENCH_PASSWORD;
 assert.ok(adminPassword, 'set FAIZA_BENCH_PASSWORD or --password');
 const dll = path.resolve(args.dll ?? `backend/src/FaizaCash.Api/bin/${build}/net10.0/FaizaCash.Api.dll`);
-assert.ok(fs.existsSync(dll), 'build first: dotnet build backend/FaizaCash.sln -c ' + build);
+assert.ok(fs.existsSync(dll), 'build first: dotnet build backend/FaizaDistribution.sln -c ' + build);
 const base = `http://127.0.0.1:${port}`;
 const headers = {'Content-Type': 'application/json', 'X-Faiza-Request': '1'};
 

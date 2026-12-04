@@ -1,4 +1,4 @@
-namespace FaizaCash.Application;
+namespace FaizaDistribution.Application;
 
 /// <summary>Плановое или ожидаемое движение денег для прогноза.</summary>
 public sealed record ForecastItem(DateOnly Date, decimal Inflow, decimal Outflow, string Source);

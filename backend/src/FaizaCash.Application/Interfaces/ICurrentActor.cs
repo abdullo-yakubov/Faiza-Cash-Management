@@ -1,5 +1,5 @@
-using FaizaCash.Domain;
-namespace FaizaCash.Application;
+using FaizaDistribution.Domain;
+namespace FaizaDistribution.Application;
 public interface ICurrentActor { Guid? UserId { get; } AuditContext? Context => null; }
 
 /// <summary>Контекст запроса для журнала: роль, адрес, браузер, сеанс, идентификатор корреляции.</summary>

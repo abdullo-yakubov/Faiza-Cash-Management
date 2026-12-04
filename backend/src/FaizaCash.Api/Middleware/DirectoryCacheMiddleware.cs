@@ -1,5 +1,5 @@
 using Microsoft.Extensions.Caching.Memory;
-namespace FaizaCash.Api.Middleware;
+namespace FaizaDistribution.Api.Middleware;
 public sealed class DirectoryCacheMiddleware(RequestDelegate next)
 {
     private static long version;

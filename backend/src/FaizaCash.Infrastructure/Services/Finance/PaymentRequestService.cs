@@ -1,9 +1,9 @@
 using System.Data;
-using FaizaCash.Application;
-using FaizaCash.Domain;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Infrastructure;
+namespace FaizaDistribution.Infrastructure;
 
 /// <summary>
 /// Согласование банковских платежей (V10) по тем же правилам, что и расходных кассовых документов:

@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>
 /// Проведённая строка банковского журнала. Строки только добавляются (триггер БД): исправление — сторно

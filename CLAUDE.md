@@ -9,7 +9,7 @@ Faiza Cash is a diploma project: cash accounting for ООО «Фаиза» (Taji
 All commands run from the repository root. Requires .NET SDK 10.0.203 (`backend/global.json`), Node 22, and PostgreSQL 18 client tools.
 
 ```bash
-dotnet build backend/FaizaCash.sln
+dotnet build backend/FaizaDistribution.sln
 dotnet test backend/tests/FaizaCash.UnitTests --filter "FullyQualifiedName~MoneyWordsTests"   # one xUnit class
 npm --prefix frontend ci && npm --prefix frontend test && npm --prefix frontend run build
 node --test frontend/tests/i18n.test.js        # one frontend test file (run from frontend/ for relative paths: cd frontend && node --test tests/i18n.test.js)

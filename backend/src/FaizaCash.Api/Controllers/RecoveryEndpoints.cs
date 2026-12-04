@@ -1,8 +1,8 @@
-using FaizaCash.Infrastructure;
+using FaizaDistribution.Infrastructure;
 
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 public static class RecoveryEndpoints
 {

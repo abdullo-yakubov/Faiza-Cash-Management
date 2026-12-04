@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>Автомобиль автопарка филиала. Координаты GPS не хранятся: интеграции с провайдером нет.</summary>
 public class Vehicle

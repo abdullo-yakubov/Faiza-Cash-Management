@@ -1,13 +1,13 @@
 using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json;
-using FaizaCash.Application;
-using FaizaCash.Application.Analytics;
+using FaizaDistribution.Application;
+using FaizaDistribution.Application.Analytics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace FaizaCash.Infrastructure.Analytics;
+namespace FaizaDistribution.Infrastructure.Analytics;
 
 /// <summary>Assistant settings, section <c>Assistant</c>. Without <see cref="OllamaUrl"/> answers are built from templates.</summary>
 public sealed class AssistantSettings

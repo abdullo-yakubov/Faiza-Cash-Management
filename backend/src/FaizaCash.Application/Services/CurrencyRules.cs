@@ -1,4 +1,4 @@
-namespace FaizaCash.Application;
+namespace FaizaDistribution.Application;
 
 /// <summary>
 /// Правила валютной конвертации V10. Курс задаётся явно (единиц валюты получателя за единицу валюты отправителя,

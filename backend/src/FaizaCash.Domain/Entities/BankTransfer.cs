@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>
 /// Перевод между счетами организации. Для разных валют сумма зачисления задаётся явно вместе с курсом

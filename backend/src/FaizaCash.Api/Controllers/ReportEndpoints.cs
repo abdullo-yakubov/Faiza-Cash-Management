@@ -1,13 +1,13 @@
-using FaizaCash.Application;
-using FaizaCash.Domain;
-using FaizaCash.Infrastructure;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
+using FaizaDistribution.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using System.Data;
 using System.Globalization;
 using System.Text;
-using static FaizaCash.Application.Texts;
-namespace FaizaCash.Api;
+using static FaizaDistribution.Application.Texts;
+namespace FaizaDistribution.Api;
 
 public sealed class ReportFilters
 {

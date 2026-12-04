@@ -1,4 +1,4 @@
-namespace FaizaCash.Api.Settings;
+namespace FaizaDistribution.Api.Settings;
 
 /// <summary>Browser origins of the web client, section <c>Frontend</c>.</summary>
 public sealed class FrontendSettings

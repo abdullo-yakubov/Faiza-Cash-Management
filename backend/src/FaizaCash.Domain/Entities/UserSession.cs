@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>Сеанс входа сотрудника. Один вход с устройства — один сеанс; refresh-токены сеанса ротируются.</summary>
 public class UserSession

@@ -1,4 +1,4 @@
-namespace FaizaCash.Application;
+namespace FaizaDistribution.Application;
 public record ReportLine(string Number, DateOnly Date, string Description, string Type, decimal Amount, string? Counterparty=null,decimal? Balance=null,string Status="posted");
 public interface IPdfReport
 {

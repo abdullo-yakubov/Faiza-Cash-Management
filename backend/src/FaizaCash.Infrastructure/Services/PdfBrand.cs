@@ -1,7 +1,7 @@
 using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
-using static FaizaCash.Application.Texts;
-namespace FaizaCash.Infrastructure;
+using static FaizaDistribution.Application.Texts;
+namespace FaizaDistribution.Infrastructure;
 
 /// <summary>Фирменная шапка и подвал печатных форм FAIZA Distribution Company (V10).
 /// Эмблема взята из оригинального логотипа компании без изменения пропорций (frontend/public/brand/faiza-emblem.svg).

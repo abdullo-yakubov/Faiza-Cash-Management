@@ -1,8 +1,8 @@
-using FaizaCash.Application;
-using FaizaCash.Application.Analytics;
+using FaizaDistribution.Application;
+using FaizaDistribution.Application.Analytics;
 using Xunit;
 
-namespace FaizaCash.UnitTests;
+namespace FaizaDistribution.UnitTests;
 
 /// <summary>AI security: the question only selects a fixed read-only tool; facts are data; model output is checked.</summary>
 public sealed class AssistantGuardTests

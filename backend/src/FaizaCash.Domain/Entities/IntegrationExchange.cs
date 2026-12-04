@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>Журнал обмена с внешними системами (1С и др.): один внешний идентификатор — один объект.</summary>
 public class IntegrationExchange

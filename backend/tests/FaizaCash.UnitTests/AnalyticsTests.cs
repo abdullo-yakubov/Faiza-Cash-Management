@@ -1,7 +1,7 @@
-using FaizaCash.Application.Analytics;
+using FaizaDistribution.Application.Analytics;
 using Xunit;
 
-namespace FaizaCash.UnitTests;
+namespace FaizaDistribution.UnitTests;
 
 public class ForecastingTests
 {

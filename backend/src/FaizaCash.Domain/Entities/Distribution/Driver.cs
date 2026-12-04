@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>Водитель филиала. Может не быть пользователем системы.</summary>
 public class Driver

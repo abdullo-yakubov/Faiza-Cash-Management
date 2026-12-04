@@ -1,10 +1,10 @@
-using FaizaCash.Application;
-using FaizaCash.Domain;
-using FaizaCash.Infrastructure;
-using FaizaCash.Infrastructure.Services.Distribution;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
+using FaizaDistribution.Infrastructure;
+using FaizaDistribution.Infrastructure.Services.Distribution;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 /// <summary>Закрытие планового обслуживания: выполнено (сумма и оплата) или отменено.</summary>
 public sealed record MaintenanceCloseInput(bool Done, decimal? Amount, long? OperationId, long? BankTransactionId, string? Note);

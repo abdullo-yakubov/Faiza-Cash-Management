@@ -1,6 +1,6 @@
-using FaizaCash.Domain;
+using FaizaDistribution.Domain;
 
-namespace FaizaCash.Application;
+namespace FaizaDistribution.Application;
 
 /// <summary>Результат межкассового перевода. Replayed — повтор запроса с тем же ключом идемпотентности.</summary>
 public sealed record TransferResult(CashTransfer Transfer, bool Replayed);

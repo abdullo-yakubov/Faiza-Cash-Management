@@ -1,8 +1,8 @@
-using FaizaCash.Application;
-using FaizaCash.Domain;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 /// <summary>Общий отбор задолженностей для списка, отчёта, PDF и CSV. Отменённые видны только по явному фильтру.</summary>
 public sealed class SettlementFilter

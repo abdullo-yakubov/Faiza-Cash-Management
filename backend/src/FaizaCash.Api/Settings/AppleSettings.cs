@@ -1,4 +1,4 @@
-namespace FaizaCash.Api.Settings;
+namespace FaizaDistribution.Api.Settings;
 
 /// <summary>Sign in with Apple, section <c>Apple</c>. The feature is off until all three values are set.</summary>
 public sealed class AppleSettings

@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>Справочник банков. В демонстрационных данных используются только вымышленные реквизиты.</summary>
 public class Bank

@@ -1,9 +1,9 @@
-using FaizaCash.Application;
-using FaizaCash.Infrastructure;
+using FaizaDistribution.Application;
+using FaizaDistribution.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 // Заявки на банковский платёж (V10): автор — бухгалтер или администратор, согласующие — бухгалтер или руководитель
 // с доступом к филиалу счёта; проведение — бухгалтер. Правила — в PaymentRequestService.

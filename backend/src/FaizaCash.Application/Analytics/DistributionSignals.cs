@@ -1,4 +1,4 @@
-namespace FaizaCash.Application.Analytics;
+namespace FaizaDistribution.Application.Analytics;
 
 /// <summary>Stock of one product in one warehouse (base units).</summary>
 public sealed record StockPoint(long ProductId, string Product, long WarehouseId, long BranchId, decimal Available, decimal MinStock, int? LeadTimeDays);

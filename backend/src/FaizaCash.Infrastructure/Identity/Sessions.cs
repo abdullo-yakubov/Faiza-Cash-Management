@@ -1,8 +1,8 @@
-using FaizaCash.Domain;
+using FaizaDistribution.Domain;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Infrastructure;
+namespace FaizaDistribution.Infrastructure;
 
 /// <summary>
 /// Сеансы входа. Состояние хранится на сервере: блокировка, отзыв и предельный срок проверяются

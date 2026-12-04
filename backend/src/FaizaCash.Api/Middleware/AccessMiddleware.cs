@@ -1,8 +1,8 @@
 using Microsoft.Extensions.Options;
-using FaizaCash.Infrastructure.Settings;
-using FaizaCash.Infrastructure;
+using FaizaDistribution.Infrastructure.Settings;
+using FaizaDistribution.Infrastructure;
 using Microsoft.EntityFrameworkCore;
-namespace FaizaCash.Api.Middleware;
+namespace FaizaDistribution.Api.Middleware;
 
 public sealed class AccessMiddleware(RequestDelegate next)
 {

@@ -1,4 +1,4 @@
-namespace FaizaCash.Application.Analytics;
+namespace FaizaDistribution.Application.Analytics;
 
 /// <summary>Accuracy of one model on the held-out tail of the series.</summary>
 public sealed record ModelScore(string Model, double Mae, double? Smape);

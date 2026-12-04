@@ -1,9 +1,9 @@
 using System.Globalization;
-using FaizaCash.Application;
+using FaizaDistribution.Application;
 using System.IO.Compression;
 using System.Xml.Linq;
 
-namespace FaizaCash.Infrastructure;
+namespace FaizaDistribution.Infrastructure;
 
 /// <summary>
 /// Минимальное чтение первого листа XLSX (Office Open XML) без сторонних библиотек: общие строки, встроенные строки и числа.

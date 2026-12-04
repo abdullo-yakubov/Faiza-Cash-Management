@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>Место хранения (ячейка) внутри зоны.</summary>
 public class StorageLocation

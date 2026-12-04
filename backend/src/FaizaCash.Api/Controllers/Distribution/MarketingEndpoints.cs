@@ -1,9 +1,9 @@
-using FaizaCash.Application;
-using FaizaCash.Infrastructure;
-using FaizaCash.Infrastructure.Services.Distribution;
+using FaizaDistribution.Application;
+using FaizaDistribution.Infrastructure;
+using FaizaDistribution.Infrastructure.Services.Distribution;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 // Маркетинг V10 (Agent 02): кампании, расходы со ссылкой на финансовый документ, план-факт и эффективность.
 public static partial class DistributionApi

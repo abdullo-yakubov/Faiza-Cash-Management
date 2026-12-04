@@ -1,14 +1,14 @@
 using Microsoft.Extensions.Options;
-using FaizaCash.Api.Settings;
+using FaizaDistribution.Api.Settings;
 using System.Net;
 using System.Net.Mail;
 using System.Threading.Channels;
-using FaizaCash.Infrastructure;
+using FaizaDistribution.Infrastructure;
 
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 /// <summary>Письмо в очереди: запрос ссылки по адресу, ссылка от администратора или уведомление о смене пароля.</summary>
 public sealed record MailJob(string Kind, string? Email = null, Guid? UserId = null);

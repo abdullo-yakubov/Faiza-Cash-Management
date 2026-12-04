@@ -2,7 +2,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 
-namespace FaizaCash.Infrastructure;
+namespace FaizaDistribution.Infrastructure;
 
 public enum RecoveryLinkState { Valid, Invalid, Expired }
 

@@ -1,4 +1,4 @@
-namespace FaizaCash.Application;
+namespace FaizaDistribution.Application;
 
 /// <summary>
 /// Деньги в пути (передача между кассами и инкассация). Принять можно не больше отправленного; если принято меньше,

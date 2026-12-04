@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>
 /// Рейс доставки: автомобиль, водитель, отгрузки. Состояния: planned → loading → in_progress → completed; отмена до выезда.

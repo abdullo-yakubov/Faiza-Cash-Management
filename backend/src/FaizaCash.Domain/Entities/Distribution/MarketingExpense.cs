@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>
 /// Расход кампании. Ровно одна ссылка на финансовый документ: проведённый РКО, банковский платёж или кредиторская

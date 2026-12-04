@@ -1,4 +1,4 @@
-using FaizaCash.Infrastructure;
+using FaizaDistribution.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
 var connectionString=Environment.GetEnvironmentVariable("ConnectionStrings__CashDb")

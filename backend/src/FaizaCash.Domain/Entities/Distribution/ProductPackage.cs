@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>Упаковка товара: сколько базовых единиц в одной упаковке.</summary>
 public class ProductPackage

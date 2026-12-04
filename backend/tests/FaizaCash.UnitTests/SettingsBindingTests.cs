@@ -1,8 +1,8 @@
-using FaizaCash.Infrastructure.Settings;
+using FaizaDistribution.Infrastructure.Settings;
 using Microsoft.Extensions.Configuration;
 using Xunit;
 
-namespace FaizaCash.UnitTests;
+namespace FaizaDistribution.UnitTests;
 
 /// <summary>
 /// Typed settings must behave like the former <c>configuration[key] ?? default</c> reads:

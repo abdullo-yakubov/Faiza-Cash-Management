@@ -1,10 +1,10 @@
 using System.Security.Cryptography;
 using System.Text;
-using FaizaCash.Application.Analytics;
+using FaizaDistribution.Application.Analytics;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 
-namespace FaizaCash.Infrastructure.Analytics;
+namespace FaizaDistribution.Infrastructure.Analytics;
 
 /// <summary>Analytics settings, section <c>Analytics</c>.</summary>
 public sealed class AnalyticsSettings

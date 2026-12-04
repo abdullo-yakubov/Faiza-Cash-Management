@@ -1,9 +1,9 @@
-using FaizaCash.Application;
-using FaizaCash.Infrastructure;
-using FaizaCash.Infrastructure.Services.Distribution;
+using FaizaDistribution.Application;
+using FaizaDistribution.Infrastructure;
+using FaizaDistribution.Infrastructure.Services.Distribution;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Api;
+namespace FaizaDistribution.Api;
 
 // Закупки: заказ поставщику → заказан → приёмка (частичная) с проводкой склада и кредиторской задолженностью.
 // Бизнес-правила и транзакции — в ProcurementService; здесь только права, филиалы и HTTP-ответы.

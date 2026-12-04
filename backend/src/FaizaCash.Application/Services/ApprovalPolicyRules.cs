@@ -1,4 +1,4 @@
-namespace FaizaCash.Application;
+namespace FaizaDistribution.Application;
 
 /// <summary>Правило согласования без привязки к EF (см. сущность ApprovalLimit).</summary>
 public sealed record ApprovalLimitRule(string Kind, string Scope, string? Role, Guid? UserId, long? BranchId, long? CategoryId, decimal Threshold, int Levels);

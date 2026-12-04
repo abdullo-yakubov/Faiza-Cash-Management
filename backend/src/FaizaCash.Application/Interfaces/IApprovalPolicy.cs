@@ -1,6 +1,6 @@
-using FaizaCash.Domain;
+using FaizaDistribution.Domain;
 
-namespace FaizaCash.Application;
+namespace FaizaDistribution.Application;
 
 /// <summary>Настраиваемое согласование V10 (лимиты по ролям, сотрудникам, филиалам и категориям).</summary>
 public interface IApprovalPolicy

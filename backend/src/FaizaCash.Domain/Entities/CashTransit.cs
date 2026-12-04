@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>
 /// Деньги в пути: отправка списывает деньги из кассы-источника (проведённый РКО), приём зачисляет

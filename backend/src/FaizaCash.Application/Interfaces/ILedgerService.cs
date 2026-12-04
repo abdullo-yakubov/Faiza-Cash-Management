@@ -1,4 +1,4 @@
-namespace FaizaCash.Application;
+namespace FaizaDistribution.Application;
 public interface ILedgerService
 {
     Task<object> Post(long id, int expectedVersion, Guid userId, bool privileged, CancellationToken cancellationToken=default);

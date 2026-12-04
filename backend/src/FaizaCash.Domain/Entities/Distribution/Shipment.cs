@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>
 /// Отгрузка по заказу клиента: списывает товар со склада и создаёт дебиторскую задолженность через ISettlementService.

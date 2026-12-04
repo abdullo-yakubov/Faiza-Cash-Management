@@ -1,4 +1,4 @@
-namespace FaizaCash.Domain;
+namespace FaizaDistribution.Domain;
 
 /// <summary>История решений по документу, требующему согласования.</summary>
 public class OperationApproval

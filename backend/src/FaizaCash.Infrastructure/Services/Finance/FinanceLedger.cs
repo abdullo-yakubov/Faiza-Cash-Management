@@ -1,8 +1,8 @@
-using FaizaCash.Application;
-using FaizaCash.Domain;
+using FaizaDistribution.Application;
+using FaizaDistribution.Domain;
 using Microsoft.EntityFrameworkCore;
 
-namespace FaizaCash.Infrastructure;
+namespace FaizaDistribution.Infrastructure;
 
 /// <summary>Заблокированная для проведения касса: смена за дату, начальный остаток и проведённые строки.</summary>
 public sealed record LockedCashbox(Cashbox Box, CashShift Shift, CashboxOpening? Opening, List<PostingItem> Ledger);

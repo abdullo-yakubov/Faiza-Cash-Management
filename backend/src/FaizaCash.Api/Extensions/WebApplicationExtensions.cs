@@ -1,13 +1,13 @@
 using System.Globalization;
-using FaizaCash.Api.Middleware;
-using FaizaCash.Api.Settings;
-using FaizaCash.Application;
-using FaizaCash.Infrastructure;
+using FaizaDistribution.Api.Middleware;
+using FaizaDistribution.Api.Settings;
+using FaizaDistribution.Application;
+using FaizaDistribution.Infrastructure;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
-namespace FaizaCash.Api.Extensions;
+namespace FaizaDistribution.Api.Extensions;
 
 public static class WebApplicationExtensions
 {
@@ -29,7 +29,7 @@ public static class WebApplicationExtensions
         app.UseExceptionHandler(errorApp => errorApp.Run(async context =>
         {
             app.Logger.LogError(context.Features.Get<IExceptionHandlerFeature>()?.Error, "Unhandled exception");
-            context.RequestServices.GetService<FaizaCash.Infrastructure.Automation.ServerErrorCounter>()?.Increment();
+            context.RequestServices.GetService<FaizaDistribution.Infrastructure.Automation.ServerErrorCounter>()?.Increment();
             await Results.Problem("Внутренняя ошибка сервера.", statusCode: StatusCodes.Status500InternalServerError).ExecuteAsync(context);
         }));
         app.Use(async (context, next) =>

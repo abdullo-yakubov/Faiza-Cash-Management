@@ -1,8 +1,8 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
-using FaizaCash.Application;
+using FaizaDistribution.Application;
 
-namespace FaizaCash.Infrastructure.Services;
+namespace FaizaDistribution.Infrastructure.Services;
 
 /// <summary>AES-256-GCM блоками по 1 МБ. Номер блока входит в nonce, признак последнего блока подписан: перестановка и обрезка файла обнаруживаются.</summary>
 public static class BackupCrypto

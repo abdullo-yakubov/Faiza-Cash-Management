@@ -1,8 +1,8 @@
 using System.Globalization;
-using FaizaCash.Application;
+using FaizaDistribution.Application;
 using Xunit;
 
-namespace FaizaCash.UnitTests;
+namespace FaizaDistribution.UnitTests;
 
 public sealed class MoneyWordsTests
 {

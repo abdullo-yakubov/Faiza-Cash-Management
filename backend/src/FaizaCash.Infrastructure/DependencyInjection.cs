@@ -1,16 +1,16 @@
-using FaizaCash.Application;
-using FaizaCash.Infrastructure.Services;
-using FaizaCash.Infrastructure.Services.Distribution;
-using FaizaCash.Infrastructure.Settings;
-using FaizaCash.Infrastructure.Analytics;
-using FaizaCash.Infrastructure.Automation;
-using FaizaCash.Application.Analytics;
+using FaizaDistribution.Application;
+using FaizaDistribution.Infrastructure.Services;
+using FaizaDistribution.Infrastructure.Services.Distribution;
+using FaizaDistribution.Infrastructure.Settings;
+using FaizaDistribution.Infrastructure.Analytics;
+using FaizaDistribution.Infrastructure.Automation;
+using FaizaDistribution.Application.Analytics;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace FaizaCash.Infrastructure;
+namespace FaizaDistribution.Infrastructure;
 
 public static class DependencyInjection
 {
