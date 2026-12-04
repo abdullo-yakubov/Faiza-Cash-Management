@@ -2,7 +2,7 @@ import React, {useEffect, useRef, useState} from 'react';
 import {ArrowRight, ArrowLeft, KeyRound, Mail, MailCheck, ShieldCheck, Smartphone, LifeBuoy, CircleX, Check, ShieldQuestion} from 'lucide-react';
 import {api, setToken} from '../services/api';
 import {sessionUser} from '../services/contracts.js';
-import {Brand, Field} from '../components/ui';
+import {Brand, Field, APP_VERSION} from '../components/ui';
 import {PasswordInput} from '../components/PasswordInput';
 import {OtpInput} from '../components/OtpInput.jsx';
 import {t, language, languages, switchLanguage} from '../i18n/index.js';
@@ -33,16 +33,16 @@ function PasswordRules({value, confirm}) {
 
 function AuthFrame({icon: Icon, title, hint, children}) {
   return <main className="login-layout">
-    <aside className="login-story" aria-hidden="true"><Brand/>
+    <aside className="login-story" aria-hidden="true"><Brand tone="onDark"/>
       <div className="story-content">
-        <h1>{t('Кассовый')}<br/><span>{t('учёт')}</span></h1>
-        <p>{t('Смены, движение денег и остатки филиалов в Душанбе, Худжанде и Бохтаре')}</p>
+        <h1>{t('Управление')}<br/><span>{t('дистрибуцией')}</span></h1>
+        <p>{t('Финансы, склад, закупки и аналитика филиалов в Душанбе, Худжанде и Бохтаре в одной системе')}</p>
         <ul className="story-points">
           <li><ShieldCheck size={18}/>{t('Двухфакторный вход и журнал действий')}</li>
           <li><KeyRound size={18}/>{t('Каждая операция проводится по документу')}</li>
         </ul>
       </div>
-      <small>{t('ООО «Фаиза» · Дипломный проект')}</small>
+      <small>v{APP_VERSION} · {t('Независимый дипломный проект. Не является официальной системой компании.')}</small>
     </aside>
     <section className="login-form"><div className="login-box">
       <div className="login-top"><span className="login-brand-mobile"><Brand/></span><LanguageSwitch/></div>
@@ -121,7 +121,7 @@ function SignIn({onLogin}) {
     {codeKind === 'recovery' && <p className="auth-help"><ShieldQuestion size={16} aria-hidden="true"/>{t('Потеряли телефон и резервные коды? Обратитесь к администратору: он проверит личность и сбросит двухфакторный вход.')}</p>}
   </AuthFrame>;
 
-  return <AuthFrame icon={KeyRound} title={t('Вход в Faiza Cash')} hint={t('Введите рабочий email или логин сотрудника.')}>
+  return <AuthFrame icon={KeyRound} title={t('Вход в систему FAIZA')} hint={t('Введите рабочий email или логин сотрудника.')}>
     <form onSubmit={submit} aria-labelledby="auth-title">
       <Field label={t('Email или логин')}><input name="login" autoComplete="username" autoCapitalize="none" spellCheck={false} required maxLength={254} autoFocus/></Field>
       <Field label={t('Пароль')}><PasswordInput name="password" required maxLength={256} autoComplete="current-password"/></Field>

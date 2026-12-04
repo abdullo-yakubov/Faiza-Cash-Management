@@ -1,0 +1,198 @@
+/* ============================================================
+   FAIZA V10 — Modern Corporate. Финальный слой дизайн-системы, загружается последним.
+   Палитра бренда из логотипа: индиго #4C5FBA, голубой #9EC6D6, золото #DFBF42.
+   Контраст текста проверяет frontend/tests/contrast.test.js (токены в refinements.css).
+   ============================================================ */
+:root {
+  --fz-primary: #4c5fba; --fz-primary-hover: #3f50a3; --fz-primary-strong: #2f3d86; --fz-primary-soft: #eceffb;
+  --fz-secondary: #9ec6d6; --fz-secondary-soft: #e8f2f6; --fz-accent: #dfbf42; --fz-accent-soft: #fbf4d8; --fz-accent-ink: #6b5410;
+  --fz-ink: #18213a; --fz-surface-2: #f8f9fd; --fz-shadow: 0 1px 2px #18213a0d, 0 4px 16px #18213a0a; --fz-shadow-lg: 0 18px 48px #18213a26;
+  --fz-ok: #12795a; --fz-ok-soft: #e4f4ec; --fz-warn: #8a5a00; --fz-warn-soft: #fcf1d6; --fz-danger: #b42336; --fz-danger-soft: #fdecee;
+  --fz-info: #2f5f8f; --fz-info-soft: #e6f0f8; --fz-neutral-soft: #eef1f6;
+  --primary: var(--fz-primary); --primary-hover: var(--fz-primary-hover); --on-primary: #fff;
+  --focus: #4c5fba; --focus-ring: 0 0 0 3px #4c5fba55;
+  --surface-2: var(--fz-surface-2);
+  /* Семантика денег не зависит от бренда: приход — зелёный, расход — янтарный. */
+  --income: #12795a; --expense: #a3561a; --green: #3f50a3;
+}
+[data-theme=dark] {
+  --fz-primary: #6f80d9; --fz-primary-hover: #8090e2; --fz-primary-strong: #c3ccf5; --fz-primary-soft: #26325a;
+  --fz-secondary-soft: #1d3240; --fz-accent-soft: #3a3214; --fz-accent-ink: #f1d978;
+  --fz-ink: #e7ecf7; --fz-surface-2: #1c2840; --fz-shadow: 0 1px 2px #0006, 0 4px 16px #0004; --fz-shadow-lg: 0 18px 48px #0008;
+  --fz-ok: #5fcf9f; --fz-ok-soft: #173a30; --fz-warn: #f0c46a; --fz-warn-soft: #3a3016; --fz-danger: #ff9ea8; --fz-danger-soft: #45202a;
+  --fz-info: #9cc7ec; --fz-info-soft: #1b3047; --fz-neutral-soft: #222f4b;
+  --focus: #a9b5f0; --focus-ring: 0 0 0 3px #a9b5f066;
+  --income: #5fcf9f; --expense: #e6a96a; --green: #a9b5f0;
+}
+
+.direction.income, .amount.income, .detail-amount.income, [data-theme=dark] .direction.income, [data-theme=dark] .amount.income { color: var(--income); }
+.operation-icon.income { background: var(--fz-ok-soft); color: var(--income); }
+[data-theme=dark] .operation-icon.income { background: var(--fz-ok-soft); }
+
+/* Логотип и бренд */
+.fz-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; font-size: inherit; letter-spacing: 0; }
+.fz-logo { display: block; width: 176px; max-width: 100%; }
+.fz-logo img { display: block; width: 100%; height: auto; }
+.fz-logo .fz-logo-dark { display: none; }
+[data-theme=dark] .fz-logo .fz-logo-light { display: none; }
+[data-theme=dark] .fz-logo .fz-logo-dark { display: block; }
+.fz-brand-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding-left: 2px; font-size: 10px; font-weight: 700; letter-spacing: .3px; white-space: nowrap; color: var(--muted); text-transform: uppercase; }
+.fz-brand-meta small { font-size: 10px; font-weight: 700; color: var(--fz-accent-ink); background: var(--fz-accent-soft); border-radius: 999px; padding: 1px 7px; letter-spacing: .2px; text-transform: none; }
+.fz-brand.on-dark .fz-logo { width: 230px; }
+.fz-brand.on-dark .fz-brand-meta { color: #c9d0ee; }
+.fz-brand.on-dark .fz-brand-meta small { background: #dfbf4229; color: #f1d978; }
+.fc-sidebar-head .fz-logo { width: 168px; }
+.fc-lock-card .fz-brand, .login-brand-mobile .fz-brand { align-items: center; }
+.login-brand-mobile .fz-logo { width: 150px; }
+.fz-project-notice { font-size: 11.5px; line-height: 1.45; color: var(--muted); margin: 0; }
+.fz-sidebar-notice { margin: 18px 6px 4px; padding-top: 14px; border-top: 1px solid var(--border); }
+
+/* Оболочка */
+body { background: var(--bg); color: var(--text); }
+.sidebar, .fc-sidebar { background: var(--panel); }
+.workspace { background: linear-gradient(135deg, var(--fz-primary-soft), var(--fz-secondary-soft)); border-color: transparent; }
+.workspace-icon { background: var(--panel); color: var(--fz-primary); }
+nav a:hover { background: var(--fz-primary-soft); color: var(--fz-primary-strong); }
+nav a.active, [data-theme=dark] nav a.active { background: var(--fz-primary-soft); color: var(--fz-primary-strong); border-left: 3px solid var(--fz-accent); font-weight: 700; }
+nav a.active svg { color: var(--fz-primary); }
+[data-theme=dark] nav a.active svg { color: var(--fz-primary-strong); }
+.nav-label { color: var(--muted); }
+.topbar, .fc-topbar { background: color-mix(in srgb, var(--panel) 88%, transparent); backdrop-filter: saturate(1.4) blur(10px); }
+.page-footer { color: var(--muted); }
+
+/* Кнопки и поля */
+.button.primary, .primary { background: var(--fz-primary); border-color: var(--fz-primary); color: #fff; box-shadow: 0 1px 2px #2f3d8640; }
+.button.primary:hover:not(:disabled), .primary:hover:not(:disabled) { background: var(--fz-primary-hover); border-color: var(--fz-primary-hover); }
+[data-theme=dark] .button.primary, [data-theme=dark] .primary { background: #5065c4; border-color: #5065c4; }
+[data-theme=dark] .button.primary:hover:not(:disabled), [data-theme=dark] .primary:hover:not(:disabled) { background: #5c71d0; }
+.button.secondary:hover:not(:disabled) { border-color: var(--fz-primary); color: var(--fz-primary-strong); }
+.text-btn, [data-theme=dark] .text-btn { color: var(--green); }
+.button:disabled { cursor: not-allowed; opacity: .6; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: none; box-shadow: var(--focus-ring); border-color: var(--focus); }
+input[type=checkbox] { accent-color: var(--fz-primary); }
+.quick-periods button[aria-pressed=true] { background: var(--fz-primary); border-color: var(--fz-primary); color: #fff; }
+[data-theme=dark] .quick-periods button[aria-pressed=true] { background: #5065c4; border-color: #5065c4; }
+
+/* Карточки, таблицы, уведомления */
+.panel { border-radius: var(--radius); box-shadow: var(--fz-shadow); border-color: var(--border); }
+.toast { background: var(--fz-ink); color: var(--panel); }
+[data-theme=dark] .toast { background: #e7ecf7; color: #101828; }
+.toast svg { color: var(--fz-accent); }
+table thead th { color: var(--muted); }
+.v5-skeleton i, .fz-skeleton i { background: linear-gradient(90deg, var(--soft), var(--panel), var(--soft)); background-size: 200% 100%; }
+
+/* Экран входа */
+.login-story { background: radial-gradient(120% 90% at 0% 100%, #2f3d86 0%, transparent 60%), linear-gradient(160deg, #1b2452 0%, #101828 100%); color: #e9ecf8; }
+.login-story::after { content: ''; position: absolute; inset: auto 0 0 0; height: 4px; background: linear-gradient(90deg, #4c5fba, #9ec6d6 55%, #dfbf42); }
+.login-story .story-content h1 { font-size: clamp(40px, 4.6vw, 76px); line-height: 1.02; letter-spacing: -.04em; overflow-wrap: anywhere; hyphens: auto; }
+.login-story h1 span { color: #f1d978; }
+.login-story > small { font-size: 12px; color: #b9c1e4; line-height: 1.5; }
+.login-lock { background: var(--fz-primary-soft); color: var(--fz-primary); }
+
+/* Вкладки */
+.fz-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 0 0 16px; padding: 4px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; width: fit-content; max-width: 100%; }
+.fz-tabs button { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 8px 14px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font: inherit; font-size: 14px; font-weight: 650; cursor: pointer; }
+.fz-tabs button:hover { color: var(--fz-primary-strong); background: var(--fz-primary-soft); }
+.fz-tabs button.active { background: var(--fz-primary); color: #fff; }
+[data-theme=dark] .fz-tabs button.active { background: #5065c4; }
+.fz-tab-count { font-size: 12px; padding: 0 7px; border-radius: 999px; background: #ffffff33; }
+.fz-tabs button:not(.active) .fz-tab-count { background: var(--fz-neutral-soft); color: var(--text); }
+
+/* Табличный раздел */
+.fz-data-head { gap: 16px; flex-wrap: wrap; align-items: flex-end; }
+.fz-data-head p { color: var(--muted); margin: 4px 0 0; font-size: 14px; }
+.fz-data-tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-left: auto; }
+.fz-search-field { position: relative; display: flex; align-items: center; min-width: min(280px, 100%); }
+.fz-search-field svg { position: absolute; left: 12px; color: var(--muted); pointer-events: none; }
+.fz-search-field input { width: 100%; padding-left: 36px; }
+.fz-inline-select, .fz-range label { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+.fz-range { display: flex; gap: 10px; flex-wrap: wrap; }
+.fz-table td small.fz-sub { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.fz-table caption { text-align: left; font-weight: 700; padding: 14px 0 8px; color: var(--text); }
+.fz-table tbody tr:hover { background: var(--fz-surface-2); }
+.fz-row-link { cursor: pointer; }
+.fz-negative { color: var(--fz-danger); }
+.fz-positive { color: var(--fz-ok); }
+.fz-meter { display: inline-flex; align-items: center; gap: 8px; justify-content: flex-end; min-width: 120px; }
+.fz-meter i { display: block; width: 60px; height: 6px; border-radius: 999px; background: linear-gradient(90deg, var(--fz-primary), var(--fz-secondary)); }
+.fz-skeleton { display: grid; gap: 10px; padding: 8px 0; }
+.fz-skeleton i { display: block; height: 44px; border-radius: 10px; animation: shimmer 1.4s linear infinite; }
+
+/* Состояния */
+.fz-state { display: grid; justify-items: center; gap: 8px; text-align: center; padding: 36px 16px; color: var(--muted); }
+.fz-state h3 { margin: 4px 0 0; color: var(--text); font-size: 17px; }
+.fz-state p { margin: 0 0 8px; max-width: 520px; }
+.fz-state-error svg { color: var(--fz-danger); }
+
+/* Бейджи статусов */
+.fz-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.4; white-space: nowrap; background: var(--fz-neutral-soft); color: var(--text); }
+.fz-badge-ok { background: var(--fz-ok-soft); color: var(--fz-ok); }
+.fz-badge-warn { background: var(--fz-warn-soft); color: var(--fz-warn); }
+.fz-badge-danger { background: var(--fz-danger-soft); color: var(--fz-danger); }
+.fz-badge-info { background: var(--fz-info-soft); color: var(--fz-info); }
+.fz-badge-muted { background: var(--fz-neutral-soft); color: var(--muted); }
+
+/* AI-аналитика */
+.fz-toolbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+.fz-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.fz-kpi { display: grid; gap: 4px; padding: 18px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--fz-shadow); }
+.fz-kpi span { color: var(--muted); font-size: 13px; font-weight: 600; }
+.fz-kpi strong { font-size: 26px; letter-spacing: -.5px; font-variant-numeric: tabular-nums; }
+.fz-kpi small { color: var(--muted); font-size: 12.5px; }
+.fz-insight-list { display: grid; gap: 12px; }
+.fz-insight { background: var(--panel); border: 1px solid var(--border); border-left: 4px solid var(--fz-info); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--fz-shadow); margin-bottom: 12px; }
+.fz-insight-warn { border-left-color: var(--fz-accent); }
+.fz-insight-danger { border-left-color: var(--fz-danger); }
+.fz-insight header { display: flex; align-items: flex-start; gap: 10px; }
+.fz-insight h3 { margin: 0; font-size: 15.5px; flex: 1; line-height: 1.4; }
+.fz-insight-icon { display: grid; place-items: center; width: 30px; height: 30px; flex: none; border-radius: 9px; background: var(--fz-info-soft); color: var(--fz-info); }
+.fz-insight-warn .fz-insight-icon { background: var(--fz-warn-soft); color: var(--fz-warn); }
+.fz-insight-danger .fz-insight-icon { background: var(--fz-danger-soft); color: var(--fz-danger); }
+.fz-insight > p { margin: 10px 0; color: var(--text); line-height: 1.55; }
+.fz-sources { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0 0 10px; }
+.fz-sources li { display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px; border-radius: 8px; background: var(--fz-surface-2); border: 1px solid var(--border); font-size: 13px; }
+.fz-sources .text-btn { min-height: 0; padding: 0; }
+.fz-insight footer { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; color: var(--muted); font-size: 12.5px; }
+.fz-disclaimer { font-size: 12.5px; color: var(--muted); border-left: 3px solid var(--fz-accent); padding: 6px 10px; margin: 14px 0 0; }
+.fz-aging { padding: 0 20px 20px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0; }
+.fz-aging div { padding: 12px; border-radius: 10px; background: var(--fz-surface-2); }
+.fz-aging dt { color: var(--muted); font-size: 13px; }
+.fz-aging dd { margin: 4px 0 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fz-assistant h2 { display: flex; align-items: center; gap: 8px; }
+.fz-ask { display: flex; gap: 10px; flex-wrap: wrap; }
+.fz-ask input { flex: 1 1 260px; }
+.fz-answer { margin-top: 16px; padding: 16px; border-radius: 12px; background: var(--fz-primary-soft); }
+.fz-answer > p { margin: 0 0 10px; white-space: pre-line; }
+
+/* Dashboard: сравнение периодов и AI-сигналы */
+.fz-delta { display: block; font-size: 12px; font-weight: 700; margin-top: 2px; }
+.fz-delta.up { color: var(--fz-ok); }
+.fz-delta.down { color: var(--fz-danger); }
+.fz-delta.neutral { color: var(--muted); font-weight: 600; }
+.fz-ai-summary { border-top: 3px solid var(--fz-accent); }
+.fz-ai-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.fz-ai-list li { display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; background: var(--fz-surface-2); border-left: 3px solid var(--fz-accent); }
+.fz-ai-list li.fz-ai-critical, .fz-ai-list li.fz-ai-high { border-left-color: var(--fz-danger); }
+.fz-ai-list span { color: var(--muted); font-size: 13.5px; }
+
+/* Адаптивность */
+@media (max-width: 760px) {
+  .fz-data-tools { margin-left: 0; width: 100%; }
+  .fz-search-field { flex: 1 1 100%; min-width: 0; }
+  .fz-tabs { width: 100%; }
+  .fz-tabs button { flex: 1 1 auto; justify-content: center; }
+  .fz-kpi strong { font-size: 22px; }
+  .fc-sidebar-head .fz-logo { width: 150px; }
+}
+
+/* Пользователь просит меньше движения: убираем мерцание скелетона и плавные сдвиги. */
+@media (prefers-reduced-motion: reduce) {
+  .fz-skeleton i, .v5-skeleton i { animation: none; }
+  *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; scroll-behavior: auto !important; }
+}
+
+/* «О компании»: контакты не выходят за край экрана на 360–390 px. */
+.company-contact { min-width: 0; max-width: 100%; }
+.company-contact a { min-width: 0; overflow-wrap: anywhere; }
+.company-facts .stat-value { overflow-wrap: anywhere; }
+@media (max-width: 420px) { .stats.company-facts { grid-template-columns: minmax(0, 1fr); } }

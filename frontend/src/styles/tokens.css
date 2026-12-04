@@ -5,16 +5,16 @@
    ============================================================ */
 :root {
   /* Бренд: глубокий зелёный «банкнотный» + тёплый янтарь для расхода */
-  --brand-950: #0c2a21; --brand-900: #123d30; --brand-800: #164c3b; --brand-700: #185c43; --brand-600: #1d6f51; --brand-500: #23855f; --brand-100: #e3f1e8; --brand-50: #f1f8f3;
+  --brand-950: #0d1229; --brand-900: #131b3c; --brand-800: #17214b; --brand-700: #1a265a; --brand-600: #1f2d6d; --brand-500: #253783; --brand-100: #e3e6f1; --brand-50: #f1f2f8;
   --amber-700: #8a5212; --amber-500: #b5732a; --amber-100: #f8ecdc;
   --red-700: #a32a20; --red-100: #fdecea; --yellow-700: #7a5510; --yellow-100: #fbf1d9; --blue-700: #1f5f8b; --blue-100: #e6f0f8;
 
   /* Семантика (светлая тема) */
-  --bg: #f4f6f5; --panel: #ffffff; --surface-2: #f8faf9; --text: #17302a; --muted: #4f6559; --subtle: #6a7e73;
-  --border: #d5dfd9; --border-strong: #b9c8bf; --input: #ffffff; --soft: #ebf4ee; --green: #146b50;
+  --bg: #f3f4f7; --panel: #ffffff; --surface-2: #f8f8fa; --text: #181c2f; --muted: #505364; --subtle: #646e84;
+  --border: #d5d7df; --border-strong: #b9bcc8; --input: #ffffff; --soft: #ebedf4; --green: #182767;
   --primary: var(--brand-700); --primary-hover: var(--brand-600); --on-primary: #ffffff;
-  --income: #146b50; --expense: #8a5212; --danger: #b42336; --warning: var(--yellow-700); --info: var(--blue-700);
-  --focus: #1f8a65; --focus-ring: 0 0 0 3px color-mix(in srgb, var(--focus) 35%, transparent);
+  --income: #182767; --expense: #8a5212; --danger: #b42336; --warning: var(--yellow-700); --info: var(--blue-700);
+  --focus: #223487; --focus-ring: 0 0 0 3px color-mix(in srgb, var(--focus) 35%, transparent);
 
   /* Типографика: шкала 12 / 13 / 14 / 15 / 17 / 20 / 24 / 30 */
   --fs-xs: 12px; --fs-sm: 13px; --fs-md: 14px; --fs-base: 15px; --fs-lg: 17px; --fs-xl: 20px; --fs-2xl: 24px; --fs-3xl: 30px;
@@ -28,12 +28,12 @@
   --dur-fast: 120ms; --dur: 180ms; --dur-slow: 240ms; --ease: cubic-bezier(.2,.7,.2,1);
 }
 [data-theme=dark] {
-  --bg: #0e1915; --panel: #15231d; --surface-2: #1a2b23; --text: #e3eee7; --muted: #b0c4b8; --subtle: #93a99c;
-  --border: #2f4639; --border-strong: #46604f; --input: #1a2b23; --soft: #1f3529; --green: #8fd4af;
-  --primary: #2f8a64; --primary-hover: #37a074; --on-primary: #ffffff;
-  --income: #8fd4af; --expense: #eebd84; --danger: #ffa79c; --warning: #f0d08a; --info: #9cc8ea;
-  --brand-100: #1f3d2d; --brand-50: #182c22; --amber-100: #3c2f1d; --red-100: #45231f; --yellow-100: #3d3420; --blue-100: #1c3346;
-  --focus: #6fd0a3;
+  --bg: #0e1019; --panel: #151823; --surface-2: #1a1d2b; --text: #e3e5ee; --muted: #b1b4c4; --subtle: #8c97b0;
+  --border: #303445; --border-strong: #474b5f; --input: #1a1d2b; --soft: #202334; --green: #919dd2;
+  --primary: #314188; --primary-hover: #3a4c9d; --on-primary: #ffffff;
+  --income: #919dd2; --expense: #eebd84; --danger: #ffa79c; --warning: #f0d08a; --info: #9cc8ea;
+  --brand-100: #20253c; --brand-50: #181c2c; --amber-100: #3c2f1d; --red-100: #45231f; --yellow-100: #3d3420; --blue-100: #1c3346;
+  --focus: #7182ce;
   --shadow-sm: 0 1px 2px #0006; --shadow-md: 0 8px 24px #0007; --shadow-lg: 0 18px 50px #000a;
 }
 
@@ -96,7 +96,7 @@ tbody tr:hover td { background: color-mix(in srgb, var(--soft) 55%, transparent)
 .fc-sidebar nav a { min-height: 36px; padding: 7px 10px; margin: 1px 0; font-size: var(--fs-md); gap: 10px; border-radius: var(--radius-sm); border-left: 0; color: var(--muted); transition: background var(--dur-fast), color var(--dur-fast); }
 .fc-sidebar nav a:hover { background: var(--soft); color: var(--text); }
 .fc-sidebar nav a.active { background: var(--brand-100); color: var(--brand-800); font-weight: 700; padding-left: 10px; border-left: 0; box-shadow: inset 3px 0 0 var(--brand-600); }
-[data-theme=dark] .fc-sidebar nav a.active { color: #e3f4e9; background: #24493a; box-shadow: inset 3px 0 0 var(--focus); }
+[data-theme=dark] .fc-sidebar nav a.active { color: #e3e6f4; background: #252b48; box-shadow: inset 3px 0 0 var(--focus); }
 .fc-only-mobile { display: none; }
 
 /* ---- Шапка ---- */
@@ -209,7 +209,7 @@ main.fc-lock { margin-left: 0; width: 100%; }
 .auth-link { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-md); color: var(--green); }
 .auth-help { display: flex; gap: var(--sp-2); align-items: flex-start; font-size: var(--fs-sm); color: var(--muted); background: var(--surface-2); border-radius: var(--radius); padding: var(--sp-3); margin-top: var(--sp-4); line-height: 1.55; }
 .auth-help svg { flex-shrink: 0; margin-top: 2px; }
-.story-points { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 12px; color: #d0e3d6; font-size: var(--fs-base); }
+.story-points { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 12px; color: #d0d4e3; font-size: var(--fs-base); }
 .story-points li { display: flex; gap: 10px; align-items: center; }
 .password-rules { list-style: none; padding: 0; margin: -6px 0 var(--sp-4); display: grid; grid-template-columns: 1fr 1fr; gap: 4px var(--sp-3); font-size: var(--fs-sm); color: var(--muted); }
 .password-rules li { display: flex; align-items: center; gap: 6px; }

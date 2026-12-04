@@ -1,0 +1,264 @@
+[
+  {
+    "file": "dashboard-light-ru-390.png",
+    "page": "dashboard",
+    "theme": "light",
+    "language": "ru",
+    "width": 390,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "file": "dashboard-light-ru-1440.png",
+    "page": "dashboard",
+    "theme": "light",
+    "language": "ru",
+    "width": 1440,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "file": "overview-light-ru-390.png",
+    "page": "overview",
+    "theme": "light",
+    "language": "ru",
+    "width": 390,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "file": "overview-light-ru-1440.png",
+    "page": "overview",
+    "theme": "light",
+    "language": "ru",
+    "width": 1440,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "file": "insights-light-ru-390.png",
+    "page": "insights",
+    "theme": "light",
+    "language": "ru",
+    "width": 390,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "file": "insights-light-ru-1440.png",
+    "page": "insights",
+    "theme": "light",
+    "language": "ru",
+    "width": 1440,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "file": "stock-light-ru-390.png",
+    "page": "stock",
+    "theme": "light",
+    "language": "ru",
+    "width": 390,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "file": "stock-light-ru-1440.png",
+    "page": "stock",
+    "theme": "light",
+    "language": "ru",
+    "width": 1440,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "file": "products-light-ru-390.png",
+    "page": "products",
+    "theme": "light",
+    "language": "ru",
+    "width": 390,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "file": "products-light-ru-1440.png",
+    "page": "products",
+    "theme": "light",
+    "language": "ru",
+    "width": 1440,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "file": "purchases-light-ru-390.png",
+    "page": "purchases",
+    "theme": "light",
+    "language": "ru",
+    "width": 390,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "file": "purchases-light-ru-1440.png",
+    "page": "purchases",
+    "theme": "light",
+    "language": "ru",
+    "width": 1440,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "file": "stockdocs-light-ru-390.png",
+    "page": "stockdocs",
+    "theme": "light",
+    "language": "ru",
+    "width": 390,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "file": "stockdocs-light-ru-1440.png",
+    "page": "stockdocs",
+    "theme": "light",
+    "language": "ru",
+    "width": 1440,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "file": "banks-light-ru-390.png",
+    "page": "banks",
+    "theme": "light",
+    "language": "ru",
+    "width": 390,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "file": "banks-light-ru-1440.png",
+    "page": "banks",
+    "theme": "light",
+    "language": "ru",
+    "width": 1440,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "file": "company-light-ru-390.png",
+    "page": "company",
+    "theme": "light",
+    "language": "ru",
+    "width": 390,
+    "horizontalOverflowPx": 7
+  },
+  {
+    "file": "company-light-ru-1440.png",
+    "page": "company",
+    "theme": "light",
+    "language": "ru",
+    "width": 1440,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "theme": "light",
+    "language": "ru",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+      "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    ]
+  },
+  {
+    "file": "dashboard-light-tg-390.png",
+    "page": "dashboard",
+    "theme": "light",
+    "language": "tg",
+    "width": 390,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "file": "dashboard-light-tg-1440.png",
+    "page": "dashboard",
+    "theme": "light",
+    "language": "tg",
+    "width": 1440,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "file": "overview-light-tg-390.png",
+    "page": "overview",
+    "theme": "light",
+    "language": "tg",
+    "width": 390,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "file": "overview-light-tg-1440.png",
+    "page": "overview",
+    "theme": "light",
+    "language": "tg",
+    "width": 1440,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "file": "insights-light-tg-390.png",
+    "page": "insights",
+    "theme": "light",
+    "language": "tg",
+    "width": 390,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "file": "insights-light-tg-1440.png",
+    "page": "insights",
+    "theme": "light",
+    "language": "tg",
+    "width": 1440,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "theme": "light",
+    "language": "tg",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ]
+  },
+  {
+    "file": "dashboard-dark-ru-390.png",
+    "page": "dashboard",
+    "theme": "dark",
+    "language": "ru",
+    "width": 390,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "file": "dashboard-dark-ru-1440.png",
+    "page": "dashboard",
+    "theme": "dark",
+    "language": "ru",
+    "width": 1440,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "file": "overview-dark-ru-390.png",
+    "page": "overview",
+    "theme": "dark",
+    "language": "ru",
+    "width": 390,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "file": "overview-dark-ru-1440.png",
+    "page": "overview",
+    "theme": "dark",
+    "language": "ru",
+    "width": 1440,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "file": "insights-dark-ru-390.png",
+    "page": "insights",
+    "theme": "dark",
+    "language": "ru",
+    "width": 390,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "file": "insights-dark-ru-1440.png",
+    "page": "insights",
+    "theme": "dark",
+    "language": "ru",
+    "width": 1440,
+    "horizontalOverflowPx": 0
+  },
+  {
+    "theme": "dark",
+    "language": "ru",
+    "consoleErrors": [
+      "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+    ]
+  }
+]

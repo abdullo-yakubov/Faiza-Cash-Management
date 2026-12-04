@@ -1,5 +1,5 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
-import {LayoutDashboard, ChartNoAxesCombined, ReceiptText, ClipboardCheck, Clock, ArrowLeftRight, HandCoins, FileText, Building2, Truck, Wallet, Handshake, Tags, History,
+import {LayoutDashboard, Gauge, Landmark, PiggyBank, BadgeCheck, ShoppingCart, Package, Boxes, ClipboardList, Warehouse, Sparkles, Building, FolderTree, ReceiptText, ClipboardCheck, Clock, ArrowLeftRight, HandCoins, FileText, Building2, Truck, Wallet, Handshake, Tags, History,
   UsersRound, Database, Settings, ShieldCheck, LogOut, LockKeyhole, Bell, Search, ArrowLeft, ArrowRight, Sun, Moon, Monitor, ChevronDown, Menu, X, CornerDownLeft,
   ShieldAlert, SearchX, KeyRound} from 'lucide-react';
 import {api} from '../services/api.js';
@@ -7,20 +7,28 @@ import {useServerClock} from '../hooks/useWorkplace.js';
 import {canSee} from '../app/access.js';
 import {rolesText, dateTimeText, money} from '../utils/format.js';
 import {PasswordInput} from './PasswordInput.jsx';
-import {Brand} from './ui.jsx';
+import {Brand, ProjectNotice} from './ui.jsx';
 import {t, language, languages, locale, switchLanguage} from '../i18n/index.js';
 
-// Разделы меню. Иконки — один набор Lucide: одна метафора на одно понятие во всём интерфейсе.
+// Разделы меню по направлениям FAIZA V10. Иконки — один набор Lucide: одна метафора на одно понятие.
+// Логистика и маркетинг появятся, когда сервер опубликует их API (docs/v10/agent-01/FINAL_REPORT.md).
 export const navigation = [
-  {label: t('Работа с деньгами'), items: [
-    ['overview', t('Главная'), LayoutDashboard], ['operations', t('Операции'), ReceiptText], ['approvals', t('Согласования'), ClipboardCheck],
-    ['shifts', t('Кассовые смены'), Clock], ['transfers', t('Переводы'), ArrowLeftRight], ['debts', t('Задолженности'), HandCoins]]},
-  {label: t('Анализ'), items: [['dashboard', t('Аналитика'), ChartNoAxesCombined], ['reports', t('Отчёты'), FileText], ['audit', t('Журнал аудита'), History]]},
-  {label: t('Организация'), items: [
-    ['cashboxes', t('Кассы'), Wallet], ['branches', t('Филиалы'), Building2], ['company', t('О компании'), Building2], ['partners', t('Партнёры'), Handshake], ['representatives', t('Торговые представители'), Truck],
-    ['counterparties', t('Контрагенты'), Handshake], ['categories', t('Категории'), Tags]]},
-  {label: t('Администрирование'), items: [['users', t('Сотрудники'), UsersRound], ['backups', t('Резервные копии'), Database], ['settings', t('Настройки'), Settings]]},
-  {label: t('Профиль'), items: [['security', t('Безопасность'), ShieldCheck]]}
+  {label: t('Главная'), items: [['overview', t('Обзор кассы'), LayoutDashboard], ['dashboard', t('Панель показателей'), Gauge]]},
+  {label: t('Финансы'), items: [
+    ['operations', t('Операции'), ReceiptText], ['approvals', t('Согласования'), ClipboardCheck], ['shifts', t('Кассовые смены'), Clock],
+    ['transfers', t('Переводы'), ArrowLeftRight], ['debts', t('Задолженности'), HandCoins], ['cashboxes', t('Кассы'), Wallet],
+    ['banks', t('Банки и счета'), Landmark], ['budgets', t('Бюджеты'), PiggyBank]]},
+  {label: t('Торговля'), items: [
+    ['counterparties', t('Контрагенты'), Handshake], ['partners', t('Партнёры'), BadgeCheck], ['catalog', t('Бренды и производители'), Tags],
+    ['purchases', t('Закупки'), ShoppingCart], ['representatives', t('Торговые представители'), Truck]]},
+  {label: t('Склад'), items: [
+    ['products', t('Товары'), Package], ['stock', t('Остатки и партии'), Boxes], ['stockdocs', t('Складские документы'), ClipboardList],
+    ['warehouses', t('Склады'), Warehouse]]},
+  {label: t('Аналитика'), items: [['insights', t('AI-аналитика'), Sparkles], ['reports', t('Отчёты'), FileText]]},
+  {label: t('Настройки'), items: [
+    ['company', t('О компании'), Building], ['branches', t('Филиалы'), Building2], ['categories', t('Категории'), FolderTree],
+    ['users', t('Сотрудники'), UsersRound], ['audit', t('Журнал аудита'), History], ['backups', t('Резервные копии'), Database],
+    ['settings', t('Настройки'), Settings], ['security', t('Безопасность'), ShieldCheck]]}
 ];
 export const titles = Object.fromEntries(navigation.flatMap(group => group.items.map(([id, title]) => [id, title])));
 const groupOf = Object.fromEntries(navigation.flatMap(group => group.items.map(([id]) => [id, group.label])));
@@ -32,10 +40,11 @@ export function Sidebar({user, org, page, open, onGo, onClose}) {
     {open && <button className="menu-scrim" aria-label={t('Закрыть меню')} onClick={onClose}/>}
     <aside className={'sidebar fc-sidebar' + (open ? ' open' : '')} aria-label={t('Основная навигация')}>
       <div className="fc-sidebar-head"><Brand/><button className="icon-btn fc-only-mobile" aria-label={t('Закрыть меню')} title={t('Закрыть меню')} onClick={onClose}><X size={20}/></button></div>
-      <div className="workspace"><span className="workspace-icon"><Building2 size={18}/></span><div><strong>{org.name}</strong><small>{t('Кассовый учёт')}</small></div></div>
+      <div className="workspace"><span className="workspace-icon"><Building2 size={18}/></span><div><strong>{org.name}</strong><small>{t('Управление предприятием')}</small></div></div>
       <nav>{groups.map(group => <div key={group.label} className="nav-group"><div className="nav-label">{group.label}</div>
         {group.items.map(([id, label, Icon]) => <a key={id} className={page === id ? 'active' : ''} href={'#/' + id} aria-current={page === id ? 'page' : undefined}
           onClick={e => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return; e.preventDefault(); onGo(id); }}><Icon size={18} aria-hidden="true"/>{label}</a>)}</div>)}</nav>
+      <ProjectNotice className="fz-sidebar-notice"/>
     </aside>
   </>;
 }

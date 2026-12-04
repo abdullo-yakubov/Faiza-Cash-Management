@@ -8,7 +8,7 @@ export const sectionRoles = {
   overview: [A, B, C, M, U],
   dashboard: [A, B, M, U],
   operations: [A, B, C, M, U],
-  approvals: [A, B, C, M, U],
+  approvals: [B, C, M, U], // GET /api/approvals: Approvers + cashier + auditor (ApprovalEndpoints.cs)
   shifts: [A, B, C, M, U],
   transfers: [A, B, C, M, U],
   debts: [A, B, M, U],
@@ -24,7 +24,18 @@ export const sectionRoles = {
   users: [A],
   backups: [A],
   settings: [A],
-  security: [A, B, C, M, U]
+  security: [A, B, C, M, U],
+  // V10: финансы — FinanceReaders (FinanceSupport.cs), склад и торговля — Readers (DistributionApi.cs),
+  // аналитика — любой сотрудник: сервер сам ограничивает выборку доступными кассами и филиалами.
+  banks: [A, B, M, U],
+  budgets: [A, B, M, U],
+  catalog: [A, B, M, U],
+  purchases: [A, B, M, U],
+  products: [A, B, M, U],
+  stock: [A, B, M, U],
+  stockdocs: [A, B, M, U],
+  warehouses: [A, B, M, U],
+  insights: [A, B, C, M, U]
 };
 
 export function canSee(page, userRoles = []) {

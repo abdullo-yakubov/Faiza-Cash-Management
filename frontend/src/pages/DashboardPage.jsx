@@ -31,15 +31,29 @@ const presets={
   month30:()=>({from:iso(Date.now()-29*86400000),to:iso(Date.now())}),
   month:()=>({from:iso(Date.now()).slice(0,8)+'01',to:iso(Date.now())})
 };
+// Предыдущий период той же длины: сравнение «к прошлому периоду» без выдуманных базовых значений.
+const dayMs=86400000;
+const previousRange=(from,to)=>{const a=Date.parse(from+'T00:00:00Z'),b=Date.parse(to+'T00:00:00Z'),len=Math.round((b-a)/dayMs)+1;return {from:new Date(a-len*dayMs).toISOString().slice(0,10),to:new Date(a-dayMs).toISOString().slice(0,10)};};
+function Delta({now,before,invert=false}){
+  const a=Number(now),b=Number(before);
+  if(before==null||!Number.isFinite(a)||!Number.isFinite(b))return null;
+  if(b===0)return <small className="fz-delta neutral">{a===0?t('без изменений'):t('нет данных за прошлый период')}</small>;
+  const change=(a-b)/Math.abs(b)*100,good=invert?change<0:change>0;
+  return <small className={'fz-delta '+(Math.abs(change)<0.05?'neutral':good?'up':'down')} title={t('К предыдущему периоду той же длины')}>{change>0?'▲':change<0?'▼':'•'} {Math.abs(change).toLocaleString('ru-RU',{maximumFractionDigits:1})}%</small>;
+}
 function Loading(){return <div className="v5-skeleton" role="status" aria-label={t('Загрузка')}><i/><i/><i/></div>}
 
 export function DashboardPage({onDocument,currency='TJS',boxes=[],categories=[],parties=[]}){
-  const [result,setResult]=useState(null);
+  const [result,setResult]=useState(null),[previous,setPrevious]=useState(null),[signals,setSignals]=useState(null);
   const [reduceMotion,setReduceMotion]=useState(()=>window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false);
   const [f,setF]=useState({from:presets.month30().from,to:presets.month30().to,branchId:'',cashboxId:'',categoryId:'',counterpartyId:''});
   const query=new URLSearchParams(Object.entries(f).filter(([,value])=>value)).toString();
   const current=result?.query===query?result:null;
   const d=current?.data??{};
+  const p=previous?.query===query?previous.data:null;
+  const ai=signals?.query===query?signals:null;
+  const aiOrder={critical:0,high:0,warning:1,medium:1};
+  const aiTop=(ai?.data?.insights||[]).filter(x=>x.severity in aiOrder).sort((a,b)=>aiOrder[a.severity]-aiOrder[b.severity]).slice(0,3);
   useEffect(()=>{
     const preference=window.matchMedia?.('(prefers-reduced-motion: reduce)');
     if(!preference)return;
@@ -52,6 +66,10 @@ export function DashboardPage({onDocument,currency='TJS',boxes=[],categories=[],
     api('/dashboard?'+query,{signal:controller.signal})
       .then(data=>{if(!controller.signal.aborted)setResult({query,data});})
       .catch(error=>{if(!controller.signal.aborted)setResult({query,error:error.message});});
+    const prior=new URLSearchParams(query);const range=previousRange(f.from,f.to);prior.set('from',range.from);prior.set('to',range.to);
+    api('/dashboard?'+prior,{signal:controller.signal,background:true}).then(data=>{if(!controller.signal.aborted)setPrevious({query,data});}).catch(()=>{if(!controller.signal.aborted)setPrevious({query,data:null});});
+    const scope=new URLSearchParams({from:f.from,to:f.to});if(f.branchId)scope.set('branchId',f.branchId);if(f.cashboxId)scope.set('cashboxId',f.cashboxId);
+    api('/analytics/finance?'+scope,{signal:controller.signal,background:true}).then(data=>{if(!controller.signal.aborted)setSignals({query,data});}).catch(error=>{if(!controller.signal.aborted)setSignals({query,error:error.message});});
     return()=>controller.abort();
   },[query]);
   const series=(d.cashflow||[]).map(x=>({...x,income:Number(x.income),expense:Number(x.expense),net:Number(x.net)}));
@@ -95,13 +113,17 @@ export function DashboardPage({onDocument,currency='TJS',boxes=[],categories=[],
         <dl className="balance-facts">{facts.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       </div>
       <dl className="balance-flow">
-        <div className="flow-income"><dt>{t('Приход')}</dt><dd>{money(d.income,currency)}</dd></div>
-        <div className="flow-expense"><dt>{t('Расход')}</dt><dd>{money(d.expense,currency)}</dd></div>
-        <div><dt>{t('Чистый поток')}</dt><dd>{money(d.net,currency)}</dd></div>
+        <div className="flow-income"><dt>{t('Приход')}</dt><dd>{money(d.income,currency)}</dd><Delta now={d.income} before={p?.income}/></div>
+        <div className="flow-expense"><dt>{t('Расход')}</dt><dd>{money(d.expense,currency)}</dd><Delta now={d.expense} before={p?.expense} invert/></div>
+        <div><dt>{t('Чистый поток')}</dt><dd>{money(d.net,currency)}</dd><Delta now={d.net} before={p?.net}/></div>
         {d.canViewDebts&&<div className={overdue?'flow-overdue':''}><dt>{t('Просроченный долг')}</dt><dd>{money(d.overdue,currency)}</dd></div>}
       </dl>
     </section>
     <p className="muted dashboard-note">{t('Приход и расход не включают межкассовые переводы. Переводы показаны отдельным показателем. Суммы одной валюты учёта.')}</p>
+    <section className="panel fz-ai-summary" aria-labelledby="dashboard-ai-title">
+      <div className="panel-heading"><div><h2 id="dashboard-ai-title">{t('AI-сигналы за период')}</h2><p>{t('Статистические отклонения по проведённым документам. Повод проверить, а не вывод.')}</p></div><a className="text-btn" href="#/insights">{t('Вся аналитика')}</a></div>
+      {!ai?<Loading/>:ai.error?<p className="muted">{t('Аналитика временно недоступна:')} {ai.error}</p>:aiTop.length?<ul className="fz-ai-list">{aiTop.map(x=><li key={x.code+x.title} className={'fz-ai-'+x.severity}><strong>{t(x.title)}</strong><span>{t(x.explanation)}</span></li>)}</ul>:<p className="muted">{t('Отклонений, требующих проверки, не найдено.')}</p>}
+    </section>
     <section className="panel dashboard-attention" aria-labelledby="dashboard-attention-title">
       <h2 id="dashboard-attention-title">{t('Требует внимания')}</h2>
       {d.warnings?.length?<ul>{d.warnings.map((item,index)=><li key={item.code+':'+index}>{item.message}{item.amount!=null&&<strong>{money(item.amount,currency)}</strong>} {item.cashboxId && <a href={routeHash({page:"operations",box:item.cashboxId,from:f.from,to:f.to,status:"posted"})}>{t('Документы кассы')}</a>}{['shift_discrepancy','stale_shift'].includes(item.code) && <a href="#/shifts">{t('Кассовые смены')}</a>}{item.code==="backup_failed" && <a href="#/backups">{t('Резервные копии')}</a>}{item.code==="overdue_debt" && <a href="#/debts">{t('Задолженности')}</a>}</li>)}</ul>:<p className="muted">{t('В выбранных кассах и периоде отклонений не обнаружено.')}</p>}

@@ -1,10 +1,10 @@
 .login-story {
-  background-color: #133d32;
+  background-color: #141b3c;
   background-image: repeating-linear-gradient(0deg, transparent 0 39px, #e3f4dc0a 39px 40px),
     repeating-linear-gradient(90deg, transparent 0 39px, #e3f4dc0a 39px 40px);
 }
 .story-content h1 {font-size:clamp(48px,7vw,104px); line-height:.98; letter-spacing:-.055em}
-.story-content p,.login-story>small {color:#d0e3d6}
+.story-content p,.login-story>small {color:#d0d4e3}
 .login-box {max-width:100%;width:360px}
 .login-box input {font-size:16px;min-height:46px}
 .login-box>p {font-size:14px;line-height:1.55}
@@ -51,14 +51,14 @@ tfoot td {border-top:2px solid var(--border)}
 
 /* Сводка остатка: одна главная сумма, рядом движение за период. */
 .balance-summary { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--panel); }
-.balance-total { padding: 26px 28px; background: #194735; color: #fff; }
-[data-theme=dark] .balance-total { background: #214e38; }
-.balance-total > span { color: #d9eadb; }
+.balance-total { padding: 26px 28px; background: #1a2246; color: #fff; }
+[data-theme=dark] .balance-total { background: #222a4d; }
+.balance-total > span { color: #d9dcea; }
 .balance-total > strong { display: block; margin-block: 6px 26px; font-size: clamp(30px, 3.6vw, 48px); line-height: 1.15; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .balance-summary dl, .summary-list { margin: 0; display: block; }
 .balance-summary dd, .summary-list dd { font-variant-numeric: tabular-nums; }
 .balance-summary .balance-facts { display: flex; flex-wrap: wrap; gap: 12px 28px; }
-.balance-facts dt { color: #d9eadb; font-size: 13px; }
+.balance-facts dt { color: #d9dcea; font-size: 13px; }
 .balance-facts dd { font-size: 16px; font-weight: 650; }
 .balance-summary .balance-flow { display: flex; flex-direction: column; }
 .balance-flow > div { flex: 1; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 16px; padding: 14px 24px; }
@@ -75,7 +75,7 @@ tfoot td {border-top:2px solid var(--border)}
 .summary-list > div { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; padding-block: 9px; border-top: 1px solid var(--border); }
 .summary-list dd { color: var(--text); font-weight: 650; }
 .dashboard-attention a { margin-inline-start: .6rem; color: var(--green); }
-[data-theme=dark] .dashboard-attention a { color: #94d6b4; }
+[data-theme=dark] .dashboard-attention a { color: #96a1d4; }
 
 /* Таблица вне панели получает её фон, иначе строки лежат на фоне страницы. */
 .v5-page > .table-scroll { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }

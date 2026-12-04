@@ -10,6 +10,7 @@ import './styles/password-input.css';
 import './styles/access-management.css';
 import './styles/workspace.css';
 import './styles/tokens.css';
+import './styles/brand.css';
 
 function recoveryToken() {
   const [path, query] = window.location.hash.split('?');
