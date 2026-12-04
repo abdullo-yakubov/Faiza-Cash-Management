@@ -156,9 +156,11 @@ public sealed class BankingService(CashDb db, Audit audit, ICashboxAccess access
         return new FinanceResult<CashBankMovement>(movement, false);
     }, ct);
 
-    /// <summary>Своя транзакция Serializable; конфликт сериализации превращается в понятный 409.</summary>
+    /// <summary>Своя транзакция Serializable (или транзакция вызывающего); конфликт сериализации превращается в понятный 409.</summary>
     async Task<T> Serializable<T>(Func<Task<T>> work, CancellationToken ct)
     {
+        // Внутри транзакции вызывающего (проведение заявки на платёж) работаем в ней: всё атомарно.
+        if (db.Database.CurrentTransaction is not null) return await work();
         try
         {
             await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);

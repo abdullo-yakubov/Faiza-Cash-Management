@@ -46,6 +46,7 @@ public static class DependencyInjection
         services.AddScoped<IBankingService, BankingService>();
         services.AddScoped<ICashTransitService, CashTransitService>();
         services.AddScoped<ISettlementService, SettlementService>();
+        services.AddScoped<PaymentRequestService>();
         services.AddScoped<ILedgerService, LedgerService>();
         services.AddScoped<ITransferService, TransferService>();
         services.AddScoped<AnalyticsService>();

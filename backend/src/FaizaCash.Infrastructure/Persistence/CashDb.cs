@@ -53,6 +53,8 @@ public class CashDb(DbContextOptions<CashDb> options, ICurrentActor? actor = nul
     public DbSet<AuditSeal> AuditSeals => Set<AuditSeal>();
     public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
     // Продажи, логистика и маркетинг V10 (Agent 02).
+    public DbSet<PaymentRequest> PaymentRequests => Set<PaymentRequest>();
+    public DbSet<PaymentRequestDecision> PaymentRequestDecisions => Set<PaymentRequestDecision>();
     public DbSet<SalesOrder> SalesOrders => Set<SalesOrder>();
     public DbSet<SalesOrderLine> SalesOrderLines => Set<SalesOrderLine>();
     public DbSet<StockReservation> StockReservations => Set<StockReservation>();

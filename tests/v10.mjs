@@ -198,6 +198,45 @@ try {
     await expect(`/distribution/campaigns/${campaign.id}/status`, {method: 'POST', ...as(manager), body: {status: 'cancelled', note: null}}, 409);
   });
 
+  await test('Approval: large bank payment needs a request; no self-approval; posting rechecks; rejection needs a reason', async () => {
+    await expect('/approval-limits', {method: 'POST', body: {kind: 'requirement', scope: 'role', role: 'accountant', userId: null, branchId: null, categoryId: null, threshold: '100.00', levels: 1}}, 201);
+    const direct = await expect('/finance/bank-transactions', {method: 'POST', ...as(accountant), body: {bankAccountId: account, date, kind: 'payment', amount: '150.00', description: 'Крупный платёж', reference: null, counterpartyId: null, categoryId: null, requestKey: key()}}, 409);
+    assert.equal(direct.code, 'approval_required');
+    const body = {bankAccountId: account, date, kind: 'payment', amount: '150.00', description: 'Оплата аренды', reference: 'Счёт-1', counterpartyId: null, categoryId: null, settlementId: null, requestKey: key()};
+    let request = await expect('/finance/payment-requests', {method: 'POST', ...as(accountant), body}, 201);
+    assert.equal(request.requiredApprovals, 1);
+    await expect(`/finance/payment-requests/${request.id}/post`, {method: 'POST', ...as(accountant), body: {expectedVersion: request.version, reason: null}}, 409);
+    request = await expect(`/finance/payment-requests/${request.id}/submit`, {method: 'POST', ...as(accountant), body: {expectedVersion: request.version, reason: null}});
+    await expect(`/finance/payment-requests/${request.id}/approve`, {method: 'POST', ...as(accountant), body: {expectedVersion: request.version, reason: null}}, 403);
+    await expect(`/finance/payment-requests/${request.id}/approve`, {method: 'POST', ...as(outsider), body: {expectedVersion: request.version, reason: null}}, 404);
+    request = await expect(`/finance/payment-requests/${request.id}/approve`, {method: 'POST', ...as(manager), body: {expectedVersion: request.version, reason: 'Согласовано'}});
+    assert.equal(request.status, 'approved');
+    const posted = await expect(`/finance/payment-requests/${request.id}/post`, {method: 'POST', ...as(accountant), body: {expectedVersion: request.version, reason: null}});
+    assert.equal(posted.status, 'posted'); assert.ok(posted.bankTransactionId);
+    const again = await expect(`/finance/payment-requests/${request.id}/post`, {method: 'POST', ...as(accountant), body: {expectedVersion: request.version, reason: null}});
+    assert.equal(again.bankTransactionId, posted.bankTransactionId, 'repeat posting does not pay twice');
+    const history = await expect(`/finance/payment-requests/${request.id}/history`, as(auditor));
+    assert.deepEqual(history.decisions.map(d => d.action), ['submitted', 'approved', 'posted']);
+
+    let second = await expect('/finance/payment-requests', {method: 'POST', ...as(accountant), body: {...body, amount: '200.00', requestKey: key()}}, 201);
+    second = await expect(`/finance/payment-requests/${second.id}/submit`, {method: 'POST', ...as(accountant), body: {expectedVersion: second.version, reason: null}});
+    await expect(`/finance/payment-requests/${second.id}/reject`, {method: 'POST', ...as(manager), body: {expectedVersion: second.version, reason: null}}, 400);
+    second = await expect(`/finance/payment-requests/${second.id}/reject`, {method: 'POST', ...as(manager), body: {expectedVersion: second.version, reason: 'Нет договора'}});
+    assert.equal(second.status, 'rejected'); assert.equal(second.rejectionReason, 'Нет договора');
+    second = await expect(`/finance/payment-requests/${second.id}?expectedVersion=${second.version}`, {method: 'PUT', ...as(accountant), body: {...body, amount: '180.00', requestKey: key()}});
+    assert.equal(second.status, 'draft', 'a changed request must be approved again');
+  });
+
+  await test('Payment request settles the supplier payable from the goods receipt', async () => {
+    const payable = (await expect(`/settlements?direction=payable&counterpartyId=${supplier}`, as(accountant))).find(s => s.totalAmount === '22.00');
+    const request = await expect('/finance/payment-requests', {method: 'POST', ...as(accountant), body: {bankAccountId: account, date, kind: 'payment', amount: '22.00', description: 'Оплата поставки', reference: null,
+      counterpartyId: supplier, categoryId: null, settlementId: payable.id, requestKey: key()}}, 201);
+    assert.equal(request.requiredApprovals, 0);
+    await expect(`/finance/payment-requests/${request.id}/post`, {method: 'POST', ...as(accountant), body: {expectedVersion: request.version, reason: null}});
+    const after = (await expect(`/settlements?direction=payable&counterpartyId=${supplier}`, as(accountant))).find(s => s.id === payable.id);
+    assert.equal(after.status, 'paid');
+  });
+
   await test('Finance: routes are mapped and the integrity check reports no critical issue', async () => {
     await expect('/finance/bank-accounts', as(accountant));
     await expect('/finance/forecast', as(accountant));
