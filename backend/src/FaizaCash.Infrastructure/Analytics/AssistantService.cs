@@ -124,12 +124,12 @@ public sealed class AssistantService(CashDb db, AnalyticsService analytics, IOpt
     private async Task<(string, List<AssistantFact>, List<InsightSource>)> Sales(AnalyticsScope scope, DateOnly from, DateOnly to, CancellationToken ct)
     {
         var result = await analytics.DistributionAsync(scope, from, to, ct);
-        if (!result.Available)
+        if (result.Forecasts.Count == 0)
         {
             var finance = await analytics.FinanceAsync(scope, from, to, null, null, ct);
             var income = finance.Insights.Where(x => x.Code == "income_dynamics").ToArray();
             var (text, facts, sources) = income.Length == 0 ? ("Нет данных о поступлениях.", new List<AssistantFact>(), new List<InsightSource>()) : Summarize(income);
-            return ("Продажи ведёт складской модуль, в этой сборке он не подключён — недостаточно данных о продажах. Для ориентира: " + text, facts, sources);
+            return ("Для анализа продаж нужны подтверждённые доставки. Отдельно доступны данные о поступлениях: " + text, facts, sources);
         }
         return ("Динамика продаж доступна в разделе аналитики дистрибуции.", [], []);
     }

@@ -22,6 +22,67 @@ namespace FaizaCash.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("FaizaCash.Domain.ApprovalLimit", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean");
+
+                    b.Property<long?>("BranchId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("CategoryId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Levels")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Role")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Scope")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("Threshold")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("Kind", "Active");
+
+                    b.ToTable("ApprovalLimits", t =>
+                        {
+                            t.HasCheckConstraint("CK_ApprovalLimits_Kind", "\"Kind\" IN ('requirement','authority') AND \"Scope\" IN ('role','user','branch','category') AND \"Levels\" BETWEEN 1 AND 3 AND \"Threshold\" >= 0");
+                        });
+                });
+
             modelBuilder.Entity("FaizaCash.Domain.AuditEvent", b =>
                 {
                     b.Property<long>("Id")
@@ -127,6 +188,422 @@ namespace FaizaCash.Infrastructure.Migrations
                     b.ToTable("AuditSeals");
                 });
 
+            modelBuilder.Entity("FaizaCash.Domain.Bank", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Bic")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Banks");
+                });
+
+            modelBuilder.Entity("FaizaCash.Domain.BankAccount", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean");
+
+                    b.Property<long>("BankId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<short>("CurrencyId")
+                        .HasColumnType("smallint");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(34)
+                        .HasColumnType("character varying(34)");
+
+                    b.Property<decimal>("OpeningBalance")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateOnly>("OpeningDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("CreatedBy");
+
+                    b.HasIndex("CurrencyId");
+
+                    b.HasIndex("BankId", "Number")
+                        .IsUnique();
+
+                    b.ToTable("BankAccounts", t =>
+                        {
+                            t.HasCheckConstraint("CK_BankAccounts_Opening", "\"OpeningBalance\" >= 0 AND \"OpeningBalance\" <= 9999999999999999.99");
+                        });
+                });
+
+            modelBuilder.Entity("FaizaCash.Domain.BankStatementImport", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BankAccountId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal?>("ClosingBalance")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("DuplicateCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("FileHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("LineCount")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("PeriodFrom")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("PeriodTo")
+                        .HasColumnType("date");
+
+                    b.Property<Guid>("RequestKey")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BankAccountId");
+
+                    b.HasIndex("CreatedBy", "RequestKey")
+                        .IsUnique();
+
+                    b.ToTable("BankStatementImports");
+                });
+
+            modelBuilder.Entity("FaizaCash.Domain.BankStatementLine", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<long>("BankAccountId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("BankTransactionId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("CounterpartyName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<long>("ImportId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("MatchedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("MatchedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BankTransactionId")
+                        .IsUnique()
+                        .HasFilter("\"BankTransactionId\" IS NOT NULL");
+
+                    b.HasIndex("ImportId");
+
+                    b.HasIndex("BankAccountId", "Hash")
+                        .IsUnique();
+
+                    b.ToTable("BankStatementLines", t =>
+                        {
+                            t.HasCheckConstraint("CK_BankStatementLines_Status", "\"Status\" IN ('unmatched','matched','ignored') AND ((\"Status\"='matched') = (\"BankTransactionId\" IS NOT NULL))");
+
+                            t.HasCheckConstraint("CK_BankStatementLines_Values", "\"Type\" IN ('income','expense') AND \"Amount\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("FaizaCash.Domain.BankTransaction", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<long>("BankAccountId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("BankTransferId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("CashBankMovementId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("CashTransitId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("CategoryId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("CounterpartyId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<long>("PostingSeq")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<Guid>("RequestKey")
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("ReversalId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("ReversalOfId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ReversalReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("CounterpartyId");
+
+                    b.HasIndex("Number")
+                        .IsUnique();
+
+                    b.HasIndex("ReversalId");
+
+                    b.HasIndex("ReversalOfId")
+                        .IsUnique()
+                        .HasFilter("\"ReversalOfId\" IS NOT NULL");
+
+                    b.HasIndex("BankAccountId", "Date");
+
+                    b.HasIndex("BankAccountId", "PostingSeq")
+                        .IsUnique();
+
+                    b.HasIndex("CreatedBy", "RequestKey")
+                        .IsUnique();
+
+                    b.ToTable("BankTransactions", t =>
+                        {
+                            t.HasCheckConstraint("CK_BankTransactions_Amount", "\"Amount\" > 0 AND \"Amount\" <= 9999999999999999.99");
+
+                            t.HasCheckConstraint("CK_BankTransactions_Kind", "\"Kind\" IN ('receipt','payment','fee','transfer_in','transfer_out','cash_deposit','cash_withdrawal','collection_in','reversal')");
+
+                            t.HasCheckConstraint("CK_BankTransactions_KindType", "(\"Kind\" IN ('receipt','transfer_in','cash_deposit','collection_in') AND \"Type\"='income') OR (\"Kind\" IN ('payment','fee','transfer_out','cash_withdrawal') AND \"Type\"='expense') OR \"Kind\"='reversal'");
+
+                            t.HasCheckConstraint("CK_BankTransactions_Reversal", "(\"Kind\"='reversal') = (\"ReversalOfId\" IS NOT NULL) AND (\"ReversalOfId\" IS NULL OR nullif(btrim(\"ReversalReason\"),'') IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_BankTransactions_Type", "\"Type\" IN ('income','expense')");
+                        });
+                });
+
+            modelBuilder.Entity("FaizaCash.Domain.BankTransfer", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<decimal?>("Rate")
+                        .HasPrecision(18, 6)
+                        .HasColumnType("numeric(18,6)");
+
+                    b.Property<Guid>("RequestKey")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("SourceAccountId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("SourceTransactionId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("TargetAccountId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("TargetAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<long?>("TargetTransactionId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Number")
+                        .IsUnique();
+
+                    b.HasIndex("SourceAccountId");
+
+                    b.HasIndex("SourceTransactionId");
+
+                    b.HasIndex("TargetAccountId");
+
+                    b.HasIndex("TargetTransactionId");
+
+                    b.HasIndex("CreatedBy", "RequestKey")
+                        .IsUnique();
+
+                    b.ToTable("BankTransfers", t =>
+                        {
+                            t.HasCheckConstraint("CK_BankTransfers_Values", "\"SourceAccountId\" <> \"TargetAccountId\" AND \"Amount\" > 0 AND \"TargetAmount\" > 0 AND (\"Rate\" IS NULL OR \"Rate\" > 0)");
+                        });
+                });
+
             modelBuilder.Entity("FaizaCash.Domain.Branch", b =>
                 {
                     b.Property<long>("Id")
@@ -190,6 +667,48 @@ namespace FaizaCash.Infrastructure.Migrations
                     b.ToTable("DistBrands", (string)null);
                 });
 
+            modelBuilder.Entity("FaizaCash.Domain.Budget", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<long?>("BranchId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("CategoryId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateOnly>("Month")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("BranchId", "CategoryId", "Month")
+                        .IsUnique();
+
+                    NpgsqlIndexBuilderExtensions.AreNullsDistinct(b.HasIndex("BranchId", "CategoryId", "Month"), false);
+
+                    b.ToTable("Budgets", t =>
+                        {
+                            t.HasCheckConstraint("CK_Budgets_Values", "\"Amount\" >= 0 AND extract(day from \"Month\") = 1");
+                        });
+                });
+
             modelBuilder.Entity("FaizaCash.Domain.CashAccess", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -203,6 +722,80 @@ namespace FaizaCash.Infrastructure.Migrations
                     b.HasIndex("CashboxId");
 
                     b.ToTable("CashAccess");
+                });
+
+            modelBuilder.Entity("FaizaCash.Domain.CashBankMovement", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<long>("BankAccountId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("BankTransactionId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("CashboxId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Direction")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<long?>("OperationId")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("RequestKey")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BankAccountId");
+
+                    b.HasIndex("BankTransactionId");
+
+                    b.HasIndex("CashboxId");
+
+                    b.HasIndex("Number")
+                        .IsUnique();
+
+                    b.HasIndex("OperationId")
+                        .IsUnique()
+                        .HasFilter("\"OperationId\" IS NOT NULL");
+
+                    b.HasIndex("CreatedBy", "RequestKey")
+                        .IsUnique();
+
+                    b.ToTable("CashBankMovements", t =>
+                        {
+                            t.HasCheckConstraint("CK_CashBankMovements_Values", "\"Direction\" IN ('deposit','withdrawal') AND \"Amount\" > 0");
+                        });
                 });
 
             modelBuilder.Entity("FaizaCash.Domain.CashOperation", b =>
@@ -284,6 +877,9 @@ namespace FaizaCash.Infrastructure.Migrations
                     b.Property<Guid>("RequestKey")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("RequiredApprovals")
+                        .HasColumnType("integer");
+
                     b.Property<bool>("RequiresApproval")
                         .HasColumnType("boolean");
 
@@ -358,6 +954,8 @@ namespace FaizaCash.Infrastructure.Migrations
                             t.HasCheckConstraint("CK_Operations_Approval", "\"Status\" NOT IN ('approved') OR (\"ApprovedBy\" IS NOT NULL AND \"ApprovedBy\" <> \"CreatedBy\")");
 
                             t.HasCheckConstraint("CK_Operations_PostingMetadata", "(\"Status\"<>'posted' AND \"DocumentNumber\" IS NULL AND \"PostingSeq\" IS NULL AND \"PostedAt\" IS NULL AND \"PostedBy\" IS NULL) OR (\"Status\"='posted' AND \"DocumentNumber\" IS NOT NULL AND \"PostingSeq\" IS NOT NULL AND \"PostedAt\" IS NOT NULL AND \"PostedBy\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_Operations_RequiredApprovals", "\"RequiredApprovals\" BETWEEN 0 AND 3");
 
                             t.HasCheckConstraint("CK_Operations_Reversal", "\"IsReversal\" = (\"ReversalOfId\" IS NOT NULL) AND (NOT \"IsReversal\" OR nullif(btrim(\"ReversalReason\"),'') IS NOT NULL)");
 
@@ -514,6 +1112,139 @@ namespace FaizaCash.Infrastructure.Migrations
                     b.ToTable("Transfers", t =>
                         {
                             t.HasCheckConstraint("CK_CashTransfers_Values", "\"SourceCashboxId\" <> \"TargetCashboxId\" AND \"Amount\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("FaizaCash.Domain.CashTransit", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<Guid>("CourierId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("DiscrepancyNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateOnly>("DispatchDate")
+                        .HasColumnType("date");
+
+                    b.Property<long?>("DispatchOperationId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Number")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<long?>("ReceiveBankTransactionId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateOnly?>("ReceiveDate")
+                        .HasColumnType("date");
+
+                    b.Property<long?>("ReceiveOperationId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal?>("ReceivedAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<DateTime?>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ReceivedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("RequestKey")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ResolutionNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ResolvedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("ReturnOperationId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal?>("ShortageAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<long>("SourceCashboxId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<long?>("TargetBankAccountId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("TargetCashboxId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CourierId");
+
+                    b.HasIndex("DispatchOperationId");
+
+                    b.HasIndex("Number")
+                        .IsUnique();
+
+                    b.HasIndex("ReceiveBankTransactionId");
+
+                    b.HasIndex("ReceiveOperationId");
+
+                    b.HasIndex("ReturnOperationId");
+
+                    b.HasIndex("SourceCashboxId");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("TargetBankAccountId");
+
+                    b.HasIndex("TargetCashboxId");
+
+                    b.HasIndex("CreatedBy", "RequestKey")
+                        .IsUnique();
+
+                    b.ToTable("CashTransits", t =>
+                        {
+                            t.HasCheckConstraint("CK_CashTransits_Amounts", "\"Amount\" > 0 AND (\"Status\" IN ('in_transit','returned') AND \"ReceivedAmount\" IS NULL AND \"ShortageAmount\" IS NULL OR \"Status\" IN ('received','discrepancy','resolved') AND \"ReceivedAmount\" > 0 AND \"ReceivedAmount\" + coalesce(\"ShortageAmount\",0) = \"Amount\")");
+
+                            t.HasCheckConstraint("CK_CashTransits_Status", "\"Status\" IN ('in_transit','received','discrepancy','resolved','returned')");
+
+                            t.HasCheckConstraint("CK_CashTransits_Target", "(\"Kind\"='cash_to_cash' AND \"TargetCashboxId\" IS NOT NULL AND \"TargetBankAccountId\" IS NULL AND \"TargetCashboxId\" <> \"SourceCashboxId\") OR (\"Kind\"='collection' AND \"TargetBankAccountId\" IS NOT NULL AND \"TargetCashboxId\" IS NULL)");
                         });
                 });
 
@@ -753,6 +1484,68 @@ namespace FaizaCash.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FaizaCash.Domain.IntegrationExchange", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("EntityId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("EntityType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("PayloadHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("System")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("System", "EntityType", "ExternalId")
+                        .IsUnique();
+
+                    b.ToTable("IntegrationExchanges", t =>
+                        {
+                            t.HasCheckConstraint("CK_IntegrationExchanges_Status", "\"Status\" IN ('applied','conflict','rejected')");
+                        });
+                });
+
             modelBuilder.Entity("FaizaCash.Domain.LoginAttempt", b =>
                 {
                     b.Property<long>("Id")
@@ -984,6 +1777,80 @@ namespace FaizaCash.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("PaymentAllocations");
+                });
+
+            modelBuilder.Entity("FaizaCash.Domain.PlannedPayment", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<long?>("BranchId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<long?>("CategoryId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("CounterpartyId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Direction")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("RequestKey")
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("SettlementId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BranchId");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("CounterpartyId");
+
+                    b.HasIndex("SettlementId");
+
+                    b.HasIndex("CreatedBy", "RequestKey")
+                        .IsUnique();
+
+                    b.HasIndex("Status", "Date");
+
+                    b.ToTable("PlannedPayments", t =>
+                        {
+                            t.HasCheckConstraint("CK_PlannedPayments_Values", "\"Direction\" IN ('inflow','outflow') AND \"Status\" IN ('planned','done','cancelled') AND \"Amount\" > 0");
+                        });
                 });
 
             modelBuilder.Entity("FaizaCash.Domain.PriceList", b =>
@@ -1540,6 +2407,17 @@ namespace FaizaCash.Infrastructure.Migrations
                     b.Property<Guid?>("ResponsibleId")
                         .HasColumnType("uuid");
 
+                    b.Property<long?>("SourceDocumentId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("SourceDocumentType")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("SourceModule")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasColumnType("text");
@@ -1562,6 +2440,10 @@ namespace FaizaCash.Infrastructure.Migrations
                         .IsUnique();
 
                     b.HasIndex("Status", "DueDate");
+
+                    b.HasIndex("SourceModule", "SourceDocumentType", "SourceDocumentId")
+                        .IsUnique()
+                        .HasFilter("\"SourceModule\" IS NOT NULL");
 
                     b.ToTable("Settlements", t =>
                         {
@@ -2150,6 +3032,24 @@ namespace FaizaCash.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FaizaCash.Domain.ApprovalLimit", b =>
+                {
+                    b.HasOne("FaizaCash.Domain.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FaizaCash.Domain.Category", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FaizaCash.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("FaizaCash.Domain.AuditEvent", b =>
                 {
                     b.HasOne("FaizaCash.Domain.User", null)
@@ -2167,6 +3067,128 @@ namespace FaizaCash.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("FaizaCash.Domain.BankAccount", b =>
+                {
+                    b.HasOne("FaizaCash.Domain.Bank", "Bank")
+                        .WithMany()
+                        .HasForeignKey("BankId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FaizaCash.Domain.Branch", "Branch")
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FaizaCash.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FaizaCash.Domain.Currency", "Currency")
+                        .WithMany()
+                        .HasForeignKey("CurrencyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Bank");
+
+                    b.Navigation("Branch");
+
+                    b.Navigation("Currency");
+                });
+
+            modelBuilder.Entity("FaizaCash.Domain.BankStatementImport", b =>
+                {
+                    b.HasOne("FaizaCash.Domain.BankAccount", null)
+                        .WithMany()
+                        .HasForeignKey("BankAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FaizaCash.Domain.BankStatementLine", b =>
+                {
+                    b.HasOne("FaizaCash.Domain.BankAccount", null)
+                        .WithMany()
+                        .HasForeignKey("BankAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FaizaCash.Domain.BankTransaction", null)
+                        .WithMany()
+                        .HasForeignKey("BankTransactionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FaizaCash.Domain.BankStatementImport", null)
+                        .WithMany()
+                        .HasForeignKey("ImportId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FaizaCash.Domain.BankTransaction", b =>
+                {
+                    b.HasOne("FaizaCash.Domain.BankAccount", null)
+                        .WithMany()
+                        .HasForeignKey("BankAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FaizaCash.Domain.Category", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FaizaCash.Domain.Counterparty", null)
+                        .WithMany()
+                        .HasForeignKey("CounterpartyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FaizaCash.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FaizaCash.Domain.BankTransaction", null)
+                        .WithMany()
+                        .HasForeignKey("ReversalId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FaizaCash.Domain.BankTransaction", null)
+                        .WithMany()
+                        .HasForeignKey("ReversalOfId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("FaizaCash.Domain.BankTransfer", b =>
+                {
+                    b.HasOne("FaizaCash.Domain.BankAccount", null)
+                        .WithMany()
+                        .HasForeignKey("SourceAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FaizaCash.Domain.BankTransaction", null)
+                        .WithMany()
+                        .HasForeignKey("SourceTransactionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FaizaCash.Domain.BankAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TargetAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FaizaCash.Domain.BankTransaction", null)
+                        .WithMany()
+                        .HasForeignKey("TargetTransactionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("FaizaCash.Domain.Brand", b =>
                 {
                     b.HasOne("FaizaCash.Domain.Manufacturer", "Manufacturer")
@@ -2175,6 +3197,20 @@ namespace FaizaCash.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Manufacturer");
+                });
+
+            modelBuilder.Entity("FaizaCash.Domain.Budget", b =>
+                {
+                    b.HasOne("FaizaCash.Domain.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FaizaCash.Domain.Category", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("FaizaCash.Domain.CashAccess", b =>
@@ -2190,6 +3226,31 @@ namespace FaizaCash.Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("FaizaCash.Domain.CashBankMovement", b =>
+                {
+                    b.HasOne("FaizaCash.Domain.BankAccount", null)
+                        .WithMany()
+                        .HasForeignKey("BankAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FaizaCash.Domain.BankTransaction", null)
+                        .WithMany()
+                        .HasForeignKey("BankTransactionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FaizaCash.Domain.Cashbox", null)
+                        .WithMany()
+                        .HasForeignKey("CashboxId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FaizaCash.Domain.CashOperation", null)
+                        .WithMany()
+                        .HasForeignKey("OperationId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("FaizaCash.Domain.CashOperation", b =>
@@ -2303,6 +3364,51 @@ namespace FaizaCash.Infrastructure.Migrations
                     b.HasOne("FaizaCash.Domain.CashOperation", null)
                         .WithMany()
                         .HasForeignKey("TargetOperationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("FaizaCash.Domain.CashTransit", b =>
+                {
+                    b.HasOne("FaizaCash.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("CourierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FaizaCash.Domain.CashOperation", null)
+                        .WithMany()
+                        .HasForeignKey("DispatchOperationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FaizaCash.Domain.BankTransaction", null)
+                        .WithMany()
+                        .HasForeignKey("ReceiveBankTransactionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FaizaCash.Domain.CashOperation", null)
+                        .WithMany()
+                        .HasForeignKey("ReceiveOperationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FaizaCash.Domain.CashOperation", null)
+                        .WithMany()
+                        .HasForeignKey("ReturnOperationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FaizaCash.Domain.Cashbox", null)
+                        .WithMany()
+                        .HasForeignKey("SourceCashboxId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FaizaCash.Domain.BankAccount", null)
+                        .WithMany()
+                        .HasForeignKey("TargetBankAccountId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FaizaCash.Domain.Cashbox", null)
+                        .WithMany()
+                        .HasForeignKey("TargetCashboxId")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
@@ -2423,6 +3529,29 @@ namespace FaizaCash.Infrastructure.Migrations
                     b.Navigation("Operation");
 
                     b.Navigation("Settlement");
+                });
+
+            modelBuilder.Entity("FaizaCash.Domain.PlannedPayment", b =>
+                {
+                    b.HasOne("FaizaCash.Domain.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FaizaCash.Domain.Category", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FaizaCash.Domain.Counterparty", null)
+                        .WithMany()
+                        .HasForeignKey("CounterpartyId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("FaizaCash.Domain.Settlement", null)
+                        .WithMany()
+                        .HasForeignKey("SettlementId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("FaizaCash.Domain.Product", b =>

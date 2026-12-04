@@ -179,8 +179,9 @@ public sealed class AnalyticsService(CashDb db, IBalanceService balances, IDistr
         var shipments = await distribution.ShipmentsAsync(scope.Branches, historyFrom, to, ct);
         var stock = await distribution.StockAsync(scope.Branches, ct);
         var lots = await distribution.LotsAsync(scope.Branches, ct);
-        if (shipments.Count == 0)
-            return new(false, "Недостаточно данных: нет подтверждённых доставок за последние 180 дней.", from, to, [], [], [], [], [], null, disclaimer);
+        var hasShipments = shipments.Count > 0;
+        if (!hasShipments && stock.Count == 0 && lots.Count == 0)
+            return new(false, "Нет складских данных или подтверждённых доставок за последние 180 дней.", from, to, [], [], [], [], [], null, disclaimer);
 
         var names = stock.Select(x => (x.ProductId, x.Product)).Concat(lots.Select(x => (x.ProductId, x.Product))).DistinctBy(x => x.ProductId).ToDictionary(x => x.ProductId, x => x.Product);
         var forecasts = new List<ProductForecast>();
@@ -196,15 +197,27 @@ public sealed class AnalyticsService(CashDb db, IBalanceService balances, IDistr
         var stockouts = stock.Select(x => DistributionSignals.Stockout(x, demand.GetValueOrDefault(x.ProductId))).Where(x => x.Level != "low").OrderBy(x => x.DaysOfCover ?? 0).ToList();
         var expiry = DistributionSignals.Expiry(lots, demand, to);
         var periodDays = to.DayNumber - from.DayNumber + 1;
-        var turnover = stock.GroupBy(x => x.ProductId).Select(g => DistributionSignals.TurnoverOf(g.Key, shipments.Where(x => x.ProductId == g.Key && x.Date >= from).Sum(x => x.Quantity), g.Sum(x => x.Available), periodDays)).ToList();
+        var turnover = hasShipments
+            ? stock.GroupBy(x => x.ProductId).Select(g => DistributionSignals.TurnoverOf(g.Key, shipments.Where(x => x.ProductId == g.Key && x.Date >= from).Sum(x => x.Quantity), g.Sum(x => x.Available), periodDays)).ToList()
+            : [];
         var insights = new List<Insight>();
         foreach (var risk in stockouts.Where(x => x.Level == "high").Take(10))
-            insights.Add(new("forecast", "stockout_risk", "danger", $"Риск дефицита: {risk.Stock.Product}",
+            insights.Add(!hasShipments
+                ? new("fact", "stockout_risk", "danger", $"Остаток ниже минимума: {risk.Stock.Product}",
+                    $"Доступно {risk.Stock.Available.ToString(Ru)} при минимуме {risk.Stock.MinStock.ToString(Ru)}.",
+                    "Сравнение текущего доступного остатка с минимальным остатком", to, to,
+                    [new("product", risk.Stock.ProductId.ToString(Ru), risk.Stock.Product), new("warehouse", risk.Stock.WarehouseId.ToString(Ru), "Склад")])
+                : new("forecast", "stockout_risk", "danger", $"Риск дефицита: {risk.Stock.Product}",
                 $"Доступно {risk.Stock.Available.ToString(Ru)}; прогноз спроса {risk.DailyDemand.ToString(Ru)} в день; запаса на {(risk.DaysOfCover?.ToString(Ru) ?? "—")} дн. при сроке поставки {risk.Stock.LeadTimeDays ?? DistributionSignals.DefaultLeadTimeDays} дн. {disclaimer}",
                 "Дни покрытия = доступный остаток / прогноз дневного спроса; сравнение со сроком поставки и минимальным остатком",
                 historyFrom, to, [new("product", risk.Stock.ProductId.ToString(Ru), risk.Stock.Product), new("warehouse", risk.Stock.WarehouseId.ToString(Ru), "Склад")]));
         foreach (var risk in expiry.Take(10))
-            insights.Add(new("forecast", "expiry_risk", risk.DaysToExpiry <= 7 ? "danger" : "warning", $"Риск истечения срока: {risk.Lot.Product}",
+            insights.Add(!hasShipments
+                ? new("fact", "expiry_risk", risk.DaysToExpiry <= 7 ? "danger" : "warning", $"Срок годности: {risk.Lot.Product}",
+                    $"Остаток партии: {risk.Lot.Quantity.ToString(Ru)}. Годна до {risk.Lot.ExpiryDate:dd.MM.yyyy}.",
+                    "Срок годности партии из складского учёта", to, risk.Lot.ExpiryDate,
+                    [new("lot", risk.Lot.LotId.ToString(Ru), risk.Lot.Product)])
+                : new("forecast", "expiry_risk", risk.DaysToExpiry <= 7 ? "danger" : "warning", $"Риск истечения срока: {risk.Lot.Product}",
                 $"Партия до {risk.Lot.ExpiryDate:dd.MM.yyyy} ({risk.DaysToExpiry} дн.): {risk.Lot.Quantity.ToString(Ru)}, при прогнозном спросе может не продаться {risk.AtRisk.ToString(Ru)}. {disclaimer}",
                 "FIFO по сроку годности: партия расходуется прогнозным спросом до даты истечения",
                 to, risk.Lot.ExpiryDate, [new("lot", risk.Lot.LotId.ToString(Ru), risk.Lot.Product)]));
@@ -219,7 +232,8 @@ public sealed class AnalyticsService(CashDb db, IBalanceService balances, IDistr
             meanMaeChosen = sufficient.Length == 0 ? (double?)null : Math.Round(sufficient.Average(x => x.Demand.Scores.Single(s => s.Model == x.Demand.Model).Mae), 3),
             meanMaeBaseline = sufficient.Length == 0 ? (double?)null : Math.Round(sufficient.Average(x => x.Demand.Scores.Single(s => s.Model == x.Demand.Baseline).Mae), 3),
         };
-        return new(true, null, from, to, insights, stockouts, expiry, turnover, forecasts.OrderBy(x => x.Product).Take(200).ToList(), evaluation, disclaimer);
+        return new(true, hasShipments ? null : "Остатки доступны. Для прогноза спроса и оборачиваемости нужны подтверждённые доставки.",
+            from, to, insights, stockouts, expiry, turnover, forecasts.OrderBy(x => x.Product).Take(200).ToList(), evaluation, disclaimer);
     }
 
     private static InsightSource Doc(OperationPoint x) => new("operation", x.Id.ToString(Ru), x.DocumentNumber ?? "№" + x.Id, Money(x.Amount));

@@ -35,7 +35,7 @@ export const facts = [
   {id: 'fleet', value: '60+', label: t('Автомобилей грузоподъёмностью 800–5 000 кг'), source: infra},
   {id: 'staff', value: '200+', label: t('Сотрудников, из них более 100 — в отделе продаж'), source: site},
   {id: 'contracts', value: '23+', label: t('Эксклюзивных контрактов с иностранными компаниями'), note: t('Перечень контрактов компания не публикует.'), source: 'https://faiza.tj/en'},
-  {id: 'delivery', value: '24 ч', label: t('Срок доставки с момента заказа'), source: features}
+  {id: 'delivery', value: t('24 ч'), label: t('Срок доставки с момента заказа'), source: features}
 ];
 
 export const branches = [

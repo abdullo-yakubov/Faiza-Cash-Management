@@ -47,7 +47,7 @@ public static class DependencyInjection
         services.AddScoped<AnalyticsService>();
         services.AddSingleton<AssistantGate>();
         services.AddScoped<AssistantService>();
-        services.AddSingleton<IDistributionAnalyticsSource, NoDistributionData>();
+        services.AddScoped<IDistributionAnalyticsSource, WarehouseAnalyticsSource>();
         services.AddHttpClient("ollama", client => client.Timeout = TimeSpan.FromSeconds(20));
         services.AddSingleton<IPdfReport, PdfReport>();
         services.AddDistribution(configuration);
