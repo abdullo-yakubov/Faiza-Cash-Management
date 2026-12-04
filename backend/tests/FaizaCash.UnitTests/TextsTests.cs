@@ -19,7 +19,7 @@ public class TextsTests
         {
             CultureInfo.CurrentUICulture = Texts.Tajik;
             var same = new[] { "Касса: ", "Контрагент: ", "Категория: ", "Контрагент", "Касса", "Филиал" };
-            Assert.Empty(keys.Where(x => !same.Contains(x) && Texts.T(x) == x));
+            Assert.DoesNotContain(keys, x => !same.Contains(x) && Texts.T(x) == x);
         }
         finally { CultureInfo.CurrentUICulture = previous; }
     }

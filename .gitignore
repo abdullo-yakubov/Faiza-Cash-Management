@@ -9,3 +9,7 @@ production.env
 *.log
 .vs/
 *.user
+.idea/
+.vscode/
+*.suo
+TestResults/
