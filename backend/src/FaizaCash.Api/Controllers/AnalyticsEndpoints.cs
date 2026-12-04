@@ -30,6 +30,16 @@ public static partial class ApiEndpoints
             return Results.Ok(await analytics.DistributionAsync(scope, period.From, period.To, ctx.RequestAborted));
         }).RequireRateLimiting(RateLimitPolicies.Analytics);
 
+        // Corporate KPIs with formula and source for each value; displayed by the frontend dashboard.
+        app.MapGet("/api/bi/kpis", [Authorize] async (
+            HttpContext ctx, CashDb db, ICashboxAccess access, BiService bi, DateOnly? from, DateOnly? to, long? branchId) =>
+        {
+            var period = AnalyticsService.Period(Local.Today, from, to);
+            var scope = await AnalyticsScopeFor(ctx, db, access);
+            if (branchId.HasValue && !(scope.Branches ?? []).Contains(branchId.Value)) return Results.Forbid();
+            return Results.Ok(await bi.KpisAsync(scope, period.From, period.To, branchId, ctx.RequestAborted));
+        }).RequireRateLimiting(RateLimitPolicies.Analytics);
+
         app.MapGet("/api/assistant/status", [Authorize] (AssistantService assistant, CancellationToken ct) => assistant.StatusAsync(ct))
             .RequireRateLimiting(RateLimitPolicies.Analytics);
         app.MapPost("/api/assistant/ask", [Authorize] async (AssistantQuestion input, HttpContext ctx, CashDb db, ICashboxAccess access, AssistantService assistant, DateOnly? from, DateOnly? to) =>

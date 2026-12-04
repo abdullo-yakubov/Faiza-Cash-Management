@@ -21,6 +21,7 @@ public static partial class AssistantGuard
         ["delayed_deliveries"] = "Какие поставки задерживаются?",
         ["attention_operations"] = "Какие операции требуют внимания?",
         ["sales_change"] = "Как изменились продажи за выбранный период?",
+        ["balance_change"] = "Почему изменился остаток денежных средств?",
     };
 
     private static readonly (string Intent, string[] Keys)[] Rules =
@@ -32,6 +33,7 @@ public static partial class AssistantGuard
         ("delayed_deliveries", ["постав", "доставк", "задерж", "рейс", "интиқол"]),
         ("attention_operations", ["внимани", "подозр", "аномал", "дублик", "необычн", "операци", "амалиёт"]),
         ("sales_change", ["продаж", "выручк", "фурӯш"]),
+        ("balance_change", ["остат", "баланс", "уменьш", "увелич", "бақия"]),
     ];
 
     /// <summary>Picks the intent with the most keyword hits; ties resolve by rule order. Null means the question is not supported.</summary>

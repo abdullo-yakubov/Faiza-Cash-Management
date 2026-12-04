@@ -36,7 +36,7 @@ public sealed class AssistantGate(IOptions<AssistantSettings> options)
     public SemaphoreSlim Semaphore { get; } = new(Math.Clamp(options.Value.MaxConcurrent, 1, 8));
 }
 
-public sealed class AssistantService(CashDb db, AnalyticsService analytics, IOptions<AssistantSettings> options, IHttpClientFactory http, AssistantGate modelGate, ILogger<AssistantService> logger)
+public sealed class AssistantService(CashDb db, AnalyticsService analytics, IBalanceService balances, IOptions<AssistantSettings> options, IHttpClientFactory http, AssistantGate modelGate, ILogger<AssistantService> logger)
 {
     private static readonly CultureInfo Ru = CultureInfo.GetCultureInfo("ru-RU");
     private readonly AssistantSettings settings = options.Value;
@@ -60,6 +60,7 @@ public sealed class AssistantService(CashDb db, AnalyticsService analytics, IOpt
             "restock" => await Restock(scope, from, to, ct),
             "delayed_deliveries" => ("Недостаточно данных: модуль логистики не подключён в этой сборке, сведения о рейсах недоступны.", new List<AssistantFact>(), new List<InsightSource>()),
             "sales_change" => await Sales(scope, from, to, ct),
+            "balance_change" => await BalanceChange(scope, from, to, ct),
             _ => throw new InvalidOperationException(intent),
         };
 
@@ -132,6 +133,38 @@ public sealed class AssistantService(CashDb db, AnalyticsService analytics, IOpt
             return ("Для анализа продаж нужны подтверждённые доставки. Отдельно доступны данные о поступлениях: " + text, facts, sources);
         }
         return ("Динамика продаж доступна в разделе аналитики дистрибуции.", [], []);
+    }
+
+    /// <summary>
+    /// Balance change by currency: closing − opening = activations + income − expense (IBalanceService, transfers included,
+    /// they cancel out across the caller's cashboxes of one currency), plus the expense signals of the period.
+    /// </summary>
+    private async Task<(string, List<AssistantFact>, List<InsightSource>)> BalanceChange(AnalyticsScope scope, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var boxes = await db.Cashboxes.AsNoTracking().Where(x => scope.Cashboxes.Contains(x.Id)).Select(x => new { x.Id, Currency = x.Currency.Code }).ToListAsync(ct);
+        if (boxes.Count == 0) return ("Недостаточно данных: вам не назначена ни одна касса.", [], []);
+        var facts = new List<AssistantFact>(); var parts = new List<string>(); var sources = new List<InsightSource>();
+        foreach (var currency in boxes.GroupBy(x => x.Currency).OrderBy(x => x.Key))
+        {
+            var period = await balances.PeriodAsync(currency.Select(x => x.Id).ToArray(), from, to, ct);
+            var change = period.Closing - period.Opening;
+            parts.Add($"Остаток ({currency.Key}) {(change < 0 ? "уменьшился" : change > 0 ? "увеличился" : "не изменился")}: на {from:dd.MM.yyyy} {AnalyticsService.Money(period.Opening)}, на {to:dd.MM.yyyy} {AnalyticsService.Money(period.Closing)} (изменение {AnalyticsService.Money(change)}). Поступления {AnalyticsService.Money(period.Income)}, расходы {AnalyticsService.Money(period.Expense)}{(period.Activation != 0 ? ", начальные остатки новых касс " + AnalyticsService.Money(period.Activation) : "")}.");
+            facts.Add(new($"opening_{currency.Key}", $"Остаток на начало, {currency.Key}", AnalyticsService.Money(period.Opening)));
+            facts.Add(new($"closing_{currency.Key}", $"Остаток на конец, {currency.Key}", AnalyticsService.Money(period.Closing)));
+            facts.Add(new($"income_{currency.Key}", $"Поступления, {currency.Key}", AnalyticsService.Money(period.Income)));
+            facts.Add(new($"expense_{currency.Key}", $"Расходы, {currency.Key}", AnalyticsService.Money(period.Expense)));
+            sources.Add(new("metric", "balance_change_" + currency.Key, "Изменение остатка, " + currency.Key, AnalyticsService.Money(change)));
+        }
+        var finance = await analytics.FinanceAsync(scope, from, to, null, null, ct);
+        var reasons = finance.Insights.Where(x => x.Code is "overspend" or "expense_dynamics" or "unusual_amount").Take(3).ToArray();
+        if (reasons.Length > 0)
+        {
+            var (text, extraFacts, extraSources) = Summarize(reasons);
+            parts.Add("Возможные причины: " + text);
+            facts.AddRange(extraFacts); sources.AddRange(extraSources);
+        }
+        parts.Add("Расчёт: остаток на конец − остаток на начало = поступления − расходы (+ начальные остатки касс, открытых в периоде); внутренние перемещения между вашими кассами взаимно погашаются.");
+        return (string.Join(" ", parts), facts, sources);
     }
 
     private static (string, List<AssistantFact>, List<InsightSource>) Summarize(IReadOnlyList<Insight> items)

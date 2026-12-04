@@ -54,6 +54,7 @@ public static class DependencyInjection
         services.AddMemoryCache();
         services.AddSingleton<AnalyticsCache>();
         services.AddScoped<AnalyticsService>();
+        services.AddScoped<BiService>();
         services.AddSingleton<AssistantGate>();
         services.AddScoped<AssistantService>();
         services.AddScoped<IDistributionAnalyticsSource, WarehouseAnalyticsSource>();
