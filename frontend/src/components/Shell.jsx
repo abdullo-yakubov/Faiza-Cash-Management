@@ -11,7 +11,6 @@ import {Brand, ProjectNotice} from './ui.jsx';
 import {t, language, languages, locale, switchLanguage} from '../i18n/index.js';
 
 // Разделы меню по направлениям FAIZA V10. Иконки — один набор Lucide: одна метафора на одно понятие.
-// Логистика и маркетинг появятся, когда сервер опубликует их API (docs/v10/agent-01/FINAL_REPORT.md).
 export const navigation = [
   {label: t('Главная'), items: [['overview', t('Обзор кассы'), LayoutDashboard], ['dashboard', t('Панель показателей'), Gauge]]},
   {label: t('Финансы'), items: [
@@ -20,11 +19,12 @@ export const navigation = [
     ['banks', t('Банки и счета'), Landmark], ['budgets', t('Бюджеты'), PiggyBank]]},
   {label: t('Торговля'), items: [
     ['counterparties', t('Контрагенты'), Handshake], ['partners', t('Партнёры'), BadgeCheck], ['catalog', t('Бренды и производители'), Tags],
-    ['purchases', t('Закупки'), ShoppingCart], ['representatives', t('Торговые представители'), Truck]]},
+    ['purchases', t('Закупки'), ShoppingCart], ['sales', t('Продажи'), ReceiptText], ['representatives', t('Торговые представители'), Truck]]},
   {label: t('Склад'), items: [
     ['products', t('Товары'), Package], ['stock', t('Остатки и партии'), Boxes], ['stockdocs', t('Складские документы'), ClipboardList],
     ['warehouses', t('Склады'), Warehouse]]},
   {label: t('Аналитика'), items: [['insights', t('AI-аналитика'), Sparkles], ['reports', t('Отчёты'), FileText]]},
+  {label: t('Дистрибуция'), items: [['logistics', t('Логистика'), Truck], ['marketing', t('Маркетинг'), Tags]]},
   {label: t('Настройки'), items: [
     ['company', t('О компании'), Building], ['branches', t('Филиалы'), Building2], ['categories', t('Категории'), FolderTree],
     ['users', t('Сотрудники'), UsersRound], ['audit', t('Журнал аудита'), History], ['backups', t('Резервные копии'), Database],

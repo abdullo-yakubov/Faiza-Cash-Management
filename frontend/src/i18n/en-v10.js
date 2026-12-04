@@ -166,5 +166,15 @@ export const enV10 = {
   "кг": "kg",
   "л": "l",
   "м": "m",
-  "уп.": "pack"
+  "уп.": "pack",
+  "Продажи": "Sales",
+  "Дистрибуция": "Distribution",
+  "Логистика": "Logistics",
+  "Маркетинг": "Marketing",
+  "Маршрут": "Route",
+  "Доставки": "Deliveries",
+  "Бюджет": "Budget",
+  "Период": "Period",
+  "Расходы": "Expenses",
+  "Нет записей.": "No records."
 };

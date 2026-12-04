@@ -19,6 +19,50 @@ const units = {pcs: t('шт.'), kg: t('кг'), l: t('л'), m: t('м'), pack: t('
 const unit = code => units[code] || code || '—';
 const stockStates = {available: t('Доступен'), quarantine: t('Карантин'), blocked: t('Заблокирован')};
 
+export function SalesPage({currency = 'TJS'}) {
+  const [page, setPage] = useState(1);
+  const [response, retry] = useResource('sales:' + page, signal => api('/distribution/sales-orders?page=' + page, {signal}));
+  const {items, total, pageSize} = response.data || {};
+  return <DataView state={{...response, data: items}} onRetry={retry} title={t('Продажи')}
+    toolbar={<div className="pagination">
+      <button type="button" disabled={page === 1} onClick={() => setPage(page - 1)}>{t('Предыдущая страница')}</button>
+      <span>{t('Страница')} {page}</span>
+      <button type="button" disabled={!(page * pageSize < total)} onClick={() => setPage(page + 1)}>{t('Следующая страница')}</button>
+    </div>}
+    columns={[
+      {key: 'number', label: t('Номер')},
+      {key: 'orderDate', label: t('Дата'), render: row => dateText(row.orderDate)},
+      {key: 'totalAmount', label: t('Сумма'), numeric: true, render: row => money(row.totalAmount) + ' ' + currency},
+      {key: 'status', label: t('Состояние'), render: row => status(row.status)}
+    ]}/>;
+}
+
+export function LogisticsPage() {
+  const [state, retry] = useResource('delivery-trips', async signal =>
+    (await api('/distribution/trips', {signal})).map(({trip, ...stats}) => ({...trip, ...stats})));
+  return <DataView state={state} onRetry={retry} title={t('Логистика')}
+    columns={[
+      {key: 'number', label: t('Номер')},
+      {key: 'route', label: t('Маршрут')},
+      {key: 'date', label: t('Дата'), render: row => dateText(row.date)},
+      {key: 'shipments', label: t('Доставки'), numeric: true, render: row => row.delivered + ' / ' + row.shipments},
+      {key: 'status', label: t('Состояние'), render: row => status(row.status)}
+    ]}/>;
+}
+
+export function MarketingPage({currency = 'TJS'}) {
+  const [state, retry] = useResource('marketing-campaigns', async signal =>
+    (await api('/distribution/campaigns', {signal})).map(({campaign, ...stats}) => ({...campaign, ...stats})));
+  return <DataView state={state} onRetry={retry} title={t('Маркетинг')}
+    columns={[
+      {key: 'name', label: t('Название')},
+      {key: 'startDate', label: t('Период'), render: row => dateText(row.startDate) + ' — ' + dateText(row.endDate)},
+      {key: 'budget', label: t('Бюджет'), numeric: true, render: row => money(row.budget) + ' ' + currency},
+      {key: 'spent', label: t('Расходы'), numeric: true, render: row => money(row.spent) + ' ' + currency},
+      {key: 'status', label: t('Состояние'), render: row => status(row.status)}
+    ]}/>;
+}
+
 export function ProductsPage() {
   const [state, retry] = useResource('products', signal => api('/distribution/products', {signal}));
   return <DataView state={state} onRetry={retry} title={t('Каталог товаров')} hint={t('Карточки товаров с брендом, категорией и условиями хранения.')}

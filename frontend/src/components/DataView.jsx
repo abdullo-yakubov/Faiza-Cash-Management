@@ -64,7 +64,7 @@ export function DataView({state, onRetry, columns, title, hint, empty, searchPla
       </div>
     </div>
     {state.status === 'loading' ? <Skeleton/> : state.status === 'error' ? <LoadError error={state.error} onRetry={onRetry}/> :
-      !visible.length ? <Empty text={query ? t('По запросу ничего не найдено. Измените условия поиска.') : empty}/> :
+      !visible.length ? <Empty text={query ? t('По запросу ничего не найдено. Измените условия поиска.') : (empty ?? t('Нет записей.'))}/> :
       <>
         <div className="table-scroll"><table className="fz-table">
           <thead><tr>{columns.map(c => <th key={c.key} className={c.numeric ? 'numeric' : undefined}>{c.label}</th>)}</tr></thead>
