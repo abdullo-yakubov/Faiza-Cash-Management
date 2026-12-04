@@ -1,4 +1,5 @@
 using FaizaCash.Infrastructure;
+using FaizaCash.Infrastructure.Settings;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Xunit;
@@ -7,6 +8,9 @@ namespace FaizaCash.UnitTests;
 
 public class RefreshCookieTests
 {
+    private static RefreshCookieSettings Bind(IConfiguration configuration) =>
+        configuration.GetSection(RefreshCookieSettings.SectionName).Get<RefreshCookieSettings>() ?? new RefreshCookieSettings();
+
     [Fact]
     public void ProductionConfigurationProducesSecureHttpOnlyStrictCookie()
     {
@@ -16,7 +20,7 @@ public class RefreshCookieTests
             ["RefreshCookie:SameSite"]="Strict"
         }).Build();
 
-        var cookie=Tokens.Options(new DefaultHttpContext(),configuration);
+        var cookie=Tokens.Options(new DefaultHttpContext(),Bind(configuration));
 
         Assert.True(cookie.Secure);
         Assert.True(cookie.HttpOnly);
@@ -32,6 +36,6 @@ public class RefreshCookieTests
             ["RefreshCookie:SameSite"]="Unspecified"
         }).Build();
 
-        Assert.Throws<InvalidOperationException>(()=>Tokens.Options(new DefaultHttpContext(),configuration));
+        Assert.Throws<InvalidOperationException>(()=>Tokens.Options(new DefaultHttpContext(),Bind(configuration)));
     }
 }

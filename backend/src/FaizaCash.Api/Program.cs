@@ -11,13 +11,24 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using System.Net;
 using FaizaCash.Infrastructure.Services;
+using FaizaCash.Infrastructure.Settings;
+using FaizaCash.Api.Settings;
+using Microsoft.Extensions.Options;
 
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.Configure<JwtSettings>(builder.Configuration.GetSection(JwtSettings.SectionName));
+builder.Services.Configure<RefreshCookieSettings>(builder.Configuration.GetSection(RefreshCookieSettings.SectionName));
+builder.Services.Configure<SecuritySettings>(builder.Configuration.GetSection(SecuritySettings.SectionName));
+builder.Services.Configure<BackupSettings>(builder.Configuration.GetSection(BackupSettings.SectionName));
+builder.Services.Configure<FrontendSettings>(builder.Configuration.GetSection(FrontendSettings.SectionName));
+builder.Services.Configure<AppleSettings>(builder.Configuration.GetSection(AppleSettings.SectionName));
+builder.Services.Configure<SeedSettings>(builder.Configuration.GetSection(SeedSettings.SectionName));
+builder.Services.Configure<RecoverySettings>(builder.Configuration.GetSection(RecoverySettings.SectionName));
 builder.WebHost.ConfigureKestrel(x => x.Limits.MaxRequestBodySize = 6 * 1024 * 1024);
 if (builder.Environment.IsProduction())
 {
-    if(!builder.Configuration.GetValue<bool>("RefreshCookie:Secure"))throw new InvalidOperationException("Production requires RefreshCookie:Secure=true.");
+    if(builder.Configuration.GetSection(RefreshCookieSettings.SectionName).Get<RefreshCookieSettings>()?.Secure!=true)throw new InvalidOperationException("Production requires RefreshCookie:Secure=true.");
     var configuredProxies=builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>()??[];
     if(configuredProxies.Length==0)throw new InvalidOperationException("Production requires at least one trusted ForwardedHeaders:KnownProxies entry.");
     var trustedProxies=configuredProxies.Select(value=>IPAddress.TryParse(value,out var address)?address:throw new InvalidOperationException($"Invalid trusted proxy address: {value}")).ToArray();
@@ -31,12 +42,14 @@ if (builder.Environment.IsProduction())
     });
 }
 var cs = builder.Configuration.GetConnectionString("CashDb") ?? throw new InvalidOperationException("CashDb is not configured.");
-var jwtKey = builder.Configuration["Jwt:Key"] ?? throw new InvalidOperationException("Jwt:Key is not configured.");
-if (jwtKey.Length < 32) throw new InvalidOperationException("Jwt:Key must have at least 32 characters.");
-var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "FaizaCash";
-var jwtAudience = builder.Configuration["Jwt:Audience"] ?? "FaizaCash";
+var jwt = builder.Configuration.GetSection(JwtSettings.SectionName).Get<JwtSettings>() ?? new JwtSettings();
+var jwtKey = jwt.Key ?? throw new InvalidOperationException("Jwt:Key is not configured.");
+if (jwtKey.Length < JwtSettings.MinimumKeyLength) throw new InvalidOperationException("Jwt:Key must have at least 32 characters.");
+var jwtIssuer = jwt.Issuer;
+var jwtAudience = jwt.Audience;
 builder.Services.AddDbContext<CashDb>(x => x.UseNpgsql(cs));
 builder.Services.AddScoped<Audit>();
+builder.Services.AddScoped<TokenIssuer>();
 // Ключи подписывают ссылки восстановления и шифруют секреты двухфакторного входа, поэтому в контейнере нужен постоянный каталог.
 var protection = builder.Services.AddDataProtection().SetApplicationName("FaizaCash");
 if (builder.Configuration["DataProtection:KeysDirectory"] is { Length: > 0 } keysDirectory)
@@ -64,12 +77,7 @@ builder.Logging.AddJsonConsole();
 builder.Logging.AddProvider(new JsonFileLoggerProvider(builder.Configuration["Logs:Directory"] ?? ".runtime/logs"));
 builder.Services.ConfigureHttpJsonOptions(o=>o.SerializerOptions.Converters.Add(new DecimalStringConverter()));
 builder.Services.AddMemoryCache();
-var frontendOrigins = (builder.Configuration["Frontend:Origins"] ?? builder.Configuration["Frontend:Origin"] ?? "http://localhost:8085;http://127.0.0.1:8085")
-    .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-if (frontendOrigins.Length == 0)
-{
-    frontendOrigins = ["http://localhost:8085", "http://127.0.0.1:8085"];
-}
+var frontendOrigins = (builder.Configuration.GetSection(FrontendSettings.SectionName).Get<FrontendSettings>() ?? new FrontendSettings()).AllowedOrigins();
 builder.Services.AddCors(o=>o.AddDefaultPolicy(p=>p.WithOrigins(frontendOrigins).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
 builder.Services.AddRateLimiter(options =>
 {
@@ -118,7 +126,7 @@ using (var scope = app.Services.CreateScope())
     if(app.Environment.IsDevelopment()||app.Environment.IsEnvironment("Test"))await db.Database.MigrateAsync();
     else if((await db.Database.GetPendingMigrationsAsync()).Any())
         throw new InvalidOperationException("Database migrations are pending. Apply them using the deployment migration job before starting the API.");
-    await ApiEndpoints.Seed(db, builder.Configuration, scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("Seed"));
+    await ApiEndpoints.Seed(db, scope.ServiceProvider.GetRequiredService<IOptions<SeedSettings>>().Value, scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("Seed"));
 }
 
 // Описание API доступно только в разработке и тестах.

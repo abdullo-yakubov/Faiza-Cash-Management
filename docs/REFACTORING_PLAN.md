@@ -93,7 +93,7 @@ EF хранит полное имя типа в `CashDbModelSnapshot.cs`, и с�
 - [x] 3. Domain: одна сущность — один файл, обычное форматирование (A-2, A-6)
 - [x] 4. Application: DTO и интерфейсы — по одному типу на файл (A-2, A-6)
 - [x] 5. EF: `IEntityTypeConfiguration<T>` для каждой сущности, аудит изменений — отдельный класс (A-5); проверка `dotnet ef migrations has-pending-model-changes`
-- [ ] 6. Options pattern для настроек (A-4)
+- [x] 6. Options pattern для настроек (A-4)
 - [ ] 7. `Program.cs` → extension-методы (A-3)
 - [ ] 8. Тонкие эндпоинты: операции (создание, изменение, удаление, сторно) → `IOperationService` (A-1)
 - [ ] 9. Тонкие эндпоинты: смены → `IShiftService` (A-1)

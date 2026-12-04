@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Options;
+using FaizaCash.Api.Settings;
 using FaizaCash.Application;
 using System.Globalization;
 using System.Text.Json;
@@ -16,7 +18,7 @@ public sealed class DecimalStringConverter : JsonConverter<decimal>
     public override void Write(Utf8JsonWriter w, decimal v, JsonSerializerOptions o) => w.WriteStringValue(v.ToString("0.00", CultureInfo.InvariantCulture));
 }
 
-public sealed class RequestMiddleware(RequestDelegate next, ILogger<RequestMiddleware> log)
+public sealed class RequestMiddleware(RequestDelegate next, ILogger<RequestMiddleware> log, IOptions<FrontendSettings> frontend)
 {
     public async Task InvokeAsync(HttpContext c)
     {
@@ -27,9 +29,7 @@ public sealed class RequestMiddleware(RequestDelegate next, ILogger<RequestMiddl
             if (c.Request.Method != "GET" && c.Request.Path.StartsWithSegments("/api/auth") && c.Request.Headers.Origin.Count > 0)
             {
                 var origin = c.Request.Headers.Origin.ToString();
-                var configuration = c.RequestServices.GetRequiredService<IConfiguration>();
-                var allowedOrigins = (configuration["Frontend:Origins"] ?? configuration["Frontend:Origin"] ?? "http://localhost:8085;http://127.0.0.1:8085")
-                    .Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                var allowedOrigins = frontend.Value.AllowedOrigins()
                     .Append($"{c.Request.Scheme}://{c.Request.Host}")
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToArray();

@@ -1,6 +1,7 @@
 using FaizaCash.Application;
 using FaizaCash.Domain;
 using FaizaCash.Infrastructure;
+using FaizaCash.Infrastructure.Settings;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
 using Xunit;
@@ -112,8 +113,9 @@ public sealed class AuditChainTests
 
 public sealed class SessionPolicyTests
 {
-    private static IConfiguration Config(bool required, string? roles = null) => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-        { ["Security:RequireTwoFactor"] = required ? "true" : "false", ["Security:TwoFactorRoles"] = roles }).Build();
+    private static SecuritySettings Config(bool required, string? roles = null) => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        { ["Security:RequireTwoFactor"] = required ? "true" : "false", ["Security:TwoFactorRoles"] = roles }).Build()
+        .GetSection(SecuritySettings.SectionName).Get<SecuritySettings>()!;
 
     [Theory]
     [InlineData("admin")] [InlineData("accountant")] [InlineData("cashier")] [InlineData("manager")] [InlineData("auditor")]

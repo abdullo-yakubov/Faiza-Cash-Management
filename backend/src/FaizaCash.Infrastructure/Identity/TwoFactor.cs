@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using FaizaCash.Domain;
 using Microsoft.AspNetCore.DataProtection;
-using Microsoft.Extensions.Configuration;
+using FaizaCash.Infrastructure.Settings;
 
 namespace FaizaCash.Infrastructure;
 
@@ -105,10 +105,10 @@ public sealed class TwoFactor(IDataProtectionProvider keys)
 
     /// <summary>В рабочей среде (Security:RequireTwoFactor=true) второй фактор обязателен для всех пяти ролей.
     /// Security:TwoFactorRoles позволяет сузить список, например для учебного стенда.</summary>
-    public static bool SetupRequired(IConfiguration configuration, bool enabled, IEnumerable<string> roles)
+    public static bool SetupRequired(SecuritySettings settings, bool enabled, IEnumerable<string> roles)
     {
-        if (enabled || !configuration.GetValue<bool>("Security:RequireTwoFactor")) return false;
-        var required = (configuration["Security:TwoFactorRoles"] ?? "admin,accountant,cashier,manager,auditor")
+        if (enabled || !settings.RequireTwoFactor) return false;
+        var required = settings.TwoFactorRoles
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         return roles.Any(required.Contains);
     }

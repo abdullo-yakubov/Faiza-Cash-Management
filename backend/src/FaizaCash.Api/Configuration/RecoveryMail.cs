@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Options;
+using FaizaCash.Api.Settings;
 using System.Net;
 using System.Net.Mail;
 using System.Threading.Channels;
@@ -12,14 +14,15 @@ namespace FaizaCash.Api;
 public sealed record MailJob(string Kind, string? Email = null, Guid? UserId = null);
 
 // Queue every valid address before looking it up so account status and SMTP latency stay private.
-public sealed class RecoveryMail(IServiceScopeFactory scopes, IConfiguration settings,
+public sealed class RecoveryMail(IServiceScopeFactory scopes, IOptions<RecoverySettings> options, IOptions<FrontendSettings> frontend,
     RecoveryLinks links, IHostEnvironment environment, ILogger<RecoveryMail> logger) : BackgroundService
 {
+    private readonly RecoverySettings settings = options.Value;
     private readonly Channel<MailJob> queue = Channel.CreateBounded<MailJob>(128);
-    private readonly Uri? origin = Uri.TryCreate(settings["Recovery:Origin"] ?? settings["Frontend:Origin"],
+    private readonly Uri? origin = Uri.TryCreate(options.Value.Origin ?? frontend.Value.Origin,
         UriKind.Absolute, out var uri) ? uri : null;
-    private readonly string? host = settings["Recovery:SmtpHost"];
-    private readonly string? sender = settings["Recovery:From"];
+    private readonly string? host = options.Value.SmtpHost;
+    private readonly string? sender = options.Value.From;
 
     /// <summary>Время последней успешной отправки и последней ошибки — для страницы состояния системы.</summary>
     public DateTimeOffset? LastSentAt { get; private set; }
@@ -63,9 +66,9 @@ public sealed class RecoveryMail(IServiceScopeFactory scopes, IConfiguration set
                 };
                 if (subject is null) continue;
                 using var message = new MailMessage(sender!, address, subject, body);
-                using var smtp = new SmtpClient(host!, settings.GetValue("Recovery:SmtpPort", 587)) { EnableSsl = environment.IsProduction() || settings.GetValue("Recovery:SmtpSsl", true) };
-                if (!string.IsNullOrEmpty(settings["Recovery:SmtpUser"]))
-                    smtp.Credentials = new NetworkCredential(settings["Recovery:SmtpUser"], settings["Recovery:SmtpPassword"]);
+                using var smtp = new SmtpClient(host!, settings.SmtpPort ?? RecoverySettings.DefaultSmtpPort) { EnableSsl = environment.IsProduction() || (settings.SmtpSsl ?? true) };
+                if (!string.IsNullOrEmpty(settings.SmtpUser))
+                    smtp.Credentials = new NetworkCredential(settings.SmtpUser, settings.SmtpPassword);
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 timeout.CancelAfter(TimeSpan.FromSeconds(15));
                 await smtp.SendMailAsync(message, timeout.Token);

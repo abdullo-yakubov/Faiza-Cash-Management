@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Options;
+using FaizaCash.Infrastructure.Settings;
 using FaizaCash.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 namespace FaizaCash.Api.Middleware;
@@ -11,7 +13,7 @@ public sealed class AccessMiddleware(RequestDelegate next)
     private static Task Deny(HttpContext c, int status, string detail, string code) =>
         Results.Problem(detail, statusCode: status, extensions: new Dictionary<string, object?> { ["code"] = code }).ExecuteAsync(c);
 
-    public async Task InvokeAsync(HttpContext c, CashDb db, IConfiguration configuration)
+    public async Task InvokeAsync(HttpContext c, CashDb db, IOptions<SecuritySettings> security)
     {
         if(c.User.Identity?.IsAuthenticated != true) { await next(c); return; }
         var user = await db.Users.AsNoTracking().SingleOrDefaultAsync(u=>u.Id==c.UserId());
@@ -46,11 +48,11 @@ public sealed class AccessMiddleware(RequestDelegate next)
         }
 
         if(user.MustChangePassword && !c.Request.Path.StartsWithSegments("/api/auth")) { await Deny(c,403,"Сначала смените первоначальный пароль.","password_change_required"); return; }
-        if(TwoFactor.SetupRequired(configuration,user.TotpEnabled,roles) && !c.Request.Path.StartsWithSegments("/api/auth") && !c.Request.Path.StartsWithSegments("/api/time")) { await Deny(c,403,"Для вашей роли обязателен двухфакторный вход. Включите его, чтобы продолжить.","two_factor_setup_required"); return; }
+        if(TwoFactor.SetupRequired(security.Value,user.TotpEnabled,roles) && !c.Request.Path.StartsWithSegments("/api/auth") && !c.Request.Path.StartsWithSegments("/api/time")) { await Deny(c,403,"Для вашей роли обязателен двухфакторный вход. Включите его, чтобы продолжить.","two_factor_setup_required"); return; }
         // Разделение обязанностей: администратор управляет системой, но без явно назначенной финансовой роли
         // не создаёт, не проводит, не согласует и не сторнирует финансовые документы.
         if(c.Request.Method is not ("GET" or "HEAD" or "OPTIONS") && roles.Contains("admin") && !roles.Any(x=>x is "accountant" or "cashier" or "manager")
-           && configuration.GetValue<bool>("Security:SeparateAdminDuties") && FinancialPrefixes.Any(x=>c.Request.Path.StartsWithSegments(x,StringComparison.OrdinalIgnoreCase)))
+           && security.Value.SeparateAdminDuties && FinancialPrefixes.Any(x=>c.Request.Path.StartsWithSegments(x,StringComparison.OrdinalIgnoreCase)))
         { await Deny(c,403,"Администратор не выполняет финансовые операции. Назначьте сотруднику роль бухгалтера или кассира.","separation_of_duties"); return; }
         if(c.User.IsInRole("admin")) { await next(c); return; }
         long? box = long.TryParse(c.Request.Query["cashboxId"],out var b) ? b : null;

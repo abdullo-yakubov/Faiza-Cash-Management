@@ -1,4 +1,6 @@
-﻿using System.IdentityModel.Tokens.Jwt;
+﻿using Microsoft.Extensions.Options;
+using FaizaCash.Api.Settings;
+using System.IdentityModel.Tokens.Jwt;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
@@ -12,7 +14,7 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace FaizaCash.Api;
 
-public sealed class AppleSignIn(IConfiguration configuration, IDataProtectionProvider protection, IHttpClientFactory clients)
+public sealed class AppleSignIn(IOptions<AppleSettings> options, IDataProtectionProvider protection, IHttpClientFactory clients)
 {
     private const string Issuer = "https://appleid.apple.com";
     private const string Callback = "/api/apple/callback";
@@ -21,9 +23,9 @@ public sealed class AppleSignIn(IConfiguration configuration, IDataProtectionPro
     private readonly ConfigurationManager<OpenIdConnectConfiguration> _metadata = new(
         Issuer + "/.well-known/openid-configuration", new OpenIdConnectConfigurationRetriever());
 
-    private string? ClientId => configuration["Apple:ClientId"];
-    private string? Secret => configuration["Apple:ClientSecret"];
-    private string? RedirectUri => configuration["Apple:RedirectUri"];
+    private string? ClientId => options.Value.ClientId;
+    private string? Secret => options.Value.ClientSecret;
+    private string? RedirectUri => options.Value.RedirectUri;
     public bool Enabled => !string.IsNullOrWhiteSpace(ClientId) && !string.IsNullOrWhiteSpace(Secret)
         && Uri.TryCreate(RedirectUri, UriKind.Absolute, out var uri) && uri.Scheme == "https"
         && uri.AbsolutePath == Callback && uri.Query.Length == 0 && uri.Fragment.Length == 0 && uri.UserInfo.Length == 0;
@@ -46,7 +48,7 @@ public sealed class AppleSignIn(IConfiguration configuration, IDataProtectionPro
         }));
     }
 
-    public async Task<IResult> Complete(HttpContext ctx, CashDb db, Audit audit)
+    public async Task<IResult> Complete(HttpContext ctx, CashDb db, Audit audit, TokenIssuer tokens)
     {
         ctx.Response.Headers.CacheControl = "no-store";
         var failed = Results.Redirect("/#apple-error");
@@ -79,14 +81,13 @@ public sealed class AppleSignIn(IConfiguration configuration, IDataProtectionPro
             }, out _);
             if (identity.FindFirst("nonce")?.Value != correlation[1]) return failed;
             var subject = identity.FindFirst("sub")?.Value;
-            var binding = configuration.GetSection("Apple:Accounts").GetChildren().FirstOrDefault(x => x.Key == subject);
-            if (!Guid.TryParse(binding?.Value, out var userId)) return failed;
+            if (subject is null || !options.Value.Accounts.TryGetValue(subject, out var account) || !Guid.TryParse(account, out var userId)) return failed;
             var user = await db.Users.Include(x => x.UserRoles).ThenInclude(x => x.Role)
                 .SingleOrDefaultAsync(x => x.Id == userId && x.Active, ct);
             // Apple ID не заменяет второй фактор, включённый в самой системе.
             if (user is null || user.TotpEnabled) return failed;
             await audit.Add(user.Id, "login", "user", null, new { provider = "apple" });
-            await Tokens.Issue(user, ctx, db, configuration);
+            await tokens.IssueAsync(user, ctx);
             return Results.Redirect("/");
         }
         catch (SecurityTokenSignatureKeyNotFoundException) { _metadata.RequestRefresh(); return failed; }
@@ -102,7 +103,7 @@ public static class AppleEndpoints
     {
         app.MapGet("/api/auth/apple/status", (AppleSignIn apple) => Results.Ok(new { enabled = apple.Enabled }));
         app.MapGet("/api/auth/apple/start", (HttpContext ctx, AppleSignIn apple) => apple.Start(ctx)).RequireRateLimiting("login");
-        app.MapPost("/api/apple/callback", (HttpContext ctx, CashDb db, Audit audit, AppleSignIn apple) =>
-            apple.Complete(ctx, db, audit)).RequireRateLimiting("login");
+        app.MapPost("/api/apple/callback", (HttpContext ctx, CashDb db, Audit audit, TokenIssuer tokens, AppleSignIn apple) =>
+            apple.Complete(ctx, db, audit, tokens)).RequireRateLimiting("login");
     }
 }

@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Options;
+using FaizaCash.Infrastructure.Settings;
 using FaizaCash.Application;
 using FaizaCash.Domain;
 using FaizaCash.Infrastructure;
@@ -12,11 +14,11 @@ public static partial class ApiEndpoints
 {
     static void MapSecurity(WebApplication app, IConfiguration configuration)
     {
-        app.MapGet("/api/settings/security", [Authorize(Roles = Admin + "," + Auditor)] async (CashDb db, CancellationToken ct) =>
+        app.MapGet("/api/settings/security", [Authorize(Roles = Admin + "," + Auditor)] async (CashDb db, IOptions<SecuritySettings> security, CancellationToken ct) =>
         {
             var org = await db.Organizations.AsNoTracking().SingleAsync(ct);
-            return Results.Ok(new { org.IdleLockMinutes, org.SessionAbsoluteHours, org.ApprovalThreshold, requireTwoFactor = configuration.GetValue<bool>("Security:RequireTwoFactor"),
-                separateAdminDuties = configuration.GetValue<bool>("Security:SeparateAdminDuties") });
+            return Results.Ok(new { org.IdleLockMinutes, org.SessionAbsoluteHours, org.ApprovalThreshold, requireTwoFactor = security.Value.RequireTwoFactor,
+                separateAdminDuties = security.Value.SeparateAdminDuties });
         });
         app.MapPut("/api/settings/security", [Authorize(Roles = Admin)] async (SecuritySettingsInput x, CashDb db, Audit audit, HttpContext ctx) =>
         {

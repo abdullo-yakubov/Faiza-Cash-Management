@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Options;
+using FaizaCash.Infrastructure.Settings;
 using FaizaCash.Application;
 using FaizaCash.Domain;
 using FaizaCash.Infrastructure;
@@ -11,13 +13,13 @@ public static partial class ApiEndpoints
     public sealed record TwoFactorInput(string? Password, string? Code);
     public sealed record IdentityConfirmInput(string? Password, string? Reason);
 
-    static void MapTwoFactor(WebApplication app, IConfiguration configuration)
+    static void MapTwoFactor(WebApplication app)
     {
-        app.MapGet("/api/auth/2fa", [Authorize] async (HttpContext ctx, CashDb db) =>
+        app.MapGet("/api/auth/2fa", [Authorize] async (HttpContext ctx, CashDb db, IOptions<SecuritySettings> security) =>
         {
             var user = await db.Users.AsNoTracking().Include(x => x.UserRoles).ThenInclude(x => x.Role).SingleAsync(x => x.Id == ctx.UserId(), ctx.RequestAborted);
             return Results.Ok(new { enabled = user.TotpEnabled, recoveryCodesLeft = user.RecoveryCodes.Length, pendingSetup = !user.TotpEnabled && user.TotpSecret != null,
-                required = TwoFactor.SetupRequired(configuration, false, user.UserRoles.Select(x => x.Role.Code)) });
+                required = TwoFactor.SetupRequired(security.Value, false, user.UserRoles.Select(x => x.Role.Code)) });
         });
 
         // Новый секрет: QR-код строится на клиенте из otpauth-URI, ручной ввод — по полю secret.
@@ -35,7 +37,7 @@ public static partial class ApiEndpoints
             return Results.Ok(new { secret, uri, issuer = "Faiza Cash", account = user.Login, digits = 6, period = 30, algorithm = "SHA1" });
         }).RequireRateLimiting("login");
 
-        app.MapPost("/api/auth/2fa/enable", [Authorize] async (TwoFactorInput input, HttpContext ctx, CashDb db, TwoFactor twoFactor, Audit audit) =>
+        app.MapPost("/api/auth/2fa/enable", [Authorize] async (TwoFactorInput input, HttpContext ctx, CashDb db, TwoFactor twoFactor, Audit audit, TokenIssuer tokens) =>
         {
             await using var tx = await db.Database.BeginTransactionAsync(ctx.RequestAborted);
             var user = await LockUser(db, ctx.UserId(), ctx.RequestAborted);
@@ -51,7 +53,7 @@ public static partial class ApiEndpoints
             var recoveryCodes = TwoFactor.Enable(user);
             await Sessions.RevokeAll(db, user, "two_factor_enabled", ctx.RequestAborted);
             await audit.Add(user.Id, "two_factor_enabled", "user", null, new { });
-            var session = await Tokens.Issue(user, ctx, db, configuration);
+            var session = await tokens.IssueAsync(user, ctx);
             await tx.CommitAsync(ctx.RequestAborted);
             ctx.Response.Headers.CacheControl = "no-store";
             return Results.Ok(new { session, recoveryCodes });
@@ -74,7 +76,7 @@ public static partial class ApiEndpoints
 
         // Отключение (например, смена телефона) требует пароль и действующий код. Если 2FA обязательна,
         // сотрудник сразу попадёт в ограниченный сеанс настройки и подключит новое устройство.
-        app.MapPost("/api/auth/2fa/disable", [Authorize] async (TwoFactorInput input, HttpContext ctx, CashDb db, TwoFactor twoFactor, Audit audit) =>
+        app.MapPost("/api/auth/2fa/disable", [Authorize] async (TwoFactorInput input, HttpContext ctx, CashDb db, TwoFactor twoFactor, Audit audit, TokenIssuer tokens) =>
         {
             await using var tx = await db.Database.BeginTransactionAsync(ctx.RequestAborted);
             var user = await LockUser(db, ctx.UserId(), ctx.RequestAborted);
@@ -84,7 +86,7 @@ public static partial class ApiEndpoints
             TwoFactor.Disable(user);
             await Sessions.RevokeAll(db, user, "two_factor_disabled", ctx.RequestAborted);
             await audit.Add(user.Id, "two_factor_disabled", "user", null, new { });
-            var session = await Tokens.Issue(user, ctx, db, configuration);
+            var session = await tokens.IssueAsync(user, ctx);
             await tx.CommitAsync(ctx.RequestAborted);
             return Results.Ok(new { session });
         }).RequireRateLimiting("login");

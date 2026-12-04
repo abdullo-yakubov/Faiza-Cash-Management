@@ -1,3 +1,4 @@
+using FaizaCash.Api.Settings;
 using FaizaCash.Domain;
 using FaizaCash.Application;
 using FaizaCash.Infrastructure;
@@ -15,11 +16,11 @@ public static void MapCashApi(this WebApplication app, IConfiguration configurat
 {
     app.MapReports(); app.MapAudit(); app.MapDirectories();
     MapSystem(app, configuration);
-    MapTwoFactor(app, configuration);
+    MapTwoFactor(app);
     MapShiftReport(app);
     MapRepresentativeReport(app, configuration);
     MapRepresentativePdf(app);
-    MapAuth(app, configuration);
+    MapAuth(app);
     MapUser(app, configuration);
     MapReference(app, configuration);
     MapOpening(app);
@@ -56,14 +57,14 @@ static async Task<IResult?> Validate(OperationInput x, CashDb db, CashOperation?
 static Task CaptureDocumentSnapshot(CashDb db,CashOperation operation,CancellationToken cancellationToken) => DocumentSupport.CaptureSnapshot(db,operation,cancellationToken);
 static object TransferView(CashTransfer x) => new { x.Id,x.Number,x.SourceCashboxId,x.TargetCashboxId,x.Date,x.Amount,x.Description,x.SourceOperationId,x.TargetOperationId,x.CreatedAt,status="posted" };
 static async Task<IResult> Paged<T, R>(IQueryable<T> q, int page, int size, Func<T, R> map) { page = Math.Max(1, page); size = Math.Clamp(size, 1, 100); var count = await q.CountAsync(); var rows = await q.Skip((page - 1) * size).Take(size).ToListAsync(); return Results.Ok(new { page, pageSize = size, total = count, items = rows.Select(map) }); }
-public static async Task Seed(CashDb db, IConfiguration cfg, ILogger log)
+public static async Task Seed(CashDb db, SeedSettings seed, ILogger log)
 {
     if(!await db.Organizations.AnyAsync()) { db.Organizations.Add(new()); await db.SaveChangesAsync(); }
     if (!await db.Roles.AnyAsync()) { db.Roles.AddRange(new Role { Code = Admin, Name = "Администратор" }, new Role { Code = Accountant, Name = "Бухгалтер" }, new Role { Code = Manager, Name = "Руководитель" }, new Role { Code = Auditor, Name = "Аудитор" }, new Role {Code="cashier",Name="Кассир"}); db.Currencies.Add(new Currency { Code = "TJS", Name = "Таджикский сомони" }); await db.SaveChangesAsync(); }
     if (!await db.Users.AnyAsync())
     {
-        var pass = cfg["Seed:AdminPassword"];
-        if (Password.Valid(pass)) { var u = new User { Login = cfg["Seed:AdminLogin"] ?? "admin", FullName = "Системный администратор", PasswordHash = Password.Hash(pass!), MustChangePassword = true }; u.UserRoles.Add(new UserRole { Role = await db.Roles.SingleAsync(x => x.Code == Admin) }); db.Users.Add(u); await db.SaveChangesAsync(); }
+        var pass = seed.AdminPassword;
+        if (Password.Valid(pass)) { var u = new User { Login = seed.AdminLogin, FullName = "Системный администратор", PasswordHash = Password.Hash(pass!), MustChangePassword = true }; u.UserRoles.Add(new UserRole { Role = await db.Roles.SingleAsync(x => x.Code == Admin) }); db.Users.Add(u); await db.SaveChangesAsync(); }
         else log.LogWarning("Первый администратор не создан. Задайте Seed__AdminPassword.");
     }
 }

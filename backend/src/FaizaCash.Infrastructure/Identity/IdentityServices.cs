@@ -5,7 +5,7 @@ using System.Text;
 using System.IdentityModel.Tokens.Jwt;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.Http;
-using Microsoft.Extensions.Configuration;
+using FaizaCash.Infrastructure.Settings;
 using FaizaCash.Domain;
 using FaizaCash.Application;
 namespace FaizaCash.Infrastructure;
@@ -31,38 +31,22 @@ public static class Password { private static readonly string Decoy = Hash(Guid.
 public static class Tokens
 {
     public const string Cookie = "faiza_refresh";
-    public static CookieOptions Options(HttpContext context,IConfiguration configuration)
+    private const string CookiePath = "/api/auth";
+    private static readonly TimeSpan CookieLifetime = TimeSpan.FromDays(7);
+
+    public static CookieOptions Options(HttpContext context, RefreshCookieSettings settings)
     {
-        var value=configuration["RefreshCookie:SameSite"]??"Strict";
-        if(!Enum.TryParse<SameSiteMode>(value,true,out var sameSite)||!Enum.IsDefined(sameSite)||sameSite==SameSiteMode.Unspecified)
+        if (!Enum.TryParse<SameSiteMode>(settings.SameSite, true, out var sameSite) || !Enum.IsDefined(sameSite) || sameSite == SameSiteMode.Unspecified)
             throw new InvalidOperationException("RefreshCookie:SameSite must be Strict, Lax, or None.");
         return new CookieOptions
         {
-            HttpOnly=true,
-            Secure=configuration.GetValue<bool?>("RefreshCookie:Secure")??context.Request.IsHttps,
-            SameSite=sameSite,
-            Path="/api/auth",
-            MaxAge=TimeSpan.FromDays(7)
+            HttpOnly = true,
+            Secure = settings.Secure ?? context.Request.IsHttps,
+            SameSite = sameSite,
+            Path = CookiePath,
+            MaxAge = CookieLifetime,
         };
     }
+
     public static string Hash(string s) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(s)));
-    /// <summary>Выдаёт пару токенов. Без сеанса создаётся новый (вход, смена пароля, включение 2FA).</summary>
-    public static async Task<object> Issue(User user,HttpContext ctx,CashDb db,IConfiguration cfg,RefreshToken? old=null,UserSession? session=null)
-    {
-        session??=await Sessions.Start(user,ctx,db);
-        var raw=Convert.ToHexString(RandomNumberGenerator.GetBytes(48));
-        var refresh=new RefreshToken{UserId=user.Id,Hash=Hash(raw),ExpiresAt=session.AbsoluteExpiresAt<DateTime.UtcNow.AddDays(7)?session.AbsoluteExpiresAt:DateTime.UtcNow.AddDays(7),SessionId=session.Id};
-        db.RefreshTokens.Add(refresh);
-        if(old is not null)old.ReplacedBy=refresh.Id;
-        await db.SaveChangesAsync();
-        ctx.Response.Cookies.Append(Cookie,raw,Options(ctx,cfg));
-        var claims=new List<Claim>{new(ClaimTypes.NameIdentifier,user.Id.ToString()), new("session_version", user.SessionVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)), new("sid", session.Id.ToString())};
-        claims.AddRange(user.UserRoles.Select(x=>new Claim(ClaimTypes.Role,x.Role.Code)));
-        var issuer=cfg["Jwt:Issuer"]??"FaizaCash";
-        var audience=cfg["Jwt:Audience"]??"FaizaCash";
-        var t=new JwtSecurityToken(issuer,audience,claims,expires:DateTime.UtcNow.AddMinutes(15),signingCredentials:new(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(cfg["Jwt:Key"]!)),SecurityAlgorithms.HmacSha256));
-        var org=await db.Organizations.AsNoTracking().SingleAsync();
-        return new{accessToken=new JwtSecurityTokenHandler().WriteToken(t),expiresIn=900,user=user.Public(),twoFactorSetupRequired=TwoFactor.SetupRequired(cfg,user.TotpEnabled,user.UserRoles.Select(x=>x.Role.Code)),
-            session=new{id=session.Id,locked=session.LockedAt!=null,idleLockSeconds=org.IdleLockMinutes*60,absoluteExpiresAt=new DateTimeOffset(DateTime.SpecifyKind(session.AbsoluteExpiresAt,DateTimeKind.Utc))}};
-    }
 }

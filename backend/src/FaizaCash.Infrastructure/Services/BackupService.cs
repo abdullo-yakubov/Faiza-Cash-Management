@@ -7,6 +7,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using FaizaCash.Infrastructure.Settings;
 using Npgsql;
 
 namespace FaizaCash.Infrastructure.Services;
@@ -16,16 +18,19 @@ public sealed record BackupManifest(int FormatVersion, string Id, DateTime Creat
 public sealed record RestoreTestResult(string Id, int Tables, long Operations, long AuditEvents, decimal TotalBalance, int Migrations, double Seconds);
 public sealed record BackupStatus(DateTime? LastAttemptAt, DateTime? LastSuccessfulAt, string Status, string? Error, double IntervalHours, int RetentionDays);
 
-public sealed class BackupService(IConfiguration configuration, IHostEnvironment environment, ILogger<BackupService> logger)
+public sealed class BackupService(IOptions<BackupSettings> options, IConfiguration configuration, IHostEnvironment environment, ILogger<BackupService> logger)
 {
-    private readonly string root = Path.GetFullPath(configuration["Backups:Directory"] ?? Path.Combine(environment.ContentRootPath, ".runtime", "backups"));
-    private readonly string? pgBin = configuration["Backups:PostgresBin"];
+    private const double MaxIntervalHours = 8760;
+    private const int MaxRetentionDays = 36500;
+    private readonly BackupSettings settings = options.Value;
+    private readonly string root = Path.GetFullPath(options.Value.Directory ?? Path.Combine(environment.ContentRootPath, ".runtime", "backups"));
+    private readonly string? pgBin = options.Value.PostgresBin;
     private readonly string connectionString = configuration.GetConnectionString("CashDb") ?? throw new InvalidOperationException("CashDb is not configured.");
-    private readonly byte[]? encryptionKey = BackupCrypto.Key(configuration["Backups:EncryptionKey"]);
+    private readonly byte[]? encryptionKey = BackupCrypto.Key(options.Value.EncryptionKey);
     private readonly SemaphoreSlim gate = new(1, 1);
 
-    public double IntervalHours => Math.Clamp(configuration.GetValue<double>("Backups:IntervalHours"), 0, 8760);
-    public int RetentionDays => Math.Clamp(configuration.GetValue("Backups:RetentionDays", 30), 1, 36500);
+    public double IntervalHours => Math.Clamp(settings.IntervalHours, 0, MaxIntervalHours);
+    public int RetentionDays => Math.Clamp(settings.RetentionDays ?? BackupSettings.DefaultRetentionDays, 1, MaxRetentionDays);
     private string StatusFile => Path.Combine(root, "status.json");
 
     public async Task<BackupStatus> StatusAsync(CancellationToken ct)

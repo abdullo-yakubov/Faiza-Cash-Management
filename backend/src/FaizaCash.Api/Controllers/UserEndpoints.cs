@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Options;
+using FaizaCash.Infrastructure.Settings;
 using FaizaCash.Domain;
 using FaizaCash.Application;
 using FaizaCash.Infrastructure;
@@ -66,9 +68,9 @@ app.MapPatch("/api/users/{id:guid}", [Authorize(Roles = Admin)] async (Guid id, 
 });
 // Устаревший сценарий: администратор задаёт временный пароль сам. Оставлен для совместимости интерфейса,
 // в рабочей среде отключается настройкой Security:AllowAdminPasswordSet=false (используйте password-reset-link).
-app.MapPost("/api/users/{id:guid}/password-reset", [Authorize(Roles = Admin)] async (Guid id, PasswordResetInput input, CashDb db, HttpContext ctx, Audit audit) =>
+app.MapPost("/api/users/{id:guid}/password-reset", [Authorize(Roles = Admin)] async (Guid id, PasswordResetInput input, CashDb db, HttpContext ctx, Audit audit, IOptions<SecuritySettings> security) =>
 {
-    if(!configuration.GetValue("Security:AllowAdminPasswordSet",true))return Results.Problem("Администратор не задаёт пароль сотрудника. Используйте одноразовую ссылку сброса.",statusCode:410,extensions:new Dictionary<string,object?>{["code"]="use_reset_link"});
+    if(!security.Value.AdminCanSetPassword)return Results.Problem("Администратор не задаёт пароль сотрудника. Используйте одноразовую ссылку сброса.",statusCode:410,extensions:new Dictionary<string,object?>{["code"]="use_reset_link"});
     if(!Password.Valid(input.NewPassword)||input.NewPassword!.Length>256)return Results.Problem("Пароль должен содержать от 10 до 256 символов, буквы и цифры.",statusCode:400);
     await using var tx=await db.Database.BeginTransactionAsync(ctx.RequestAborted);
     var user=await db.Users.FromSqlInterpolated($"SELECT * FROM \"Users\" WHERE \"Id\"={id} FOR UPDATE").SingleOrDefaultAsync(ctx.RequestAborted);
