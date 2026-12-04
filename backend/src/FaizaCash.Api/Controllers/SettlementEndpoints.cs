@@ -104,8 +104,10 @@ app.MapGet("/api/settlements/{id:long}/history", [Authorize(Roles = DebtReaders)
     var branches = await BranchScope.Allowed(ctx, db, access);
     if (!await db.Settlements.Visible(branches).AnyAsync(x => x.Id == id, ctx.RequestAborted)) return Results.NotFound();
     var allowed = await access.AllowedCashboxes(ctx.UserId(), ctx.RequestAborted);
-    return Results.Ok(await db.PaymentAllocations.AsNoTracking().Where(x => x.SettlementId == id && allowed.Contains(x.Operation.CashboxId)).OrderBy(x => x.CreatedAt)
-        .Select(x => new { x.Id, x.SettlementId, x.OperationId, x.Amount, x.CreatedAt, operationType = x.Operation.Type, cashboxId = x.Operation.CashboxId, documentNumber = x.Operation.DocumentNumber }).ToListAsync(ctx.RequestAborted));
+    var accounts = await (await VisibleAccounts(ctx, db, access)).Select(a => a.Id).ToListAsync(ctx.RequestAborted);
+    // V10: платёж — кассовый документ доступной кассы или банковская строка видимого счёта.
+    return Results.Ok(await db.PaymentAllocations.AsNoTracking().Where(x => x.SettlementId == id && (x.OperationId != null && allowed.Contains(x.Operation!.CashboxId) || x.BankTransactionId != null && accounts.Contains(x.BankTransaction!.BankAccountId))).OrderBy(x => x.CreatedAt)
+        .Select(x => new { x.Id, x.SettlementId, x.OperationId, x.BankTransactionId, x.Amount, x.CreatedAt, operationType = x.Operation != null ? x.Operation.Type : x.BankTransaction!.Type, cashboxId = x.Operation != null ? (long?)x.Operation.CashboxId : null, bankAccountId = x.BankTransaction != null ? (long?)x.BankTransaction.BankAccountId : null, documentNumber = x.Operation != null ? x.Operation.DocumentNumber : x.BankTransaction!.Number }).ToListAsync(ctx.RequestAborted));
 });
 
 app.MapPost("/api/settlements/{id:long}/allocate", [Authorize(Roles = Admin + "," + Accountant + ",manager")] async (long id, PaymentAllocationInput x, HttpContext ctx, CashDb db, Audit audit) =>

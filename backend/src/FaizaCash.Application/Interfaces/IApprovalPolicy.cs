@@ -9,6 +9,8 @@ public interface IApprovalPolicy
     Task<int> RequiredLevels(CashOperation operation, CancellationToken ct = default);
     /// <summary>Есть ли у согласующего полномочия на эту сумму.</summary>
     Task<bool> CanApproveAmount(Guid approverId, decimal amount, CancellationToken ct = default);
+    /// <summary>Число согласующих для банковского платежа (V10): те же правила и порог организации, что для расходных кассовых документов.</summary>
+    Task<int> RequiredLevelsForPayment(Guid authorId, long branchId, long? categoryId, decimal amount, CancellationToken ct = default);
     /// <summary>Действующие согласования после последней отправки: от разных активных сотрудников с ролью согласующего и доступом к кассе.</summary>
     Task<int> ValidApprovals(CashOperation operation, CancellationToken ct = default);
 }

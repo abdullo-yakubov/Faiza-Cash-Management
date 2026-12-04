@@ -70,7 +70,7 @@ public static partial class ApiEndpoints
                 .Select(s => new { s.Id, s.Direction, s.BasisReference, s.TotalAmount, s.CreatedAt }).ToListAsync(ctx.RequestAborted);
             var ids = settlements.Select(s => s.Id).ToArray();
             var payments = await db.PaymentAllocations.AsNoTracking().Where(a => ids.Contains(a.SettlementId))
-                .Select(a => new { a.SettlementId, a.Amount, a.CreatedAt, a.Operation.DocumentNumber, a.Operation.Date }).ToListAsync(ctx.RequestAborted);
+                .Select(a => new { a.SettlementId, a.Amount, a.CreatedAt, DocumentNumber = a.Operation != null ? a.Operation.DocumentNumber : a.BankTransaction!.Number, Date = a.Operation != null ? a.Operation.Date : a.BankTransaction!.Date }).ToListAsync(ctx.RequestAborted);
             var tz = TimeZoneInfo.FindSystemTimeZoneById(BusinessClock.TimeZoneId);
             DateOnly Local(DateTime utc) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), tz));
             var direction = settlements.ToDictionary(s => s.Id, s => s.Direction == "receivable" ? 1m : -1m);

@@ -13,6 +13,9 @@ public class StockDocument
     public string Status { get; set; } = "draft";
     public string? Reason { get; set; }
     public long? CorrectsDocumentId { get; set; }
+    /// <summary>Документ-основание другого модуля (purchase_order) — задаётся только при создании.</summary>
+    public string? SourceType { get; set; }
+    public long? SourceId { get; set; }
     public Guid RequestKey { get; set; } = Guid.NewGuid();
     public Guid CreatedBy { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;

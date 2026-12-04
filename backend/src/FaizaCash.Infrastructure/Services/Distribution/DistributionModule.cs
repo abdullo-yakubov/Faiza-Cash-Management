@@ -11,6 +11,10 @@ public static class DistributionModule
     {
         services.AddScoped<IStockService, StockService>();
         services.AddScoped<StockDocumentService>();
+        services.AddScoped<ProcurementService>();
+        services.AddScoped<SalesService>();
+        services.AddScoped<LogisticsService>();
+        services.AddScoped<MarketingService>();
         return services;
     }
 }

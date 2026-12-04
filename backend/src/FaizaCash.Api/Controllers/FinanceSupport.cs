@@ -20,6 +20,8 @@ public static partial class ApiEndpoints
         MapTreasury(app);
         MapDebtReports(app);
         MapApprovalLimits(app);
+        MapBankAllocations(app);
+        MapPaymentRequests(app);
         MapIntegration(app);
     }
 

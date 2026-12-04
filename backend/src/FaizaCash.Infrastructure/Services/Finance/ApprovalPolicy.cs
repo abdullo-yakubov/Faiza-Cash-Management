@@ -18,6 +18,14 @@ public sealed class ApprovalPolicy(CashDb db) : IApprovalPolicy
         return ApprovalPolicyRules.RequiredLevels(rules, threshold, o.Type, o.Amount, o.IsReversal, o.TransferId, roles, o.CreatedBy, branch, o.CategoryId);
     }
 
+    public async Task<int> RequiredLevelsForPayment(Guid authorId, long branchId, long? categoryId, decimal amount, CancellationToken ct = default)
+    {
+        var threshold = await db.Organizations.Select(x => x.ApprovalThreshold).SingleAsync(ct);
+        var rules = await Rules(ApprovalPolicyRules.Requirement, ct);
+        var roles = await db.UserRoles.Where(x => x.UserId == authorId).Select(x => x.Role.Code).ToListAsync(ct);
+        return ApprovalPolicyRules.RequiredLevels(rules, threshold, "expense", amount, false, null, roles, authorId, branchId, categoryId ?? 0);
+    }
+
     public async Task<bool> CanApproveAmount(Guid approverId, decimal amount, CancellationToken ct = default)
     {
         var rules = await Rules(ApprovalPolicyRules.Authority, ct);

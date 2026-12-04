@@ -96,9 +96,12 @@ public static partial class ApiEndpoints
             var query = db.BankTransactions.AsNoTracking().Where(t => t.BankAccountId == accountId && (!from.HasValue || t.Date >= from) && (!to.HasValue || t.Date <= to) && (kind == null || t.Kind == kind));
             return await Paged(query.OrderByDescending(t => t.Date).ThenByDescending(t => t.PostingSeq), page, pageSize, BankTransactionView);
         });
-        g.MapPost("/bank-transactions", [Authorize(Roles = FinanceWriters)] async (BankTransactionInput x, HttpContext ctx, CashDb db, ICashboxAccess access, IBankingService banking) =>
+        g.MapPost("/bank-transactions", [Authorize(Roles = FinanceWriters)] async (BankTransactionInput x, HttpContext ctx, CashDb db, ICashboxAccess access, IBankingService banking, PaymentRequestService requests) =>
         {
             await RequireAccount(x.BankAccountId, ctx, db, access);
+            // V10: крупный платёж (порог организации или правила согласования) проводится только через заявку на платёж.
+            if (x.Kind?.Trim().ToLowerInvariant() is "payment" or "fee" && Money.IsValid(x.Amount) && await requests.LevelsForDirect(x.BankAccountId, ctx.UserId(), x.CategoryId, x.Amount, ctx.RequestAborted) > 0)
+                return Results.Problem("Платёж требует согласования. Оформите заявку на платёж.", statusCode: 409, extensions: new Dictionary<string, object?> { ["code"] = "approval_required" });
             var result = await banking.Post(x, ctx.UserId(), ctx.RequestAborted);
             return result.Replayed ? Results.Ok(BankTransactionView(result.Value)) : Results.Created($"/api/finance/bank-transactions/{result.Value.Id}", BankTransactionView(result.Value));
         });

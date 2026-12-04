@@ -58,6 +58,16 @@ public sealed class BankingService(CashDb db, Audit audit, ICashboxAccess access
         if (original.Kind is not ("receipt" or "payment" or "fee"))
             throw new BusinessException("Перевод, внесение или снятие наличных и инкассация сторнируются только целиком обратной операцией.", 409);
         if (await db.BankStatementLines.AnyAsync(l => l.BankTransactionId == id, ct)) throw new BusinessException("Операция сопоставлена с выпиской. Сначала отмените сопоставление.", 409);
+        // Сторно отменяет платёж: погашенная им часть задолженностей снова становится неоплаченной (как у кассы).
+        foreach (var allocation in await db.PaymentAllocations.Where(a => a.BankTransactionId == id).OrderBy(a => a.SettlementId).ToListAsync(ct))
+        {
+            var settlement = await db.Settlements.FromSqlInterpolated($"SELECT * FROM \"Settlements\" WHERE \"Id\"={allocation.SettlementId} FOR UPDATE").SingleAsync(ct);
+            settlement.PaidAmount -= allocation.Amount;
+            settlement.Status = SettlementRules.StatusFor(settlement.TotalAmount, settlement.PaidAmount);
+            db.PaymentAllocations.Remove(allocation);
+            await db.SaveChangesAsync(ct);
+            await audit.Add(userId, "settlement_payment_released", "settlement", settlement.Id, new { bankTransactionId = id, allocation.Amount, settlement.PaidAmount, settlement.Status });
+        }
         var date = x.Date ?? BusinessClock.Today;
         if (date < original.Date || date > BusinessClock.Today) throw new BusinessException("Дата сторно не раньше даты операции и не в будущем.", 400);
         var reversal = await FinanceLedger.PostBank(db, account, date, original.Type == "income" ? "expense" : "income", "reversal", original.Amount,
@@ -146,9 +156,11 @@ public sealed class BankingService(CashDb db, Audit audit, ICashboxAccess access
         return new FinanceResult<CashBankMovement>(movement, false);
     }, ct);
 
-    /// <summary>Своя транзакция Serializable; конфликт сериализации превращается в понятный 409.</summary>
+    /// <summary>Своя транзакция Serializable (или транзакция вызывающего); конфликт сериализации превращается в понятный 409.</summary>
     async Task<T> Serializable<T>(Func<Task<T>> work, CancellationToken ct)
     {
+        // Внутри транзакции вызывающего (проведение заявки на платёж) работаем в ней: всё атомарно.
+        if (db.Database.CurrentTransaction is not null) return await work();
         try
         {
             await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
