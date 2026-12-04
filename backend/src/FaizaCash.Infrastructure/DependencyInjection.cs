@@ -2,6 +2,8 @@ using FaizaCash.Application;
 using FaizaCash.Infrastructure.Services;
 using FaizaCash.Infrastructure.Services.Distribution;
 using FaizaCash.Infrastructure.Settings;
+using FaizaCash.Infrastructure.Analytics;
+using FaizaCash.Application.Analytics;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -21,6 +23,7 @@ public static class DependencyInjection
         services.Configure<RefreshCookieSettings>(configuration.GetSection(RefreshCookieSettings.SectionName));
         services.Configure<SecuritySettings>(configuration.GetSection(SecuritySettings.SectionName));
         services.Configure<BackupSettings>(configuration.GetSection(BackupSettings.SectionName));
+        services.Configure<AssistantSettings>(configuration.GetSection(AssistantSettings.SectionName));
 
         var connectionString = configuration.GetConnectionString(ConnectionStringName)
             ?? throw new InvalidOperationException("CashDb is not configured.");
@@ -41,6 +44,11 @@ public static class DependencyInjection
         services.AddScoped<IBalanceService, BalanceService>();
         services.AddScoped<ILedgerService, LedgerService>();
         services.AddScoped<ITransferService, TransferService>();
+        services.AddScoped<AnalyticsService>();
+        services.AddSingleton<AssistantGate>();
+        services.AddScoped<AssistantService>();
+        services.AddSingleton<IDistributionAnalyticsSource, NoDistributionData>();
+        services.AddHttpClient("ollama", client => client.Timeout = TimeSpan.FromSeconds(20));
         services.AddSingleton<IPdfReport, PdfReport>();
         services.AddDistribution(configuration);
         return services;
