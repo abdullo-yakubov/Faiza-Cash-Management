@@ -11,6 +11,7 @@ import './styles/access-management.css';
 import './styles/workspace.css';
 import './styles/tokens.css';
 import './styles/brand.css';
+import './styles/design-2026.css';
 
 function recoveryToken() {
   const [path, query] = window.location.hash.split('?');

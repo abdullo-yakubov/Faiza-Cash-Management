@@ -1,5 +1,5 @@
 import React from 'react';
-import {Wallet,ArrowDownLeft,ArrowUpRight,ChartNoAxesCombined} from 'lucide-react';
+import {Wallet,ArrowDownLeft,ArrowUpRight,ChartNoAxesCombined} from './icons.jsx';
 import {ResponsiveContainer,BarChart,Bar,XAxis,YAxis,Tooltip,CartesianGrid,Legend} from 'recharts';
 import {Stat,Empty} from './ui';
 import {money,dateText,quickPeriod,today,sumAmounts} from '../utils/format.js';

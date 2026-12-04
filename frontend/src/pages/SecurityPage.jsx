@@ -1,5 +1,5 @@
 import React, {useCallback, useEffect, useState} from 'react';
-import {ShieldCheck, ShieldAlert, KeyRound, MonitorSmartphone, LockKeyhole, History, LifeBuoy, LogOut} from 'lucide-react';
+import {ShieldCheck, ShieldAlert, KeyRound, MonitorSmartphone, LockKeyhole, History, LifeBuoy, LogOut} from '../components/icons.jsx';
 import {api} from '../services/api.js';
 import {TwoFactorPanel} from './TwoFactor.jsx';
 import {PasswordForm} from './Login.jsx';

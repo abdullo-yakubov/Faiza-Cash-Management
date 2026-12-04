@@ -472,5 +472,7 @@ export const en = {
   "Проведён кассовый документ": "Cash document posted", "Проведён межкассовый перевод": "Inter-desk transfer posted", "Проверено восстановление копии": "Backup restore tested",
   "Расписка представителя": "Representative receipt", "Резервная копия": "Backup", "Роль пользователя": "User role", "Сброшен двухфакторный вход сотрудника": "Employee two-factor sign-in reset",
   "Сброшен пароль сотрудника": "Employee password reset", "Создан пользователь": "User created", "Создан филиал": "Branch created", "Создан черновик": "Draft created",
-  "Создана задолженность": "Debt created", "Создана касса": "Cash desk created", "Создано сторно": "Reversal created", "Удалена запись": "Record deleted", "Удалён черновик": "Draft deleted"
+  "Создана задолженность": "Debt created", "Создана касса": "Cash desk created", "Создано сторно": "Reversal created", "Удалена запись": "Record deleted", "Удалён черновик": "Draft deleted",
+  "Финансы в порядке": "Finances in order", "Доброй ночи": "Good night", "Доброе утро": "Good morning", "Добрый день": "Good afternoon", "Добрый вечер": "Good evening",
+  "Фото: базар Душанбе, Unsplash": "Photo: Dushanbe bazaar, Unsplash", "Фото: Памир, Unsplash": "Photo: Pamir, Unsplash", "Запомнить логин на этом компьютере": "Remember my login on this computer"
 };

@@ -1,5 +1,5 @@
 import React,{useId,useRef,useState} from 'react';
-import {Eye,EyeOff,ArrowBigUpDash} from 'lucide-react';
+import {Eye,EyeOff,ArrowBigUpDash} from './icons.jsx';
 import {t} from '../i18n/index.js';
 
 // Кнопка показа пароля: type="button" (форма не отправляется), значение и позиция курсора сохраняются,

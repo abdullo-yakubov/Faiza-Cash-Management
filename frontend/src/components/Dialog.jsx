@@ -1,5 +1,5 @@
 import React,{useEffect,useRef} from 'react';
-import {X} from 'lucide-react';
+import {X} from './icons.jsx';
 import {t} from '../i18n/index.js';
 export function Dialog({title,children,footer,busy,onClose}) {
   const ref=useRef(null),close=useRef(onClose);close.current=onClose;

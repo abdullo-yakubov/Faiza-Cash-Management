@@ -1,5 +1,5 @@
 import React from 'react';
-import {LockKeyhole} from 'lucide-react';
+import {LockKeyhole} from '../components/icons.jsx';
 import {Pager,Empty} from '../components/ui';
 import {usersPageContract} from '../services/contracts.js';
 import {rolesText} from '../utils/format.js';

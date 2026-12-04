@@ -1,6 +1,6 @@
 import React, {useState} from 'react';
 import qrcode from 'qrcode-generator';
-import {Copy, Check, Printer, Download, Smartphone, ScanLine} from 'lucide-react';
+import {Copy, Check, Printer, Download, Smartphone, ScanLine} from '../components/icons.jsx';
 import {api, setToken} from '../services/api.js';
 import {Field} from '../components/ui';
 import {PasswordInput} from '../components/PasswordInput';

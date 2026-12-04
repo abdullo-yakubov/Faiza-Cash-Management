@@ -1,5 +1,5 @@
 import React, {useEffect, useState} from 'react';
-import {CheckCircle, CircleX, Clock, ArrowDownLeft, ArrowUpRight, AlertTriangle, History} from 'lucide-react';
+import {CheckCircle, CircleX, Clock, ArrowDownLeft, ArrowUpRight, AlertTriangle, History} from '../components/icons.jsx';
 import {api} from '../services/api.js';
 import {Dialog} from '../components/Dialog.jsx';
 import {Loading} from '../components/PageParts.jsx';

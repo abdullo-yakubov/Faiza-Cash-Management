@@ -1,5 +1,5 @@
 import React,{useEffect,useState} from 'react';
-import {Download,ShieldCheck,Send,Copy} from 'lucide-react';
+import {Download,ShieldCheck,Send,Copy} from './icons.jsx';
 import {approvalStatus} from './StatusBadge.jsx';
 import {Dialog} from './Dialog';
 import {Field} from './ui';

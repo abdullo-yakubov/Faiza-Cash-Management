@@ -1,5 +1,5 @@
 import React from 'react';
-import {FileText} from 'lucide-react';
+import {FileText} from './icons.jsx';
 import {Empty,Pager} from './ui';
 import {dateText,money} from '../utils/format.js';
 import {t} from '../i18n/index.js';

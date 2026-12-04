@@ -1,5 +1,5 @@
 import React,{Suspense,lazy,useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {Plus,ArrowUpRight,ArrowDownLeft,X,Check,ArrowLeftRight,Clock,LockKeyhole,Sun,Moon} from 'lucide-react';
+import {Plus,ArrowUpRight,ArrowDownLeft,X,Check,ArrowLeftRight,Clock,LockKeyhole,Sun,Moon} from '../components/icons.jsx';
 import {api,ApiError,setToken,restoreSession,download} from '../services/api.js';
 import {usersPageContract} from '../services/contracts.js';
 import {usePageData} from '../hooks/usePageData.js';
@@ -22,6 +22,7 @@ import {AuditFilters} from '../components/AuditFilters';
 import {OpeningBalance} from '../components/Finance.jsx';
 import {t} from '../i18n/index.js';
 import {Loading} from '../components/PageParts.jsx';
+import {OverviewHero,PagePhoto} from '../components/Hero.jsx';
 // Разделы загружаются по требованию: первый экран не ждёт кода администрирования и отчётов.
 const BackupsPage=lazy(()=>import('../pages/BackupsPage.jsx').then(m=>({default:m.BackupsPage})));
 const TransfersPage=lazy(()=>import('../pages/TransfersPage.jsx').then(m=>({default:m.TransfersPage})));
@@ -196,7 +197,7 @@ export default function App(){
     <Sidebar user={user} org={refs.org} page={route.page} open={mobile} onGo={go} onClose={()=>setMobile(false)}/>
     <main><Header user={user} page={route.page} route={route} boxes={refs.boxes} theme={theme} onTheme={setTheme} onGo={go} onMenu={()=>setMobile(v=>!v)} menuOpen={mobile}
       onLock={lock.lock} lockSupported={lock.supported===true} onLogout={logout} onSearch={()=>setPalette(true)} busy={busy}/>
-    <div className="content page-enter" key={route.page}><div className="page-heading"><div><h1 id="main-title" tabIndex={-1}>{title}</h1>{!statusPage&&<p>{subtitles[route.page]}</p>}</div><div className="heading-actions">{!statusPage&&['overview','operations'].includes(route.page)&&canWrite&&<><button className="button secondary" disabled={busy||!writable} onClick={()=>startOperation('expense')}><ArrowUpRight size={18}/>{t('Новый расход')}</button><button className="button primary" disabled={busy||!writable} onClick={()=>startOperation('income')}><Plus size={18}/>{t('Новый приход')}</button></>}{!statusPage&&['cashboxes','categories','counterparties','users'].includes(route.page)&&(admin||accountant&&['categories','counterparties'].includes(route.page))&&<button className="button primary" disabled={busy||resources.status!=='success'} onClick={addDirectory}><Plus size={18}/>{route.page==='users'?t('Добавить сотрудника'):route.page==='cashboxes'?t('Добавить кассу'):t('Добавить')}</button>}</div></div>
+    <div className="content page-enter" key={route.page}>{!statusPage&&route.page==='overview'?<OverviewHero user={user} box={currentBox}>{canWrite&&<><button className="button secondary" disabled={busy||!writable} onClick={()=>startOperation('expense')}><ArrowUpRight size={18}/>{t('Новый расход')}</button><button className="button primary" disabled={busy||!writable} onClick={()=>startOperation('income')}><Plus size={18}/>{t('Новый приход')}</button></>}</OverviewHero>:<div className={'page-heading'+(route.page==='representatives'?' with-photo':'')}><div><h1 id="main-title" tabIndex={-1}>{title}</h1>{!statusPage&&<p>{subtitles[route.page]}</p>}</div><PagePhoto page={statusPage?'':route.page}/><div className="heading-actions">{!statusPage&&route.page==='operations'&&canWrite&&<><button className="button secondary" disabled={busy||!writable} onClick={()=>startOperation('expense')}><ArrowUpRight size={18}/>{t('Новый расход')}</button><button className="button primary" disabled={busy||!writable} onClick={()=>startOperation('income')}><Plus size={18}/>{t('Новый приход')}</button></>}{!statusPage&&['cashboxes','categories','counterparties','users'].includes(route.page)&&(admin||accountant&&['categories','counterparties'].includes(route.page))&&<button className="button primary" disabled={busy||resources.status!=='success'} onClick={addDirectory}><Plus size={18}/>{route.page==='users'?t('Добавить сотрудника'):route.page==='cashboxes'?t('Добавить кассу'):t('Добавить')}</button>}</div></div>}
     {actionError&&<div className="error" role="alert"><span>{actionError}</span><button className="icon-btn" title={t('Закрыть сообщение')} aria-label={t('Закрыть сообщение')} onClick={()=>setActionError('')}><X size={18}/></button></div>}
     {notice&&<div role="status" className="toast"><Check size={20}/><span>{notice}</span><button aria-label={t('Закрыть уведомление')} title={t('Закрыть уведомление')} onClick={()=>setNotice('')}><X size={18}/></button></div>}
     {busyLabel&&<div className="action-progress" role="status">{busyLabel}</div>}
