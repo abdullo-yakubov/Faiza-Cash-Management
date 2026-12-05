@@ -67,6 +67,7 @@ public class CashDb(DbContextOptions<CashDb> options, ICurrentActor? actor = nul
     public DbSet<VehicleExpense> VehicleExpenses => Set<VehicleExpense>();
     public DbSet<MarketingCampaign> MarketingCampaigns => Set<MarketingCampaign>();
     public DbSet<MarketingExpense> MarketingExpenses => Set<MarketingExpense>();
+    public DbSet<PartnerInteraction> PartnerInteractions => Set<PartnerInteraction>();
     public DbSet<PurchaseOrderLine> PurchaseOrderLines => Set<PurchaseOrderLine>();
 
     /// <summary>Every save also writes technical <c>data_*</c> audit rows in the same transaction.</summary>

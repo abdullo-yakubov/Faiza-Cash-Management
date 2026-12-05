@@ -23,6 +23,7 @@ public static partial class DistributionApi
         ["vehicle_expense_created"] = "Добавлен расход автопарка", ["vehicle_maintenance_done"] = "Выполнено обслуживание", ["vehicle_maintenance_cancelled"] = "Отменено обслуживание",
         ["campaign_created"] = "Создана маркетинговая кампания", ["campaign_active"] = "Кампания запущена", ["campaign_completed"] = "Кампания завершена", ["campaign_cancelled"] = "Кампания отменена",
         ["campaign_expense_created"] = "Добавлен расход кампании",
+        ["crm_interaction_created"] = "Добавлено взаимодействие с партнёром", ["crm_next_action_done"] = "Выполнен следующий шаг CRM",
     };
 
     internal static readonly Dictionary<string, string> AuditEntities = new()
@@ -36,5 +37,6 @@ public static partial class DistributionApi
         ["shipment"] = "Отгрузка", ["Shipment"] = "Отгрузка", ["ShipmentLine"] = "Строка отгрузки", ["customer_return"] = "Возврат клиента", ["CustomerReturn"] = "Возврат клиента", ["CustomerReturnLine"] = "Строка возврата",
         ["vehicle"] = "Автомобиль", ["Vehicle"] = "Автомобиль", ["driver"] = "Водитель", ["Driver"] = "Водитель", ["trip"] = "Рейс", ["DeliveryTrip"] = "Рейс", ["vehicle_expense"] = "Расход автопарка", ["VehicleExpense"] = "Расход автопарка",
         ["campaign"] = "Маркетинговая кампания", ["MarketingCampaign"] = "Маркетинговая кампания", ["MarketingExpense"] = "Расход кампании",
+        ["partner_interaction"] = "Взаимодействие с партнёром", ["PartnerInteraction"] = "Взаимодействие с партнёром",
     };
 }

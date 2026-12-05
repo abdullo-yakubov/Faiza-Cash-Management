@@ -4,6 +4,7 @@ import {money, dateText, monthStart, today} from '../utils/format.js';
 import {DataView, useResource, Tabs, Badge, quantity} from '../components/DataView.jsx';
 import {EnterpriseAction, OptionField} from '../components/EnterpriseAction.jsx';
 import {Field} from '../components/ui.jsx';
+import {Dialog} from '../components/Dialog.jsx';
 import {t} from '../i18n/index.js';
 
 const rowsOf = state => Array.isArray(state.data) ? state.data : [];
@@ -20,8 +21,60 @@ const units = {pcs: t('шт.'), kg: t('кг'), l: t('л'), m: t('м'), pack: t('
 const unit = code => units[code] || code || '—';
 const stockStates = {available: t('Доступен'), quarantine: t('Карантин'), blocked: t('Заблокирован')};
 
+const channels = {call: t('Звонок'), visit: t('Визит'), meeting: t('Встреча'), email: t('Письмо'), message: t('Сообщение')};
+
+function NextActions({canManage, version}) {
+  const [state, retry] = useResource('crm-next-actions:' + version, signal => api('/distribution/interactions/next-actions', {signal}));
+  async function done(id) { await api('/distribution/interactions/' + id + '/done', {method: 'POST', body: {}}); retry(); }
+  return <DataView state={state} onRetry={retry} title={t('Следующие шаги CRM')} hint={t('Запланированные действия на ближайшие 7 дней и просроченные')}
+    rowKey={row => row.item.id} empty={t('Нет запланированных шагов')}
+    columns={[
+      {key: 'date', label: t('Срок'), render: row => <>{dateText(row.item.nextActionDate)} {row.overdue && <Badge tone="warn">{t('Просрочен')}</Badge>}</>},
+      {key: 'partner', label: t('Партнёр'), search: row => row.partner},
+      {key: 'action', label: t('Действие'), render: row => row.item.nextAction, search: row => row.item.nextAction},
+      ...(canManage ? [{key: 'done', label: t('Действия'), render: row => actionButton(t('Выполнено'), () => done(row.item.id))}] : [])
+    ]}/>;
+}
+
+function InteractionJournal({partner, canManage, onClose, onChanged}) {
+  const [adding, setAdding] = useState(false);
+  const [state, retry] = useResource('crm-journal:' + partner.counterpartyId, signal => api('/distribution/partners/' + partner.counterpartyId + '/interactions', {signal}));
+  const refresh = () => { retry(); onChanged(); };
+  return <><Dialog title={t('Журнал взаимодействий') + ': ' + partner.name} onClose={onClose}
+    footer={<button type="button" className="button secondary" onClick={onClose}>{t('Закрыть')}</button>}>
+    <DataView state={state} onRetry={retry} title={t('Журнал взаимодействий')} empty={t('Взаимодействий пока нет')}
+      toolbar={canManage && actionButton(t('Добавить запись'), () => setAdding(true))}
+      columns={[
+        {key: 'date', label: t('Дата'), render: row => dateText(row.date)},
+        {key: 'channel', label: t('Канал'), render: row => channels[row.channel] || row.channel},
+        {key: 'subject', label: t('Тема')},
+        {key: 'result', label: t('Результат'), render: row => row.result || '—'},
+        {key: 'next', label: t('Следующий шаг'), render: row => row.nextAction
+          ? <>{dateText(row.nextActionDate)} — {row.nextAction} {row.nextActionDoneAt ? <Badge tone="ok">{t('Выполнено')}</Badge> : null}</> : '—'}
+      ]}/>
+  </Dialog>
+    {adding && <EnterpriseAction title={t('Новое взаимодействие')} path={'/distribution/partners/' + partner.counterpartyId + '/interactions'}
+      onClose={() => setAdding(false)} onSaved={refresh}
+      serialize={(values, requestKey) => ({
+        date: values.date, channel: values.channel, subject: values.subject, result: values.result || null,
+        nextActionDate: values.nextActionDate || null, nextAction: values.nextAction || null, requestKey
+      })}>
+      <Field label={t('Дата')}><input name="date" type="date" required max={today()} defaultValue={today()}/></Field>
+      <Field label={t('Канал')}><select name="channel" defaultValue="call">
+        {Object.entries(channels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      </select></Field>
+      <Field label={t('Тема')}><input name="subject" required maxLength={200}/></Field>
+      <Field label={t('Результат')}><textarea name="result" maxLength={1000}/></Field>
+      <Field label={t('Следующий шаг')}><input name="nextAction" maxLength={300}/></Field>
+      <Field label={t('Дата следующего шага')}><input name="nextActionDate" type="date" min={today()}/></Field>
+    </EnterpriseAction>}
+  </>;
+}
+
 export function PartnerProfilesPage({parties = [], canManageDistribution}) {
   const [draft, setDraft] = useState(null);
+  const [journal, setJournal] = useState(null);
+  const [crmVersion, setCrmVersion] = useState(0);
   const [state, retry] = useResource('partner-profiles', signal => api('/distribution/partners', {signal}));
   const profiles = rowsOf(state);
   return <><DataView state={state} onRetry={retry} title={t('Профили партнёров')} rowKey={row => row.counterpartyId}
@@ -32,9 +85,14 @@ export function PartnerProfilesPage({parties = [], canManageDistribution}) {
         [row.isCustomer && t('Клиент'), row.isSupplier && t('Поставщик'), row.isManufacturer && t('Производитель')].filter(Boolean).join(', ')},
       {key: 'paymentTermsDays', label: t('Отсрочка платежа, дней'), numeric: true},
       {key: 'status', label: t('Состояние'), render: row => status(row.status)},
-      ...(canManageDistribution ? [{key: 'actions', label: t('Действия'), render: row =>
-        actionButton(t('Изменить'), () => setDraft(row))}] : [])
+      {key: 'actions', label: t('Действия'), render: row => <>
+        {actionButton(t('Журнал'), () => setJournal(row))}
+        {canManageDistribution && actionButton(t('Изменить'), () => setDraft(row))}
+      </>}
     ]}/>
+    <NextActions canManage={canManageDistribution} version={crmVersion}/>
+    {journal && <InteractionJournal partner={journal} canManage={canManageDistribution}
+      onClose={() => setJournal(null)} onChanged={() => setCrmVersion(v => v + 1)}/>}
     {draft && <EnterpriseAction title={t('Профили партнёров')} method="PUT"
       path={values => '/distribution/partners/' + Number(draft.counterpartyId || values.counterpartyId)}
       onClose={() => setDraft(null)} onSaved={retry}

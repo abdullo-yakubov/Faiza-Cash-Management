@@ -25,7 +25,8 @@ public static partial class DistributionApi
                 p.IsCustomer, p.IsSupplier, p.IsManufacturer, p.PaymentTermsDays, p.CreditLimit, p.Status, p.Note,
             }).ToListAsync(ct));
         }).RequireAuthorization(p => p.RequireRole(Readers.Split(',')));
-        api.MapPut("/partners/{counterpartyId:long}", async (long counterpartyId, PartnerProfileInput x, CashDb db, Audit audit, HttpContext ctx) =>
+        MapPartnerInteractions(api);
+        api.MapPut("/partners/{counterpartyId:long}",async (long counterpartyId, PartnerProfileInput x, CashDb db, Audit audit, HttpContext ctx) =>
         {
             var ct = ctx.RequestAborted;
             var status = x.Status?.Trim() is { Length: > 0 } s ? s : "active";
