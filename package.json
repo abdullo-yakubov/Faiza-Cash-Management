@@ -1,0 +1,18 @@
+{
+  "name": "faiza-distribution-company-workspace",
+  "version": "10.0.0",
+  "private": true,
+  "description": "FAIZA Distribution Company — Enterprise Management System: единые команды запуска и проверки",
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "dev": "node scripts/dev.mjs",
+    "stop": "node scripts/stop.mjs",
+    "build": "dotnet build backend/FaizaDistribution.sln -c Release --nologo && npm --prefix frontend run build",
+    "test:all": "node tests/run-all.mjs",
+    "test:e2e": "node tests/e2e/workday.mjs",
+    "verify": "node tests/run-all.mjs && node tests/e2e/workday.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

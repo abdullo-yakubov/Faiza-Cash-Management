@@ -1,7 +1,7 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /source
 COPY src/ ./src/
-RUN dotnet publish src/FaizaCash.Api/FaizaCash.Api.csproj -c Release -o /out
+RUN dotnet publish src/FaizaDistribution.Api/FaizaDistribution.Api.csproj -c Release -o /out
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
 COPY --from=build /out .
@@ -19,4 +19,4 @@ RUN mkdir -p /keys /backups && chown $APP_UID /keys /backups && chmod 700 /keys 
 ENV Backups__Directory=/backups Backups__PostgresBin=/usr/lib/postgresql/18/bin
 USER $APP_UID
 EXPOSE 8080
-ENTRYPOINT ["dotnet","FaizaCash.Api.dll"]
+ENTRYPOINT ["dotnet","FaizaDistribution.Api.dll"]

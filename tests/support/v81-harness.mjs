@@ -43,7 +43,7 @@ export async function startApi({name, extra = {}}) {
   sql('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
   const base = 'http://127.0.0.1:5081';
   const log = fs.openSync(`.runtime/${name}-server.log`, 'w');
-  const server = spawn('dotnet', [process.env.FAIZA_API_DLL || 'backend/src/FaizaCash.Api/bin/Debug/net10.0/FaizaCash.Api.dll'], {env: {...process.env, ...cfg}, stdio: ['ignore', log, log]});
+  const server = spawn('dotnet', [process.env.FAIZA_API_DLL || 'backend/src/FaizaDistribution.Api/bin/Debug/net10.0/FaizaDistribution.Api.dll'], {env: {...process.env, ...cfg}, stdio: ['ignore', log, log]});
   for (let i = 0; i < 160; i++) {try {if ((await fetch(base + '/health')).ok) break;} catch {} await new Promise(r => setTimeout(r, 250)); if (i === 159) throw new Error(`API startup failed; inspect .runtime/${name}-server.log`);}
 
   const state = {token: null};

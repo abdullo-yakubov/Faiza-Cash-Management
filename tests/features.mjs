@@ -33,7 +33,7 @@ const base = 'http://127.0.0.1:5081';
 const log = fs.openSync('.runtime/features-server.log', 'w');
 let server, token;
 async function start() {
-  server = spawn('dotnet', [(process.env.FAIZA_API_DLL||'backend/src/FaizaCash.Api/bin/Debug/net10.0/FaizaCash.Api.dll')], {env: {...process.env, ...cfg}, stdio: ['ignore', log, log]});
+  server = spawn('dotnet', [(process.env.FAIZA_API_DLL||'backend/src/FaizaDistribution.Api/bin/Debug/net10.0/FaizaDistribution.Api.dll')], {env: {...process.env, ...cfg}, stdio: ['ignore', log, log]});
   for (let i = 0; i < 120; i++) {
     try {if ((await fetch(base + '/health')).ok) return;} catch {}
     await new Promise(resolve => setTimeout(resolve, 250));
@@ -205,7 +205,7 @@ try {
     assert.ok(!fs.readdirSync('.runtime/test-backups', {recursive: true}).some(x => x.includes('.plain')));
     const restoreEnv = {...process.env, FAIZA_BACKUP_KEY: cfg.Backups__EncryptionKey,
       FAIZA_RESTORE_DB: cfg.ConnectionStrings__RestoreTest, FAIZA_PG_BIN: pgBin};
-    const restore = spawnSync('dotnet', ['backend/src/FaizaCash.Restore/bin/Debug/net10.0/FaizaCash.Restore.dll',
+    const restore = spawnSync('dotnet', ['backend/src/FaizaDistribution.Restore/bin/Debug/net10.0/FaizaDistribution.Restore.dll',
       '.runtime/test-backups/' + file], {env: restoreEnv, encoding: 'utf8'});
     assert.equal(restore.status, 0, restore.stderr);
     assert.equal(sql('SELECT count(*) FROM "Operations"', fields.Database.replace(/_test$/, '_restore')),

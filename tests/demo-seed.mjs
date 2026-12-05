@@ -8,7 +8,7 @@ const f=Object.fromEntries(cfg.ConnectionStrings__CashDb.split(';').filter(Boole
 const psql=s=>spawnSync(pgTool('psql'),['-h',f.Host,'-p',f.Port,'-U',f.Username,'-d',f.Database,'-w','-qtA','-v','ON_ERROR_STOP=1'],{env:{...process.env,PGPASSWORD:f.Password},input:s,encoding:'utf8'});
 fs.closeSync(fs.openSync('.runtime/database-tests.lock','wx'));process.on('exit',()=>fs.rmSync('.runtime/database-tests.lock',{force:true}));
 psql('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
-const server=spawn("dotnet",[process.env.FAIZA_API_DLL||"backend/src/FaizaCash.Api/bin/Debug/net10.0/FaizaCash.Api.dll"],{env:{...process.env,...cfg},stdio:'ignore'});
+const server=spawn("dotnet",[process.env.FAIZA_API_DLL||"backend/src/FaizaDistribution.Api/bin/Debug/net10.0/FaizaDistribution.Api.dll"],{env:{...process.env,...cfg},stdio:'ignore'});
 try{
  for(let i=0;i<120;i++){try{if((await fetch('http://127.0.0.1:5081/health')).ok)break;}catch{}await new Promise(r=>setTimeout(r,250));}
  const h={'Content-Type':'application/json','X-Faiza-Request':'1'};

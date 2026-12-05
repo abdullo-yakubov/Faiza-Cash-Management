@@ -289,20 +289,20 @@
           "Microsoft.IdentityModel.Tokens": "8.0.1"
         }
       },
-      "faizacash.application": {
+      "faizadistribution.application": {
         "type": "Project",
         "dependencies": {
-          "FaizaCash.Domain": "[1.0.0, )"
+          "FaizaDistribution.Domain": "[10.0.0, )"
         }
       },
-      "faizacash.domain": {
+      "faizadistribution.domain": {
         "type": "Project"
       },
-      "faizacash.infrastructure": {
+      "faizadistribution.infrastructure": {
         "type": "Project",
         "dependencies": {
-          "FaizaCash.Application": "[1.0.0, )",
-          "FaizaCash.Domain": "[1.0.0, )",
+          "FaizaDistribution.Application": "[10.0.0, )",
+          "FaizaDistribution.Domain": "[10.0.0, )",
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.3, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, )",
           "QuestPDF": "[2026.2.4, )"

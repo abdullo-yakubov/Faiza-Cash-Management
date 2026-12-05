@@ -12,7 +12,7 @@ The API suites wipe the `public` schema of `faiza_<name>_test` and use `faiza_<n
 3. **Build first.** `dotnet build backend/FaizaDistribution.sln`. If the build cannot overwrite `bin/Debug`, another process runs the API from there: find it with `Get-CimInstance Win32_Process` and ask its owner instead of killing it.
 4. **Run, in this order, one at a time:**
    ```bash
-   dotnet test backend/tests/FaizaCash.UnitTests --no-build
+   dotnet test backend/tests/FaizaDistribution.UnitTests --no-build
    npm --prefix frontend test
    npm --prefix frontend run build
    node tests/integration.mjs --suite=integration

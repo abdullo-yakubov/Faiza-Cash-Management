@@ -217,9 +217,10 @@ tbody tr { transition: background var(--dur-fast); }
 .fc-lock-card { border-radius: 24px; border-color: #ffffff2a; background: color-mix(in srgb, var(--panel) 92%, transparent); backdrop-filter: blur(16px); }
 
 /* ---- Адаптивность ---- */
-@media (max-width: 1440px) { .fc-search { flex-basis: 280px; } }
+@media (max-width: 1440px) { .fc-search { flex-basis: 280px; min-width: 0; } }
+@media (max-width: 1280px) { .fc-search span { display: none; } .fc-clock { display: none; } }
 @media (max-width: 1100px) { .fc-search span { display: none; } }
-@media (max-width: 1280px) { .fc-sidebar .brand { font-size: 21px; gap: 8px; } .fc-sidebar .brand-mark { width: 36px; height: 36px; border-radius: 11px; } .fc-context { display: flex; } .fc-context > strong { max-width: 130px; } .fc-shift { padding: 4px 8px; } }
+@media (max-width: 1280px) { .fc-sidebar .brand { font-size: 21px; gap: 8px; } .fc-sidebar .brand-mark { width: 36px; height: 36px; border-radius: 11px; } .fc-context { display: none; } .fc-shift { padding: 4px 8px; } }
 @media (max-width: 1100px) { .fc-context .fc-shift { font-size: 0; gap: 0; padding: 5px; } .fc-search { flex-basis: 220px; } }
 @media (max-width: 900px) { .fc-context { display: none; } .fc-hero { grid-template-columns: minmax(0, 1fr); } .fc-hero-actions { justify-content: flex-start; } }
 @media (max-width: 768px) {

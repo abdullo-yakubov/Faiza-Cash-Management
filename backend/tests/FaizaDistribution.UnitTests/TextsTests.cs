@@ -11,7 +11,7 @@ public class TextsTests
     public void Every_pdf_and_report_text_has_tajik_translation()
     {
         var root = Path.GetFullPath(Path.Combine(Here(), "../../src"));
-        var files = new[] { "FaizaCash.Infrastructure/Services/PdfReport.cs", "FaizaCash.Api/Controllers/ReportEndpoints.cs", "FaizaCash.Api/Controllers/RepresentativeReportEndpoints.cs", "FaizaCash.Api/Controllers/ShiftReportEndpoints.cs" };
+        var files = new[] { "FaizaDistribution.Infrastructure/Services/PdfReport.cs", "FaizaDistribution.Api/Controllers/ReportEndpoints.cs", "FaizaDistribution.Api/Controllers/RepresentativeReportEndpoints.cs", "FaizaDistribution.Api/Controllers/ShiftReportEndpoints.cs" };
         var keys = files.SelectMany(x => Regex.Matches(File.ReadAllText(Path.Combine(root, x)), "\\bT\\(\"([^\"]+)\"").Select(m => m.Groups[1].Value)).Distinct().ToArray();
         Assert.True(keys.Length > 40);
         var previous = CultureInfo.CurrentUICulture;

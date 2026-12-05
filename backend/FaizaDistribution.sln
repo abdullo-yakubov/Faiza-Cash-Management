@@ -5,21 +5,21 @@ VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72D-47B6-A68D-7590B98EB39B}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FaizaCash.Api", "src\FaizaCash.Api\FaizaCash.Api.csproj", "{911FE384-B731-4F42-9C07-D5573581BD36}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FaizaDistribution.Api", "src\FaizaDistribution.Api\FaizaDistribution.Api.csproj", "{911FE384-B731-4F42-9C07-D5573581BD36}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FaizaCash.Domain", "src\FaizaCash.Domain\FaizaCash.Domain.csproj", "{2AF2429C-336D-418B-92A7-BE81B8C14167}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FaizaDistribution.Domain", "src\FaizaDistribution.Domain\FaizaDistribution.Domain.csproj", "{2AF2429C-336D-418B-92A7-BE81B8C14167}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FaizaCash.Application", "src\FaizaCash.Application\FaizaCash.Application.csproj", "{0B8BBF40-125D-4EF9-9731-2BF8AE25B8CF}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FaizaDistribution.Application", "src\FaizaDistribution.Application\FaizaDistribution.Application.csproj", "{0B8BBF40-125D-4EF9-9731-2BF8AE25B8CF}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FaizaCash.Infrastructure", "src\FaizaCash.Infrastructure\FaizaCash.Infrastructure.csproj", "{C5623349-6078-4C83-8358-3C9B49577EBB}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FaizaDistribution.Infrastructure", "src\FaizaDistribution.Infrastructure\FaizaDistribution.Infrastructure.csproj", "{C5623349-6078-4C83-8358-3C9B49577EBB}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FaizaCash.UnitTests", "tests\FaizaCash.UnitTests\FaizaCash.UnitTests.csproj", "{2AECC47F-8CAE-46B3-B29D-18170978A89D}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FaizaDistribution.UnitTests", "tests\FaizaDistribution.UnitTests\FaizaDistribution.UnitTests.csproj", "{2AECC47F-8CAE-46B3-B29D-18170978A89D}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FaizaCash.Migrator", "src\FaizaCash.Migrator\FaizaCash.Migrator.csproj", "{FFE68B5D-EAF4-4EF5-970F-47CD129363C2}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FaizaDistribution.Migrator", "src\FaizaDistribution.Migrator\FaizaDistribution.Migrator.csproj", "{FFE68B5D-EAF4-4EF5-970F-47CD129363C2}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FaizaCash.Restore", "src\FaizaCash.Restore\FaizaCash.Restore.csproj", "{719BEEC2-3F36-469D-B31B-BF724DD1E9D1}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "FaizaDistribution.Restore", "src\FaizaDistribution.Restore\FaizaDistribution.Restore.csproj", "{719BEEC2-3F36-469D-B31B-BF724DD1E9D1}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

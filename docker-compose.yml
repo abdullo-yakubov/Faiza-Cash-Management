@@ -1,3 +1,5 @@
+# Имя проекта закреплено: тома базы, копий и ключей (faiza-cash_*) сохраняются после переименования папки в Faiza-Distribution-Company.
+name: faiza-cash
 services:
   db:
     image: postgres:18.3-alpine

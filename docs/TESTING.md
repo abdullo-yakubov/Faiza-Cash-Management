@@ -4,7 +4,7 @@
 
 | Набор | Что проверяет |
 |---|---|
-| `backend/tests/FaizaCash.UnitTests` | Деньги, остатки, смены, сумма прописью, шифрование, 2FA |
+| `backend/tests/FaizaDistribution.UnitTests` | Деньги, остатки, смены, сумма прописью, шифрование, 2FA |
 | `frontend/tests` | Клиент API, рендеринг, контраст, полнота перевода |
 | `tests/integration.mjs` | Документы, переводы, долги, расписки, отчёты, `p0-cases.mjs` |
 | `tests/security.mjs` | Роли, IDOR, CSRF, сеансы |

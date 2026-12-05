@@ -39,7 +39,7 @@
 | M27 | Reports | P1 | все / 05 | JSON, CSV, PDF (QuestPDF), сумма прописью | PARTIAL | V8.1; нужен перезапуск сьютов |
 | M28 | Security | P0 | 04 | JWT/сеансы, 2FA, CSRF-заголовок, ограничение частоты, `AccessMiddleware` | PARTIAL | `security.mjs` не перезапущен |
 | M29 | Audit | P0 | 04 | `AuditEvents`, `AuditSeal`, триггеры append-only | PARTIAL | V8.1 |
-| M30 | Backup & DR | P1 | 04 | AES-256-GCM, SHA-256, `FaizaCash.Restore` | PARTIAL | `docs/KNOWN_LIMITATIONS.md`: изолированное восстановление не подтверждено |
+| M30 | Backup & DR | P1 | 04 | AES-256-GCM, SHA-256, `FaizaDistribution.Restore` | PARTIAL | `docs/KNOWN_LIMITATIONS.md`: изолированное восстановление не подтверждено |
 | M31 | Integration API | P3 | 02/05 | — | NOT_STARTED | План 02, п. 7 |
 | M32 | System Administration | P2 | 04 | Пользователи, копии, настройки | PARTIAL | |
 

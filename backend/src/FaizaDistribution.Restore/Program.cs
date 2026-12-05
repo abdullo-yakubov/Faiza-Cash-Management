@@ -10,7 +10,7 @@ if (args.Length != 1) throw new ArgumentException("Usage: FaizaDistribution.Rest
 var file = Path.GetFullPath(args[0]);
 var id = Path.GetFileNameWithoutExtension(file);
 if (!Regex.IsMatch(id, "^cash-[a-zA-Z0-9-]+$", RegexOptions.CultureInvariant) || !File.Exists(file))
-    throw new ArgumentException("Provide an existing Faiza Cash backup file.");
+    throw new ArgumentException("Provide an existing FAIZA Distribution Company (Faiza Cash) backup file.");
 var key = BackupCrypto.Key(Environment.GetEnvironmentVariable("FAIZA_BACKUP_KEY"))
     ?? throw new InvalidOperationException("FAIZA_BACKUP_KEY is required.");
 var target = Environment.GetEnvironmentVariable("FAIZA_RESTORE_DB")

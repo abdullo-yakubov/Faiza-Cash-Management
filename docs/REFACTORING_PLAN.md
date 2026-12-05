@@ -7,7 +7,7 @@
 | Проверка | Результат |
 |---|---|
 | `dotnet build backend/FaizaCash.sln` | 0 ошибок, 1 предупреждение (xUnit2029 в `TextsTests.cs:22`) |
-| `dotnet test backend/tests/FaizaCash.UnitTests` | 80 из 80 |
+| `dotnet test backend/tests/FaizaDistribution.UnitTests` | 80 из 80 |
 | `npm --prefix frontend test` | 16 из 16 |
 | `npm --prefix frontend run build` | успешно |
 | Линтер фронтенда | отсутствует |
@@ -20,14 +20,14 @@
 
 ### Как проверять на этой машине
 
-Локальный сервер API (запущен вручную) держит файлы в `backend/src/FaizaCash.Api/bin`, поэтому сборка для проверок
+Локальный сервер API (запущен вручную) держит файлы в `backend/src/FaizaDistribution.Api/bin`, поэтому сборка для проверок
 идёт в отдельный каталог, а API-наборы запускаются на этой сборке:
 
 ```powershell
 $a = "$env:TEMP\faiza-artifacts"
 dotnet build backend/FaizaCash.sln --artifacts-path $a
-dotnet test backend/tests/FaizaCash.UnitTests --no-build --artifacts-path $a
-$env:FAIZA_API_DLL = "$a\bin\FaizaCash.Api\debug\FaizaCash.Api.dll"
+dotnet test backend/tests/FaizaDistribution.UnitTests --no-build --artifacts-path $a
+$env:FAIZA_API_DLL = "$a\bin\FaizaDistribution.Api\debug\FaizaDistribution.Api.dll"
 node tests/integration.mjs --suite=integration   # затем security, catalog, ledger-integrity, features, v81, v811 — по одному
 ```
 
@@ -57,7 +57,7 @@ node tests/integration.mjs --suite=integration   # затем security, catalog,
 | A-8 | Low | Нет `.editorconfig`, стиль форматирования не закреплён | `.editorconfig` + `dotnet format whitespace` |
 | A-9 | Low | Предупреждение xUnit2029 в тестах | `Assert.DoesNotContain` |
 
-Сознательно **не меняется**: namespace сущностей остаётся `FaizaCash.Domain` (не `FaizaCash.Domain.Entities`).
+Сознательно **не меняется**: namespace сущностей остаётся `FaizaDistribution.Domain` (не `FaizaDistribution.Domain.Entities`).
 EF хранит полное имя типа в `CashDbModelSnapshot.cs`, и смена namespace дала бы «пустую» миграцию ради имени.
 
 ### EF Core и PostgreSQL

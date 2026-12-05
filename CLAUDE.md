@@ -1,10 +1,10 @@
 # CLAUDE.md
 
-Для V10 действуют [AGENTS.md](AGENTS.md), [ТЗ V10](docs/v10/MASTER_TECHNICAL_SPECIFICATION.md) и [отчёт приёмки](docs/v10/FINAL_READINESS_REPORT.md). Имена сборок `FaizaCash.*` сохраняются для существующих скриптов и контейнеров. Пространства имён кода — `FaizaDistribution.*`.
+Для V10 действуют [AGENTS.md](AGENTS.md), [ТЗ V10](docs/v10/MASTER_TECHNICAL_SPECIFICATION.md) и [отчёт приёмки](docs/v10/FINAL_READINESS_REPORT.md). Проекты, сборки и пространства имён — `FaizaDistribution.*`. Идентификаторы `FaizaCash` в Data Protection, JWT и томах Compose сохранены для совместимости (README, раздел «Совместимость»). Единые команды: `npm run setup | dev | stop | build | test:all | verify`.
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Faiza Cash is a diploma project: cash accounting for ООО «Фаиза» (Tajikistan, currency TJS, time zone Asia/Dushanbe). The user communicates in Russian; the UI is Russian with a Tajik translation. Current requirements are in `docs/TZ.md` (V8.0). README, architecture, security matrix and testing notes are in `README.md` and `docs/`.
+FAIZA Distribution Company (Enterprise Management System, v10.0.0, formerly Faiza Cash) is a diploma project: cash, finance and distribution management for ООО «Фаиза» (Tajikistan, currency TJS, time zone Asia/Dushanbe). The user communicates in Russian; the UI is Russian with a Tajik translation. Current requirements are in `docs/TZ.md` (V8.0). README, architecture, security matrix and testing notes are in `README.md` and `docs/`.
 
 ## Commands
 
@@ -12,22 +12,22 @@ All commands run from the repository root. Requires .NET SDK 10.0.203 (`backend/
 
 ```bash
 dotnet build backend/FaizaDistribution.sln
-dotnet test backend/tests/FaizaCash.UnitTests --filter "FullyQualifiedName~MoneyWordsTests"   # one xUnit class
+dotnet test backend/tests/FaizaDistribution.UnitTests --filter "FullyQualifiedName~MoneyWordsTests"   # one xUnit class
 npm --prefix frontend ci && npm --prefix frontend test && npm --prefix frontend run build
 node --test frontend/tests/i18n.test.js        # one frontend test file (run from frontend/ for relative paths: cd frontend && node --test tests/i18n.test.js)
 node tests/run-all.mjs                          # build + xUnit + frontend + every API suite (not e2e)
 node tests/integration.mjs --suite=integration  # one API suite; others: security.mjs catalog.mjs ledger-integrity.mjs features.mjs
 (cd tests/e2e && npm ci) && node tests/e2e/workday.mjs [--screenshots]   # browser workday in installed Chrome
-dotnet ef migrations add <Name> -p backend/src/FaizaCash.Infrastructure -s backend/src/FaizaCash.Infrastructure
+dotnet ef migrations add <Name> -p backend/src/FaizaDistribution.Infrastructure -s backend/src/FaizaDistribution.Infrastructure
 node scripts/run-local.mjs                      # API on :5080 with .runtime/local.json; then npm --prefix frontend run dev
 docker compose up --build                       # UI :8085, API :5085 (needs .env from .env.example)
 ```
 
-API suites (`tests/*.mjs`) build nothing: run `dotnet build` first. They start the API DLL from `backend/src/FaizaCash.Api/bin/Debug/net10.0` on port 5081 (e2e also uses Vite on 5183), **drop and recreate the `public` schema of `<db>_test`** and use `<db>_restore`, and share `.runtime/database-tests.lock`, so run them one at a time. The database comes from `.runtime/local.json` (created by `scripts/configure-local.mjs`) or from `FAIZA_TEST_DB="Host=...;Port=...;Database=faiza_<name>;Username=...;Password=..."`; `FAIZA_PG_BIN` points at the PostgreSQL bin directory (`tests/support/environment.mjs`). The database name must match `faiza_<name>`, and `faiza_<name>_test` / `faiza_<name>_restore` must already exist.
+API suites (`tests/*.mjs`) build nothing: run `dotnet build` first. They start the API DLL from `backend/src/FaizaDistribution.Api/bin/Debug/net10.0` on port 5081 (e2e also uses Vite on 5183), **drop and recreate the `public` schema of `<db>_test`** and use `<db>_restore`, and share `.runtime/database-tests.lock`, so run them one at a time. The database comes from `.runtime/local.json` (created by `scripts/configure-local.mjs`) or from `FAIZA_TEST_DB="Host=...;Port=...;Database=faiza_<name>;Username=...;Password=..."`; `FAIZA_PG_BIN` points at the PostgreSQL bin directory (`tests/support/environment.mjs`). The database name must match `faiza_<name>`, and `faiza_<name>_test` / `faiza_<name>_restore` must already exist.
 
 ## Architecture
 
-Backend layers (`backend/src`): **Domain** (entities in `Entities/`, one class per file, namespace `FaizaCash.Domain`; `Money`), **Application** (DTO records in `DTOs/`, one record per file, interfaces, pure rules `BalanceRules`/`ShiftRules`/`SettlementRules`/`ReversalRules`, `Texts` for PDF/CSV localisation, `MoneyWords`), **Infrastructure** (`CashDb` EF Core context, migrations, `LedgerService`, `BalanceService`, `BackupService`/`BackupCrypto`, `PdfReport` on QuestPDF, identity/2FA), **Api** (Minimal API), **Migrator** (applies migrations in production).
+Backend layers (`backend/src`): **Domain** (entities in `Entities/`, one class per file, namespace `FaizaDistribution.Domain`; `Money`), **Application** (DTO records in `DTOs/`, one record per file, interfaces, pure rules `BalanceRules`/`ShiftRules`/`SettlementRules`/`ReversalRules`, `Texts` for PDF/CSV localisation, `MoneyWords`), **Infrastructure** (`CashDb` EF Core context, migrations, `LedgerService`, `BalanceService`, `BackupService`/`BackupCrypto`, `PdfReport` on QuestPDF, identity/2FA), **Api** (Minimal API), **Migrator** (applies migrations in production).
 
 - **Endpoints** are partial methods of one static class `ApiEndpoints`, one file per area in `Api/Controllers/*Endpoints.cs`, wired in `MapCashApi` (`ApiEndpoints.cs`). A few areas (`ReportEndpoints`, `AuditEndpoints`, `DirectoryEndpoints`, `RecoveryEndpoints`) are separate extension classes. Errors are thrown as `BusinessException(message, status)` and turned into ProblemDetails by `Middleware/RequestMiddleware.cs`, which also maps PostgreSQL serialization (40001/40P01) and unique (23505) errors to 409. Error texts are Russian and are shown to users as-is; the frontend translates them with `t(p.detail)`.
 - **Money**: `decimal` / `numeric(18,2)`; JSON serializes decimals as strings (`DecimalStringConverter`), so tests compare `'100.10'`. Validate amounts with `Money.IsValid` (document amounts > 0) or `Money.IsValidBalance` (balances may be 0).

@@ -42,7 +42,7 @@
 
 | Файл | Правило |
 |---|---|
-| `backend/src/FaizaCash.Api/Program.cs` | Не менять. Модуль подключается своим extension-методом |
+| `backend/src/FaizaDistribution.Api/Program.cs` | Не менять. Модуль подключается своим extension-методом |
 | `Infrastructure/DependencyInjection.cs` | Одна строка `services.AddXxx()` на модуль |
 | `Api/Controllers/ApiEndpoints.cs` (`MapCashApi`) | Одна строка `app.MapXxxApi()` на модуль |
 | `Infrastructure/Persistence/CashDb.cs` | Только новые `DbSet` и `ApplyConfigurationsFromAssembly`; изменения существующих сущностей — через заявку |

@@ -1,5 +1,9 @@
 # FAIZA Distribution Company 10.0.0
 
+**Enterprise Management System** — касса, банк, казначейство, задолженности, закупки, склад, продажи, логистика, маркетинг, аналитика и локальный AI-ассистент для дистрибьютора ООО «Фаиза».
+
+[![Verify](https://github.com/abdullo-yakubov/Faiza-Distribution-Company/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/abdullo-yakubov/Faiza-Distribution-Company/actions/workflows/verify.yml)
+
 [Состояние приёмки V10](docs/v10/FINAL_READINESS_REPORT.md) · [Результаты тестов](docs/v10/FINAL_TEST_RESULTS.md)
 
 Система кассового учёта ООО «Фаиза». React 19 и Vite 7 обращаются к ASP.NET Core API. Слой Domain описывает кассы и документы, Application содержит контракты и финансовые правила, Infrastructure сохраняет операции через EF Core и Npgsql. Migrator обновляет схему PostgreSQL.
@@ -20,14 +24,27 @@
 
 | Каталог | Содержимое |
 |---|---|
-| backend/src/FaizaCash.Domain | Сущности и правила денежных сумм |
-| backend/src/FaizaCash.Application | Контракты, правила остатков, смен, сторно и задолженностей |
-| backend/src/FaizaCash.Infrastructure | EF Core, миграции, проведение документов, PDF, резервные копии |
-| backend/src/FaizaCash.Api/Controllers | API, по одному файлу на раздел |
+| backend/src/FaizaDistribution.Domain | Сущности и правила денежных сумм |
+| backend/src/FaizaDistribution.Application | Контракты, правила остатков, смен, сторно и задолженностей |
+| backend/src/FaizaDistribution.Infrastructure | EF Core, миграции, проведение документов, PDF, резервные копии |
+| backend/src/FaizaDistribution.Api/Controllers | API, по одному файлу на раздел |
 | frontend/src/pages | Страницы интерфейса |
 | frontend/src/i18n | Таджикский перевод |
 | tests | Проверки API на PostgreSQL |
 | scripts | Настройка, запуск, учебные данные, резервные копии |
+
+## Совместимость после переименования
+
+Проекты, сборки, пространства имён и solution называются `FaizaDistribution.*`, пакет интерфейса — `faiza-distribution-company`. Ради существующих данных намеренно сохранены прежние технические идентификаторы:
+
+| Идентификатор | Значение | Почему не изменён |
+|---|---|---|
+| Имя приложения Data Protection | `FaizaCash` | Иначе не расшифруются секреты 2FA и ссылки восстановления пароля |
+| Назначения протекторов | `FaizaCash.TwoFactorSecret.v1`, `FaizaCash.EmailPasswordRecovery.v2` | То же |
+| JWT Issuer / Audience по умолчанию | `FaizaCash` | Действующие токены и конфигурации развёртываний |
+| Имя проекта Compose и томов | `faiza-cash`, база `faiza_cash` | Существующие тома с данными, копиями и ключами |
+| Идентификаторы миграций EF Core | без изменений | Таблица `__EFMigrationsHistory` существующих баз |
+| Издатель TOTP (issuer) | `Faiza Cash` | Под этим именем записи уже добавлены в приложения-аутентификаторы сотрудников |
 
 ## Правила учёта
 
@@ -44,14 +61,27 @@
 
 Установите .NET SDK 10.0.203, Node.js 22 и PostgreSQL 18 с клиентскими утилитами. Локальные скрипты ожидают PostgreSQL в стандартном каталоге Program Files и сервер на порту 5432. Команды выполняются из корня репозитория.
 
-1. Выполните `dotnet build backend/FaizaDistribution.sln` и `npm --prefix frontend ci`.
-2. При первой установке запустите `node scripts/configure-local.mjs` и передайте пароль локального администратора PostgreSQL через стандартный ввод. Скрипт создаёт отдельную роль, базу разработки и базы с суффиксами _test и _restore. Сохраните сгенерированный файл .runtime/local.json на машине демонстрации. Повторный запуск создаёт новые базы и заменяет этот файл.
-3. Запустите `node scripts/run-local.mjs`. API разработки применяет миграции при запуске. Проверьте http://localhost:5080/health.
-4. Во втором терминале выполните `npm --prefix frontend run dev` и откройте адрес, выведенный Vite. Для учебных данных на новой базе выполните `node scripts/seed-demo.mjs --bootstrap`: скрипт сменит начальный пароль и запишет новый в .runtime/local.json. Начальные данные для входа администратора находятся в .runtime/local.json. При первом входе задайте новый пароль.
+Единые команды (из корня репозитория):
+
+| Команда | Действие |
+|---|---|
+| `npm run setup` | Проверяет .NET SDK, Node.js и утилиты PostgreSQL, ставит зависимости, собирает backend |
+| `npm run dev` | Запускает PostgreSQL (если настроен отдельный кластер), API на http://localhost:5080 и интерфейс на http://127.0.0.1:5173 |
+| `npm run stop` | Останавливает API и интерфейс, запущенные `npm run dev`; `npm run stop -- --db` также останавливает отдельный кластер PostgreSQL. Данные не удаляются |
+| `npm run build` | Release-сборка backend и production-сборка интерфейса |
+| `npm run test:all` | Сборка, xUnit, frontend-тесты и все API-наборы на PostgreSQL |
+| `npm run verify` | `test:all` и браузерный сценарий рабочего дня |
+
+Первая установка:
+
+1. `npm run setup`.
+2. `node scripts/configure-local.mjs` — передайте пароль администратора PostgreSQL через стандартный ввод. Скрипт создаёт отдельную роль, базу разработки и базы с суффиксами _test и _restore и сохраняет игнорируемый файл .runtime/local.json. Повторный запуск создаёт новые базы и заменяет этот файл. Вместо службы PostgreSQL можно использовать отдельный кластер: опишите его в .runtime/postgres.json (`bin`, `data`, `comspec`), и `npm run dev` будет запускать его сам.
+3. `npm run dev`. API разработки применяет новые миграции при запуске, существующие данные не сбрасываются. Проверка: http://localhost:5080/health.
+4. Учебные данные на новой базе: `node scripts/seed-demo.mjs --bootstrap` (сменит начальный пароль администратора и запишет его в .runtime/local.json), затем `FAIZA_DEMO=1 node scripts/seed-demo-v81.mjs` — демонстрационные сотрудники всех ролей. Пароли генерируются случайно и хранятся только в игнорируемых .runtime/demo-credentials.json и .runtime/demo-users.json.
 
 Для контейнерной среды подготовьте локальный .env по .env.example и выполните `docker compose up --build`. Интерфейс доступен на http://localhost:8085. Для проверки одного только описания сервисов выполните `docker compose config --quiet`.
 
-При запуске существующей установки из переименованной папки сохраните исходное имя проекта Compose. Посмотрите его в `docker compose ls` и передайте в `docker compose -p <имя-существующего-проекта> up --build` или задайте `COMPOSE_PROJECT_NAME` в локальном `.env`. Compose подбирает тома базы, резервных копий и ключей по этому имени.
+В docker-compose.yml имя проекта Compose закреплено как `faiza-cash`, поэтому после переименования папки в Faiza-Distribution-Company подключаются прежние тома базы, резервных копий и ключей. Для docker-compose.production.yml используйте имя, под которым установка уже работает (`docker compose ls`), через `-p <имя>` или `COMPOSE_PROJECT_NAME`.
 
 ## Проверки
 

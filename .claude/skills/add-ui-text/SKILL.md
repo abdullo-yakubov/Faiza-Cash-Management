@@ -15,7 +15,7 @@ Russian is the source language and the dictionary key. Tajik translations need p
 **Server error messages.** Endpoints return Russian text in `BusinessException` or `Results.Problem`. The frontend shows `t(detail)`, so a message needs a Tajik entry in the frontend dictionary to appear translated; without one it stays Russian.
 
 **PDF, CSV and audit texts (`backend/src`).**
-1. Use `T("...")` from `FaizaCash.Application.Texts` and add the pair to the dictionary in `Application/Services/Texts.cs`. Format strings use `{0}` placeholders: `T("Касса №{0}", id)`.
+1. Use `T("...")` from `FaizaDistribution.Application.Texts` and add the pair to the dictionary in `Application/Services/Texts.cs`. Format strings use `{0}` placeholders: `T("Касса №{0}", id)`.
 2. `TextsTests` scans `PdfReport.cs`, `ReportEndpoints.cs`, `RepresentativeReportEndpoints.cs` and `ShiftReportEndpoints.cs`; add a new report file to its list.
 3. Audit action names live in `AuditEndpoints.Actions` (Russian); the frontend translates them with `t()`.
-4. Run `dotnet test backend/tests/FaizaCash.UnitTests`.
+4. Run `dotnet test backend/tests/FaizaDistribution.UnitTests`.

@@ -35,7 +35,7 @@ sql('DROP SCHEMA public CASCADE; CREATE SCHEMA public;');
 
 const base = 'http://127.0.0.1:5081';
 const log = fs.openSync('.runtime/v81-server.log', 'w');
-const server = spawn('dotnet', [process.env.FAIZA_API_DLL || 'backend/src/FaizaCash.Api/bin/Debug/net10.0/FaizaCash.Api.dll'], {env: {...process.env, ...cfg}, stdio: ['ignore', log, log]});
+const server = spawn('dotnet', [process.env.FAIZA_API_DLL || 'backend/src/FaizaDistribution.Api/bin/Debug/net10.0/FaizaDistribution.Api.dll'], {env: {...process.env, ...cfg}, stdio: ['ignore', log, log]});
 const results = [];
 let token;
 const request = (path, {method = 'GET', body, auth = token, headers = {}, cookie} = {}) => fetch(base + (path.startsWith('/health') ? '' : '/api') + path, {method,

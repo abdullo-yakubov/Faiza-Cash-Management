@@ -16,7 +16,7 @@ assert.ok(['localhost', '127.0.0.1', '::1'].includes(fields.host), 'Tests requir
 assert.match(fields.database, /^faiza_[a-z0-9]+$/, 'Expected development base name before _test suffix');
 const testDatabase = fields.database + '_test';
 assert.match(testDatabase, /^faiza_[a-z0-9]+_test$/);
-const dll = (process.env.FAIZA_API_DLL||'backend/src/FaizaCash.Api/bin/Debug/net10.0/FaizaCash.Api.dll');
+const dll = (process.env.FAIZA_API_DLL||'backend/src/FaizaDistribution.Api/bin/Debug/net10.0/FaizaDistribution.Api.dll');
 assert.ok(fs.existsSync(dll), 'Build the backend first');
 await new Promise((resolve, reject) => {
   const probe = net.createServer();

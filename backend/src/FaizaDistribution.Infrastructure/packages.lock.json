@@ -278,13 +278,13 @@
           "Microsoft.IdentityModel.Tokens": "8.0.1"
         }
       },
-      "faizacash.application": {
+      "faizadistribution.application": {
         "type": "Project",
         "dependencies": {
-          "FaizaCash.Domain": "[1.0.0, )"
+          "FaizaDistribution.Domain": "[10.0.0, )"
         }
       },
-      "faizacash.domain": {
+      "faizadistribution.domain": {
         "type": "Project"
       }
     }
