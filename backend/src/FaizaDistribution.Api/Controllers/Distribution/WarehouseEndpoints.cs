@@ -11,7 +11,7 @@ public static partial class DistributionApi
     static void MapPartners(RouteGroupBuilder api)
     {
         // Профиль партнёра расширяет существующего контрагента (D-004), второго справочника нет.
-        api.MapGet("/partners", async (string? role, CashDb db, CancellationToken ct) =>
+        api.MapGet("/partners", async (string? role, string? segment, string? channel, CashDb db, CancellationToken ct) =>
         {
             var query = db.Set<PartnerProfile>().AsNoTracking();
             query = role switch
@@ -19,11 +19,20 @@ public static partial class DistributionApi
                 "customer" => query.Where(p => p.IsCustomer), "supplier" => query.Where(p => p.IsSupplier), "manufacturer" => query.Where(p => p.IsManufacturer),
                 null or "" => query, _ => throw new BusinessException("Неизвестная роль партнёра.", 400),
             };
+            if (!string.IsNullOrEmpty(segment)) query = query.Where(p => p.Segment == segment);
+            if (!string.IsNullOrEmpty(channel)) query = query.Where(p => p.Channel == channel);
             return Results.Ok(await query.OrderBy(p => p.Counterparty.Name).Take(1000).Select(p => new
             {
                 p.CounterpartyId, name = p.Counterparty.Name, p.Counterparty.TaxCode, p.Counterparty.Contact, counterpartyActive = p.Counterparty.Active,
-                p.IsCustomer, p.IsSupplier, p.IsManufacturer, p.PaymentTermsDays, p.CreditLimit, p.Status, p.Note,
+                p.IsCustomer, p.IsSupplier, p.IsManufacturer, p.PaymentTermsDays, p.CreditLimit, p.Status, p.Note, p.Segment, p.Channel, p.Region, p.Address,
             }).ToListAsync(ct));
+        }).RequireAuthorization(p => p.RequireRole(PartnerReaders.Split(',')));
+        // V10.1.1: сводка клиентской базы по ABC-сегментам и каналам продаж (для CRM и маркетинга).
+        api.MapGet("/partners/segments", async (CashDb db, CancellationToken ct) =>
+        {
+            var rows = await db.Set<PartnerProfile>().AsNoTracking().Where(p => p.IsCustomer && p.Status == "active")
+                .GroupBy(p => new { p.Segment, p.Channel }).Select(g => new { g.Key.Segment, g.Key.Channel, customers = g.Count() }).ToListAsync(ct);
+            return Results.Ok(new { total = rows.Sum(r => r.customers), items = rows.OrderBy(r => r.Segment ?? "Z").ThenBy(r => r.Channel) });
         }).RequireAuthorization(p => p.RequireRole(PartnerReaders.Split(',')));
         MapPartnerInteractions(api);
         api.MapPut("/partners/{counterpartyId:long}",async (long counterpartyId, PartnerProfileInput x, CashDb db, Audit audit, HttpContext ctx) =>
@@ -34,6 +43,12 @@ public static partial class DistributionApi
                 throw new BusinessException("Проверьте статус, отсрочку (0–365 дней) и кредитный лимит.", 400);
             if (!x.IsCustomer && !x.IsSupplier && !x.IsManufacturer) throw new BusinessException("Выберите хотя бы одну роль партнёра.", 400);
             var note = Optional(x.Note, 500);
+            var segment = Optional(x.Segment, 1)?.ToUpperInvariant();
+            var channel = Optional(x.Channel, 12);
+            if (segment is not (null or "A" or "B" or "C") || channel is not (null or "traditional" or "modern" or "horeca" or "wholesale"))
+                throw new BusinessException("Проверьте сегмент (A, B, C) и канал продаж.", 400);
+            var region = Optional(x.Region, 80);
+            var address = Optional(x.Address, 200);
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             if (!await db.Counterparties.AnyAsync(c => c.Id == counterpartyId, ct)) return Results.NotFound();
             await Lock(db, "dist-partner:" + counterpartyId, ct);
@@ -42,10 +57,11 @@ public static partial class DistributionApi
             row ??= db.Set<PartnerProfile>().Add(new PartnerProfile { CounterpartyId = counterpartyId }).Entity;
             (row.IsCustomer, row.IsSupplier, row.IsManufacturer, row.PaymentTermsDays, row.CreditLimit, row.Status, row.Note, row.UpdatedAt) =
                 (x.IsCustomer, x.IsSupplier, x.IsManufacturer, x.PaymentTermsDays, x.CreditLimit, status, note, DateTime.UtcNow);
+            (row.Segment, row.Channel, row.Region, row.Address) = (segment, channel, region, address);
             await db.SaveChangesAsync(ct);
-            await audit.Add(ctx.UserId(), "dist_partner_saved", "counterparty", counterpartyId, new { created, row.IsCustomer, row.IsSupplier, row.IsManufacturer, row.PaymentTermsDays, row.CreditLimit, row.Status });
+            await audit.Add(ctx.UserId(), "dist_partner_saved", "counterparty", counterpartyId, new { created, row.IsCustomer, row.IsSupplier, row.IsManufacturer, row.PaymentTermsDays, row.CreditLimit, row.Status, row.Segment, row.Channel });
             await tx.CommitAsync(ct);
-            return Results.Ok(new { row.CounterpartyId, row.IsCustomer, row.IsSupplier, row.IsManufacturer, row.PaymentTermsDays, row.CreditLimit, row.Status, row.Note });
+            return Results.Ok(new { row.CounterpartyId, row.IsCustomer, row.IsSupplier, row.IsManufacturer, row.PaymentTermsDays, row.CreditLimit, row.Status, row.Note, row.Segment, row.Channel, row.Region, row.Address });
         }).RequireAuthorization(p => p.RequireRole(Writers.Split(',')));
     }
 
@@ -55,7 +71,7 @@ public static partial class DistributionApi
         {
             var branches = await Branches(ctx, db);
             return Results.Ok(await VisibleWarehouses(db, branches).AsNoTracking().OrderBy(w => w.Code)
-                .Select(w => new { w.Id, w.Code, w.Name, w.BranchId, branch = w.Branch.Name, w.Active }).ToListAsync(ctx.RequestAborted));
+                .Select(w => new { w.Id, w.Code, w.Name, w.BranchId, branch = w.Branch.Name, w.Active, w.Kind, w.VehicleId }).ToListAsync(ctx.RequestAborted));
         }).RequireAuthorization(p => p.RequireRole(StockReaders.Split(',')));
         api.MapPost("/warehouses", async (WarehouseInput x, CashDb db, Audit audit, HttpContext ctx) =>
         {
@@ -67,12 +83,20 @@ public static partial class DistributionApi
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             await Lock(db, "dist-warehouse:" + code, ct);
             if (await db.Set<Warehouse>().AnyAsync(w => w.Code == code, ct)) throw new BusinessException("Склад с таким кодом уже существует.", 409);
-            var row = new Warehouse { BranchId = x.BranchId, Code = code, Name = Name(x.Name, 120), Active = x.Active ?? true };
+            var kind = string.IsNullOrWhiteSpace(x.Kind) ? "stationary" : x.Kind.Trim();
+            if (kind is not ("stationary" or "vehicle") || (kind == "vehicle") != x.VehicleId.HasValue)
+                throw new BusinessException("Для склада машины укажите машину; у склада филиала машины нет.", 400);
+            if (x.VehicleId is { } vehicle)
+            {
+                if (!await db.Set<Vehicle>().AnyAsync(v => v.Id == vehicle && v.Active && v.BranchId == x.BranchId, ct)) throw new BusinessException("Машина не найдена в этом филиале.", 400);
+                if (await db.Set<Warehouse>().AnyAsync(w => w.VehicleId == vehicle, ct)) throw new BusinessException("У этой машины уже есть мобильный склад.", 409);
+            }
+            var row = new Warehouse { BranchId = x.BranchId, Code = code, Name = Name(x.Name, 120), Active = x.Active ?? true, Kind = kind, VehicleId = x.VehicleId };
             db.Set<Warehouse>().Add(row);
             await db.SaveChangesAsync(ct);
-            await audit.Add(ctx.UserId(), "dist_warehouse_saved", "warehouse", row.Id, new { row.Code, row.Name, row.BranchId });
+            await audit.Add(ctx.UserId(), "dist_warehouse_saved", "warehouse", row.Id, new { row.Code, row.Name, row.BranchId, row.Kind, row.VehicleId });
             await tx.CommitAsync(ct);
-            return Results.Created($"/api/distribution/warehouses/{row.Id}", new { row.Id, row.Code, row.Name, row.BranchId, row.Active });
+            return Results.Created($"/api/distribution/warehouses/{row.Id}", new { row.Id, row.Code, row.Name, row.BranchId, row.Active, row.Kind, row.VehicleId });
         }).RequireAuthorization(p => p.RequireRole(Writers.Split(',')));
         api.MapGet("/warehouses/{id:long}/zones", async (long id, HttpContext ctx, CashDb db) =>
         {

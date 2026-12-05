@@ -40,6 +40,7 @@ export const sectionRoles = {
   sales: [A, B, M, U, S, K, L],
   logistics: [A, B, M, U, L],
   marketing: [A, B, M, U, R],
+  equipment: [A, B, M, U, R, S], // EquipmentReaders (EquipmentEndpoints.cs)
   products: [A, B, M, U, K, S, L, R],
   stock: [A, B, M, U, K, S, L],
   stockdocs: [A, B, M, U, K, L],

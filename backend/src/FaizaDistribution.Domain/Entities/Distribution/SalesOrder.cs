@@ -18,6 +18,8 @@ public class SalesOrder
     public DateOnly OrderDate { get; set; }
     public DateOnly? DeliveryDate { get; set; }
     public string Status { get; set; } = "draft";
+    /// <summary>pre_selling — заказ с доставкой со склада филиала; van_selling — продажа с машины в день визита.</summary>
+    public string SalesMode { get; set; } = "pre_selling";
     public decimal TotalAmount { get; set; }
     public string? Note { get; set; }
     public string? CancelReason { get; set; }

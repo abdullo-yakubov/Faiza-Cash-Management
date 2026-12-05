@@ -48,6 +48,7 @@ public static partial class DistributionApi
         MapSales(api);
         MapLogistics(api);
         MapMarketing(api);
+        MapEquipment(api);
     }
 
     internal static string Name(string? value, int max = 160)

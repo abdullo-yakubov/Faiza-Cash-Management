@@ -104,3 +104,16 @@ export const partners = [
 ];
 
 export const sources = [site, 'https://faiza.tj/en', features, infra, 'https://faiza.tj/marketing', partnersPage, 'https://faiza.tj/b2b/ahmadtea', 'https://faiza.tj/b2b/dobry', 'https://faiza.tj/b2b/aviko', 'https://faiza.tj/b2b/ona'];
+
+// Доли продаж по регионам за 2022 год — из презентации компании 2022 года, переданной для дипломного проекта.
+// Исторические данные: не пересчитываются из базы и не описывают текущее положение компании.
+export const sales2022 = {
+  source: t('Презентация ООО «Фаиза», 2022 год'),
+  regions: [
+    {id: 'dushanbe', name: t('Душанбе'), share: 50.66},
+    {id: 'sughd', name: t('Согдийская область'), share: 17.70},
+    {id: 'khatlon', name: t('Хатлонская область'), share: 16.28},
+    {id: 'rrp', name: t('Районы республиканского подчинения'), share: 12.25},
+    {id: 'gbao', name: t('ГБАО'), share: 3.11},
+  ],
+};

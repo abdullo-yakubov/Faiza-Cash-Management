@@ -8,6 +8,9 @@ import {Field} from '../components/ui.jsx';
 import {Dialog} from '../components/Dialog.jsx';
 import {t} from '../i18n/index.js';
 
+// Каналы продаж CRM (V10.1.1); функции, чтобы подпись бралась на текущем языке.
+const channelLabels = {traditional: () => t('Традиционная розница'), modern: () => t('Сетевая розница'), horeca: () => t('HoReCa'), wholesale: () => t('Опт')};
+
 const rowsOf = state => Array.isArray(state.data) ? state.data : [];
 const actionButton = (label, run) => <button type="button" className="button secondary" onClick={run}>{label}</button>;
 
@@ -84,6 +87,7 @@ export function PartnerProfilesPage({parties = [], canManageDistribution}) {
       {key: 'name', label: t('Название')},
       {key: 'roles', label: t('Роли'), render: row =>
         [row.isCustomer && t('Клиент'), row.isSupplier && t('Поставщик'), row.isManufacturer && t('Производитель')].filter(Boolean).join(', ')},
+      {key: 'segment', label: t('Сегмент и канал'), render: row => [row.segment, channelLabels[row.channel]?.()].filter(Boolean).join(', ') || '—'},
       {key: 'paymentTermsDays', label: t('Отсрочка платежа, дней'), numeric: true},
       {key: 'status', label: t('Состояние'), render: row => status(row.status)},
       {key: 'actions', label: t('Действия'), render: row => <>
@@ -100,7 +104,8 @@ export function PartnerProfilesPage({parties = [], canManageDistribution}) {
       serialize={values => ({
         isCustomer: Boolean(values.isCustomer), isSupplier: Boolean(values.isSupplier), isManufacturer: Boolean(values.isManufacturer),
         paymentTermsDays: Number(values.paymentTermsDays), creditLimit: values.creditLimit || null,
-        status: values.status, note: values.note
+        status: values.status, note: values.note,
+        segment: values.segment || null, channel: values.channel || null, region: values.region || null, address: values.address || null
       })}>
       {draft.counterpartyId ? <p>{draft.name}</p> : <OptionField label={t('Контрагент')} name="counterpartyId"
         options={parties.filter(row => row.active && !profiles.some(profile => profile.counterpartyId === row.id))
@@ -115,6 +120,18 @@ export function PartnerProfilesPage({parties = [], canManageDistribution}) {
         <option value="suspended">{t('Приостановлен')}</option>
         <option value="closed">{t('Закрыт')}</option>
       </select></Field>
+      <Field label={t('Сегмент клиента')}><select name="segment" defaultValue={draft.segment ?? ''}>
+        <option value="">{t('Не присвоен')}</option>
+        <option value="A">{t('A — ключевые клиенты')}</option>
+        <option value="B">{t('B — основные клиенты')}</option>
+        <option value="C">{t('C — прочие клиенты')}</option>
+      </select></Field>
+      <Field label={t('Канал продаж')}><select name="channel" defaultValue={draft.channel ?? ''}>
+        <option value="">{t('Не указан')}</option>
+        {Object.entries(channelLabels).map(([value, label]) => <option key={value} value={value}>{label()}</option>)}
+      </select></Field>
+      <Field label={t('Регион')}><input name="region" maxLength={80} defaultValue={draft.region ?? ''}/></Field>
+      <Field label={t('Адрес торговой точки')}><input name="address" maxLength={200} defaultValue={draft.address ?? ''}/></Field>
       <Field label={t('Примечание')}><textarea name="note" maxLength={500} defaultValue={draft.note ?? ''}/></Field>
     </EnterpriseAction>}
   </>;
@@ -623,5 +640,46 @@ export function BudgetsPage({currency = 'TJS', canManageTreasury}) {
       {key: 'variance', label: t('Отклонение'), numeric: true, render: r => <span className={String(r.variance).startsWith('-') ? 'fz-negative' : 'fz-positive'}>{money(r.variance)}</span>, search: () => ''},
       {key: 'percent', label: t('Исполнение'), numeric: true, render: r => r.percent == null ? '—' : <span className="fz-meter"><i style={{width: Math.min(100, Number(r.percent)) + '%'}}/>{String(r.percent).replace('.', ',')}%</span>, search: () => ''}
     ]}/>}
+  </>;
+}
+
+// Торговое оборудование у клиентов (V10.1.1): установка, возврат, ремонт и списание. Сервер проверяет права и версию.
+const equipmentKinds = {fridge: () => t('Холодильник'), showcase: () => t('Витрина'), rack: () => t('Стеллаж'), display: () => t('Дисплей'), other: () => t('Другое')};
+const equipmentStatus = {in_stock: () => t('На складе'), installed: () => t('Установлено'), repair: () => t('В ремонте'), written_off: () => t('Списано')};
+export function EquipmentPage({parties = [], canManageDistribution, roles = []}) {
+  const canManage = canManageDistribution || roles.includes('marketer');
+  const [creating, setCreating] = useState(false), [moving, setMoving] = useState(null);
+  const [branches] = useResource('equipment-branches', signal => canManage ? api('/branches', {signal}) : Promise.resolve([]));
+  const [state, retry] = useResource('trade-equipment', async signal => (await api('/distribution/equipment', {signal})).items);
+  const [customers] = useResource('equipment-customers', signal => canManage ? api('/distribution/partners?role=customer', {signal}) : Promise.resolve([]));
+  return <><DataView state={state} onRetry={retry} title={t('Торговое оборудование')} rowKey={row => row.id}
+    toolbar={canManage && actionButton(t('Добавить оборудование'), () => setCreating(true))}
+    columns={[
+      {key: 'code', label: t('Инвентарный номер')},
+      {key: 'kind', label: t('Вид'), render: row => equipmentKinds[row.kind]?.() || row.kind},
+      {key: 'model', label: t('Модель')},
+      {key: 'branch', label: t('Филиал')},
+      {key: 'customer', label: t('Клиент'), render: row => row.customer || '—'},
+      {key: 'status', label: t('Состояние'), render: row => <Badge>{equipmentStatus[row.status]?.() || row.status}</Badge>},
+      {key: 'installedOn', label: t('Дата установки'), render: row => row.installedOn ? dateText(row.installedOn) : '—'},
+      ...(canManage ? [{key: 'actions', label: t('Действия'), render: row => row.status !== 'written_off' && actionButton(t('Изменить состояние'), () => setMoving(row))}] : [])
+    ]}/>
+    {creating && <EnterpriseAction title={t('Добавить оборудование')} path="/distribution/equipment" onClose={() => setCreating(false)} onSaved={retry}
+      serialize={values => ({...values, branchId: Number(values.branchId), serialNumber: values.serialNumber || null, note: values.note || null})}>
+      <Field label={t('Инвентарный номер')}><input name="code" required maxLength={30}/></Field>
+      <OptionField name="kind" label={t('Вид')} options={Object.entries(equipmentKinds).map(([value, label]) => [value, label()])}/>
+      <Field label={t('Модель')}><input name="model" required maxLength={120}/></Field>
+      <Field label={t('Серийный номер')}><input name="serialNumber" maxLength={60}/></Field>
+      <OptionField name="branchId" label={t('Филиал')} options={rowsOf(branches).map(b => [b.id, b.name])}/>
+      <Field label={t('Примечание')}><textarea name="note" maxLength={500}/></Field>
+    </EnterpriseAction>}
+    {moving && <EnterpriseAction title={t('Изменить состояние') + ': ' + moving.code} path={'/distribution/equipment/' + moving.id + '/move'} onClose={() => setMoving(null)} onSaved={retry}
+      serialize={values => ({action: values.action, version: moving.version, customerId: values.customerId ? Number(values.customerId) : null, date: values.date || null, reason: values.reason || null})}>
+      <OptionField name="action" label={t('Действие')} options={(moving.status === 'in_stock' ? [['install', t('Установить у клиента')], ['repair', t('Передать в ремонт')], ['write_off', t('Списать')]]
+        : moving.status === 'installed' ? [['return', t('Вернуть на склад')], ['repair', t('Передать в ремонт')]] : [['return', t('Вернуть на склад')], ['write_off', t('Списать')]])}/>
+      {moving.status === 'in_stock' && <><OptionField name="customerId" label={t('Клиент')} required={false} options={rowsOf(customers).map(c => [c.counterpartyId, c.name])}/>
+        <Field label={t('Дата установки')}><input name="date" type="date" max={today()} defaultValue={today()}/></Field></>}
+      <Field label={t('Причина или комментарий')}><textarea name="reason" maxLength={500}/></Field>
+    </EnterpriseAction>}
   </>;
 }

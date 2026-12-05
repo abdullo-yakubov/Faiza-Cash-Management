@@ -4,6 +4,8 @@ public class User
 {
     public string? Email { get; set; }
     public string? EmployeeCode { get; set; }
+    public string? Position { get; set; }
+    public string? Phone { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public string? TotpSecret { get; set; }
     public bool TotpEnabled { get; set; }

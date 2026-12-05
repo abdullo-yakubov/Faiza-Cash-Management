@@ -6,6 +6,7 @@ import {PasswordForm} from './Login.jsx';
 import {Loading} from '../components/PageParts.jsx';
 import {dateTimeText} from '../utils/format.js';
 import {t} from '../i18n/index.js';
+import {StatusBadge} from '../components/StatusBadge.jsx';
 
 const historyLabels = {
   login: t('Вход'), login_failed: t('Неудачный вход'), logout: t('Выход'), login_new_device: t('Вход с нового устройства'), two_factor_failed: t('Неверный код 2FA'),
@@ -89,7 +90,7 @@ export function SecurityPage({user, onUser, onNotice, onSignedOut, admin, audito
           <tbody>{sessions.data.map(s => <tr key={s.id}>
             <td><strong>{deviceName(s.userAgent)}</strong>{s.current && <small className="sec-current">{t('Текущее устройство')}</small>}</td>
             <td>{s.ipAddress || '—'}</td><td>{dateTimeText(s.createdAt)}</td><td>{dateTimeText(s.lastActivityAt)}</td>
-            <td><span className={'badge ' + (s.locked ? 'draft' : 'posted')}>{s.locked ? t('Заблокирован') : t('Активен')}</span></td>
+            <td><StatusBadge status={s.locked ? 'blocked' : 'active'}/></td>
             <td className="numeric">{!s.current && <button className="text-btn" disabled={busy} onClick={() => run(async () => { await api('/auth/sessions/' + s.id, {method: 'DELETE'}); reloadSessions(); }, t('Сеанс завершён.'))}>{t('Завершить')}</button>}</td>
           </tr>)}</tbody></table></div>}
     </Section>

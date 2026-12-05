@@ -1,5 +1,5 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
-import {LayoutDashboard, Gauge, Landmark, PiggyBank, BadgeCheck, ShoppingCart, Package, Boxes, ClipboardList, Warehouse, Sparkles, Building, FolderTree, ReceiptText, ClipboardCheck, Clock, ArrowLeftRight, HandCoins, FileText, Building2, Truck, Wallet, Handshake, Tags, History,
+import {LayoutDashboard, UserRound, Refrigerator, Gauge, Landmark, PiggyBank, BadgeCheck, ShoppingCart, Package, Boxes, ClipboardList, Warehouse, Sparkles, Building, FolderTree, ReceiptText, ClipboardCheck, Clock, ArrowLeftRight, HandCoins, FileText, Building2, Truck, Wallet, Handshake, Tags, History,
   UsersRound, Database, Settings, ShieldCheck, LogOut, LockKeyhole, Bell, Search, ArrowLeft, ArrowRight, Sun, Moon, Monitor, ChevronDown, Menu, X, CornerDownLeft,
   ShieldAlert, SearchX, KeyRound, Megaphone, Store, Route, ContactRound} from 'lucide-react';
 import {api} from '../services/api.js';
@@ -8,6 +8,9 @@ import {canSee, erpOnly} from '../app/access.js';
 import {rolesText, dateTimeText, money} from '../utils/format.js';
 import {PasswordInput} from './PasswordInput.jsx';
 import {Brand, ProjectNotice} from './ui.jsx';
+import {Avatar} from './Avatar.jsx';
+import {ProfileDialog} from './ProfileDialog.jsx';
+import {setAvatarVersion, useAvatarSrc} from '../hooks/useAvatar.js';
 import {t, language, languages, locale, switchLanguage} from '../i18n/index.js';
 
 // Разделы меню по направлениям FAIZA V10. Иконки — один набор Lucide: одна метафора на одно понятие.
@@ -25,7 +28,7 @@ export const navigation = [
     ['products', t('Товары'), Package], ['stock', t('Остатки и партии'), Boxes], ['stockdocs', t('Складские документы'), ClipboardList],
     ['warehouses', t('Склады'), Warehouse]]},
   {label: t('Аналитика'), items: [['insights', t('AI-аналитика'), Sparkles], ['reports', t('Отчёты'), FileText]]},
-  {label: t('Дистрибуция'), items: [['logistics', t('Логистика'), Route], ['marketing', t('Маркетинг'), Megaphone]]},
+  {label: t('Дистрибуция'), items: [['logistics', t('Логистика'), Route], ['marketing', t('Маркетинг'), Megaphone], ['equipment', t('Торговое оборудование'), Refrigerator]]},
   {label: t('Настройки'), items: [
     ['company', t('О компании'), Building], ['branches', t('Филиалы'), Building2], ['categories', t('Категории'), FolderTree],
     ['users', t('Сотрудники'), UsersRound], ['audit', t('Журнал аудита'), History], ['backups', t('Резервные копии'), Database],
@@ -114,6 +117,13 @@ export function Header({user, page, route, boxes, theme, onTheme, onGo, onMenu, 
   }, [box?.id, page]);
   const ThemeIcon = theme === 'light' ? Sun : theme === 'dark' ? Moon : Monitor;
   const group = groupOf[page];
+  const [profileOpen, setProfileOpen] = useState(false);
+  const avatarSrc = useAvatarSrc(user.id);
+  useEffect(() => {
+    const controller = new AbortController();
+    api('/profile', {signal: controller.signal, background: true}).then(p => setAvatarVersion(user.id, p.avatar?.version)).catch(() => {});
+    return () => controller.abort();
+  }, [user.id]);
   return <header className="topbar fc-topbar">
     <button className="mobile-menu icon-btn" aria-label={t('Открыть меню')} title={t('Открыть меню')} aria-expanded={menuOpen} onClick={onMenu}><Menu size={20}/></button>
     <div className="fc-history" role="group" aria-label={t('История переходов')}>
@@ -144,18 +154,21 @@ export function Header({user, page, route, boxes, theme, onTheme, onGo, onMenu, 
         {[['light', t('Светлая'), Sun], ['dark', t('Тёмная'), Moon], ['system', t('Как в системе'), Monitor]].map(([id, label, Icon]) =>
           <button key={id} type="button" role="menuitemradio" aria-checked={theme === id} data-close onClick={() => onTheme(id)}><Icon size={16} aria-hidden="true"/>{label}</button>)}
       </Dropdown>
-      <Dropdown className="fc-profile" title={t('Профиль сотрудника')} label={<><span className="avatar small" aria-hidden="true">{user.fullName.slice(0, 1) || '?'}</span><span className="fc-profile-name">{user.fullName}</span></>}>
-        <div className="fc-profile-card"><strong>{user.fullName}</strong><small>{rolesText(user.roles)}</small><small>{user.login}</small></div>
+      <Dropdown className="fc-profile" title={t('Профиль сотрудника')} label={<><Avatar name={user.fullName} src={avatarSrc} size={30}/><span className="fc-profile-name">{user.fullName}</span></>}>
+        <div className="fc-profile-card"><Avatar name={user.fullName} src={avatarSrc} size={44}/><div><strong>{user.fullName}</strong><small>{rolesText(user.roles)}</small><small>{user.login}</small></div></div>
+        <button type="button" role="menuitem" data-close onClick={() => setProfileOpen(true)}><UserRound size={16} aria-hidden="true"/>{t('Мой профиль')}</button>
         <button type="button" role="menuitem" data-close onClick={() => onGo('security')}><ShieldCheck size={16} aria-hidden="true"/>{t('Безопасность')}</button>
         {lockSupported && <button type="button" role="menuitem" data-close onClick={onLock}><LockKeyhole size={16} aria-hidden="true"/>{t('Заблокировать')}<kbd>Ctrl Shift L</kbd></button>}
         <button type="button" role="menuitem" data-close disabled={busy} onClick={onLogout}><LogOut size={16} aria-hidden="true"/>{t('Выйти из системы')}</button>
       </Dropdown>
     </div>
+    {profileOpen && <ProfileDialog user={user} onClose={() => setProfileOpen(false)}/>}
   </header>;
 }
 
 // Экран блокировки: финансовая часть приложения размонтирована, поэтому суммы не остаются в DOM.
 export function LockScreen({user, box, lockedAt, onUnlock, onLogout}) {
+  const lockAvatar = useAvatarSrc(user.id);
   const [error, setError] = useState(''), [busy, setBusy] = useState(false);
   const submit = async event => {
     event.preventDefault();
@@ -168,16 +181,17 @@ export function LockScreen({user, box, lockedAt, onUnlock, onLogout}) {
   };
   return <main className="fc-lock" aria-labelledby="lock-title">
     <section className="fc-lock-card">
-      <Brand/>
-      <span className="fc-lock-icon" aria-hidden="true"><LockKeyhole size={26}/></span>
+      <div className="fc-lock-head"><Brand/><span className="fc-lock-badge"><LockKeyhole size={13} aria-hidden="true"/>{t('Заблокировано')}</span></div>
+      <div className="fc-lock-who">
+        <Avatar name={user.fullName} src={lockAvatar} size={52}/>
+        <div><strong>{user.fullName}</strong><span>{rolesText(user.roles)}</span></div>
+      </div>
       <h1 id="lock-title">{t('Рабочее место заблокировано')}</h1>
-      <dl className="fc-lock-facts">
-        <div><dt>{t('Сотрудник')}</dt><dd>{user.fullName}</dd></div>
-        <div><dt>{t('Роль')}</dt><dd>{rolesText(user.roles)}</dd></div>
-        {box && <div><dt>{t('Касса')}</dt><dd>{box.name}</dd></div>}
-        <div><dt>{t('Заблокировано')}</dt><dd>{dateTimeText(lockedAt)}</dd></div>
-      </dl>
-      <p className="muted">{t('Кассовая смена не закрывается. Финансовые данные скрыты до подтверждения личности.')}</p>
+      <p className="fc-lock-meta">
+        {box && <span><Landmark size={14} aria-hidden="true"/>{box.name}</span>}
+        <span><Clock size={14} aria-hidden="true"/>{dateTimeText(lockedAt)}</span>
+      </p>
+      <p className="fc-lock-note"><ShieldCheck size={16} aria-hidden="true"/>{t('Кассовая смена не закрывается. Финансовые данные скрыты до подтверждения личности.')}</p>
       <form onSubmit={submit}>
         <label className="field"><span>{t('Пароль')}</span><PasswordInput name="password" required maxLength={256} autoComplete="current-password" autoFocus/></label>
         {error && <p className="error" role="alert">{error}</p>}

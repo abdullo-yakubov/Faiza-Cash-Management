@@ -35,3 +35,12 @@ export async function api(path,{method='GET',body,raw=false,retry=true,signal,ba
   return raw ? r.blob() : r.status===204 ? null : r.json();
 }
 export async function download(path,name) { const blob=await api(path,{raw:true}); const url=URL.createObjectURL(blob); const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000); }
+// Двоичное тело (фото профиля). Ответ и ошибки разбираются так же, как в api().
+export async function uploadBinary(path,blob,{retry=true}={}) {
+  let r;
+  try {r=await fetch('/api'+path,{method:'PUT',credentials:'include',headers:{'X-Faiza-Request':'1','X-Faiza-Language':language,'Content-Type':blob.type||'application/octet-stream',...(accessToken?{Authorization:'Bearer '+accessToken}:{})},body:blob});}
+  catch{throw new ApiError(t('Сервер недоступен. Проверьте соединение и повторите попытку.'),0,{},'network');}
+  if(r.status===401&&retry){await refresh();return uploadBinary(path,blob,{retry:false});}
+  if(!r.ok){const p=await r.json().catch(()=>({}));throw new ApiError((p.detail&&t(p.detail))||fallback(r.status)||t('Не удалось выполнить запрос. Повторите попытку.'),r.status,p.errors,p.code);}
+  return r.status===204?null:r.json();
+}

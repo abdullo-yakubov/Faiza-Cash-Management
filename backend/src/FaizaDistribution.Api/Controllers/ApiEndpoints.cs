@@ -21,6 +21,7 @@ public static void MapCashApi(this WebApplication app, IConfiguration configurat
     MapRepresentativeReport(app, configuration);
     MapRepresentativePdf(app);
     MapAuth(app);
+    MapProfile(app);
     MapUser(app, configuration);
     MapReference(app, configuration);
     MapOpening(app);

@@ -3,8 +3,10 @@ import {tgFinance} from './tg-finance.js';
 import {tgV81} from './tg-v81.js';
 import {tgV10} from './tg-v10.js';
 import {tgV82} from './tg-v82.js';
+import {tgV1011} from './tg-v1011.js';
 
 export const tg = {
+  ...tgV1011,
   // V10 идут первыми: уже переведённые строки сохраняют прежний перевод.
   ...tgV82,
   ...tgV10,

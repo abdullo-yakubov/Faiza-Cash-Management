@@ -24,16 +24,16 @@ public sealed class BackupCryptoTests
             Assert.True(BackupCrypto.IsEncrypted(sealedFile));
             BackupCrypto.Decrypt(sealedFile, restored, key);
             Assert.Equal(data, File.ReadAllBytes(restored));
-            Assert.Throws<BusinessException>(() => BackupCrypto.Decrypt(sealedFile, restored, RandomNumberGenerator.GetBytes(32)));
+            Assert.Throws<BusinessException>(() => BackupCrypto.Decrypt(sealedFile, Path.Combine(directory, "wrong-key"), RandomNumberGenerator.GetBytes(32)));
             var bytes = File.ReadAllBytes(sealedFile);
             if (size > 1048576)
             {
                 File.WriteAllBytes(sealedFile, bytes[..(12 + 1048576 + 16)]);
-                Assert.Throws<BusinessException>(() => BackupCrypto.Decrypt(sealedFile, restored, key));
+                Assert.Throws<BusinessException>(() => BackupCrypto.Decrypt(sealedFile, Path.Combine(directory, "truncated"), key));
             }
             bytes[^1] ^= 1;
             File.WriteAllBytes(sealedFile, bytes);
-            Assert.Throws<BusinessException>(() => BackupCrypto.Decrypt(sealedFile, restored, key));
+            Assert.Throws<BusinessException>(() => BackupCrypto.Decrypt(sealedFile, Path.Combine(directory, "tampered"), key));
         }
         finally { Directory.Delete(directory, true); }
     }

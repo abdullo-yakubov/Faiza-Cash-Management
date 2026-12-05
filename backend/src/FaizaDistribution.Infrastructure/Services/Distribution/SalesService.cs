@@ -31,7 +31,7 @@ public sealed class SalesService(CashDb db, IStockService stock, ISettlementServ
 
     public static object View(SalesOrder o) => new
     {
-        o.Id, o.Number, o.CustomerId, o.WarehouseId, o.PriceListId, o.RepresentativeId, o.OrderDate, o.DeliveryDate, o.Status, o.TotalAmount, o.Note, o.CancelReason, o.Version, o.CreatedAt, o.ConfirmedAt,
+        o.Id, o.Number, o.CustomerId, o.WarehouseId, o.PriceListId, o.RepresentativeId, o.OrderDate, o.DeliveryDate, o.Status, o.SalesMode, o.TotalAmount, o.Note, o.CancelReason, o.Version, o.CreatedAt, o.ConfirmedAt,
         lines = o.Lines.OrderBy(l => l.Id).Select(l => new { l.Id, l.ProductId, l.Quantity, l.UnitPrice, l.DiscountPercent, l.Amount, l.ReservedQuantity, l.ShippedQuantity, l.ReturnedQuantity })
     };
 
@@ -57,12 +57,20 @@ public sealed class SalesService(CashDb db, IStockService stock, ISettlementServ
             || x.Lines.Any(l => !Quantity.IsValid(l.Quantity) || l.DiscountPercent is < 0 or > 100 || decimal.Round(l.DiscountPercent, 2) != l.DiscountPercent || l.UnitPrice is { } p && !Money.IsValidBalance(p)))
             throw new BusinessException("Заказ должен содержать уникальные товары, положительное количество, цену до копеек и скидку от 0 до 100 %.", 400);
         var note = DistributionText.Optional(x.Note, 500);
+        var mode = string.IsNullOrWhiteSpace(x.SalesMode) ? "pre_selling" : x.SalesMode.Trim();
+        if (mode is not ("pre_selling" or "van_selling")) throw new BusinessException("Неизвестный режим продажи.", 400);
+        // Van Selling: товар продаётся с машины в день визита, поэтому дата доставки равна дате заказа.
+        var deliveryDate = mode == "van_selling" ? x.OrderDate : x.DeliveryDate;
+        if (mode == "van_selling" && x.DeliveryDate is { } asked && asked != x.OrderDate) throw new BusinessException("При продаже с машины дата доставки совпадает с датой заказа.", 400);
         var saved = await db.SalesOrders.AsNoTracking().Include(o => o.Lines).SingleOrDefaultAsync(o => o.CreatedBy == actor && o.RequestKey == x.RequestKey, ct);
         if (saved is not null)
-            return saved.CustomerId == x.CustomerId && saved.WarehouseId == x.WarehouseId && saved.OrderDate == x.OrderDate && saved.Lines.Count == x.Lines.Count
+            return saved.CustomerId == x.CustomerId && saved.WarehouseId == x.WarehouseId && saved.OrderDate == x.OrderDate && saved.SalesMode == mode && saved.Lines.Count == x.Lines.Count
                 && x.Lines.All(l => saved.Lines.Any(s => s.ProductId == l.ProductId && s.Quantity == l.Quantity && s.DiscountPercent == l.DiscountPercent && (l.UnitPrice is null || l.UnitPrice == s.UnitPrice)))
                 ? (saved, false) : throw new BusinessException("Ключ уже использован для другого запроса.", 409);
         await RequireWarehouse(x.WarehouseId, branches, ct);
+        var kind = await db.Set<Warehouse>().Where(w => w.Id == x.WarehouseId).Select(w => w.Kind).SingleAsync(ct);
+        if (mode == "van_selling" && kind != "vehicle") throw new BusinessException("Продажа с машины оформляется только со склада машины.", 400);
+        if (mode == "pre_selling" && kind == "vehicle") throw new BusinessException("Заказ с доставкой оформляется со склада филиала, а не машины.", 400);
         if (!await db.Set<PartnerProfile>().AnyAsync(p => p.CounterpartyId == x.CustomerId && p.IsCustomer && p.Status == "active" && p.Counterparty.Active, ct))
             throw new BusinessException("Клиент не найден или не активен.", 400);
         if (x.RepresentativeId is { } rep && !await db.Users.AnyAsync(u => u.Id == rep && u.Active, ct)) throw new BusinessException("Торговый представитель не найден.", 400);
@@ -81,12 +89,12 @@ public sealed class SalesService(CashDb db, IStockService stock, ISettlementServ
         var order = new SalesOrder
         {
             Number = $"SO-{x.OrderDate.Year}-{await Numbers.Next(db, "dist:sales_order", x.OrderDate.Year, ct):D6}", CustomerId = x.CustomerId, WarehouseId = x.WarehouseId,
-            PriceListId = x.PriceListId, RepresentativeId = x.RepresentativeId, OrderDate = x.OrderDate, DeliveryDate = x.DeliveryDate, Note = note,
+            PriceListId = x.PriceListId, RepresentativeId = x.RepresentativeId, OrderDate = x.OrderDate, DeliveryDate = deliveryDate, SalesMode = mode, Note = note,
             TotalAmount = lines.Sum(l => l.Amount), RequestKey = x.RequestKey, CreatedBy = actor, Lines = lines
         };
         db.SalesOrders.Add(order);
         await db.SaveChangesAsync(ct);
-        await audit.Add(actor, "sales_order_created", "sales_order", order.Id, new { order.Number, order.CustomerId, order.TotalAmount, lines = lines.Count });
+        await audit.Add(actor, "sales_order_created", "sales_order", order.Id, new { order.Number, order.CustomerId, order.TotalAmount, order.SalesMode, lines = lines.Count });
         await tx.CommitAsync(ct);
         return (order, true);
     }

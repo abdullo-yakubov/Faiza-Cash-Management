@@ -32,10 +32,24 @@ public sealed class AssistantGuardTests
     [InlineData("Какие операции требуют проверки?", "attention_operations")]
     [InlineData("Какие доставки задерживаются?", "delayed_deliveries")]
     [InlineData("Какой остаток денежных средств?", "balance_change")]
-    [InlineData("Где наблюдается кассовый разрыв?", "balance_change")]
+    [InlineData("Где наблюдается кассовый разрыв?", "cash_gap")]
     [InlineData("Какие финансовые риски существуют?", "attention_operations")]
     [InlineData("Какие платежи просрочены?", "overdue_debts")]
     [InlineData("Как изменились доходы и расходы?", "expense_change")]
+    // V10.1.1: пятнадцать контрольных вопросов MASTER PROMPT (раздел 31.3).
+    [InlineData("Почему изменились расходы?", "expense_change")]
+    [InlineData("Какие задолженности просрочены?", "overdue_debts")]
+    [InlineData("Где ожидается кассовый разрыв?", "cash_gap")]
+    [InlineData("Какие филиалы показывают лучшие результаты?", "best_branch")]
+    [InlineData("Какие товары необходимо пополнить?", "restock")]
+    [InlineData("Какие партии скоро просрочатся?", "expiring_lots")]
+    [InlineData("Как изменились продажи?", "sales_change")]
+    [InlineData("Какие расходы выросли?", "expense_change")]
+    [InlineData("Какие клиенты имеют наибольшую задолженность?", "top_debtors")]
+    [InlineData("Какие платежи ожидаются?", "expected_payments")]
+    [InlineData("Как различаются сценарные прогнозы?", "scenario_compare")]
+    [InlineData("Какие операционные риски обнаружены?", "operational_risks")]
+    [InlineData("Какие контрагенты имеют задолженность?", "overdue_debts")]
     public void SpecificationQuestionsAreRouted(string question, string? expected) =>
         Assert.Equal(expected, AssistantGuard.Classify(question));
 

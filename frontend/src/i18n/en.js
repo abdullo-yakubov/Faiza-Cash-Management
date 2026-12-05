@@ -1,8 +1,10 @@
 // English interface translation. Key: Russian text. Accounting terms follow common IFRS/cash-desk usage;
 // see docs/v8.1/LOCALIZATION_REPORT.md for terms pending review.
 import {enV10} from './en-v10.js';
+import {enV1011} from './en-v1011.js';
 
 export const en = {
+  ...enV1011,
   ...enV10,
   "24 ч": "24 h",
   "Проверенные сведения о компании, инфраструктуре и контактах.": "Verified company, infrastructure and contact information.",

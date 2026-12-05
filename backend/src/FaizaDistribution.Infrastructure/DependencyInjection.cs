@@ -58,7 +58,8 @@ public static class DependencyInjection
         services.AddSingleton<AssistantGate>();
         services.AddScoped<AssistantService>();
         services.AddScoped<IDistributionAnalyticsSource, WarehouseAnalyticsSource>();
-        services.AddHttpClient("ollama", client => client.Timeout = TimeSpan.FromSeconds(20));
+        // Предел запроса задаёт Assistant:TimeoutSeconds (1–120 с) в AssistantService; здесь лишь страховочный верхний предел.
+        services.AddHttpClient("ollama", client => client.Timeout = TimeSpan.FromSeconds(125));
         services.AddSingleton<IPdfReport, PdfReport>();
         services.AddDistribution(configuration);
         services.AddAutomation(configuration);

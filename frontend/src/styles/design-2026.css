@@ -1,24 +1,24 @@
 /* ============================================================
    Faiza Cash — визуальный слой 2026. Загружается последним, поверх tokens.css.
-   Идея: «зелёный сомони» (банкнота) + шафран таджикского базара.
+   V10.1.1: палитра Premium Navy & Royal Blue (вдохновлена презентацией FAIZA 2022; не официальный брендбук).
    Unbounded — только заголовки и логотип; Manrope — текст и суммы (табличные цифры).
    Описание и источники фото: docs/DESIGN_2026.md, src/assets/photos/CREDITS.md
    ============================================================ */
 :root {
-  --ink-950: #082419; --ink-900: #0d3326; --ink-800: #12422f; --ink-700: #17543b;
-  --saffron-500: #d6a243; --saffron-400: #e4b863; --saffron-100: #f8edd6; --saffron-700: #8a6114;
-  --bg: #eef2ef; --panel: #ffffff; --surface-2: #f6f8f6;
+  --ink-950: #0b1430; --ink-900: #142343; --ink-800: #1c2f5a; --ink-700: #2a3f86;
+  --saffron-500: #d4b03c; --saffron-400: #ebcc56; --saffron-100: #fdfae7; --saffron-700: #7a5d00;
+  --bg: #f5f7fb; --panel: #ffffff; --surface-2: #f8f9fc;
   --font-display: 'Unbounded Variable', 'Manrope Variable', Arial, sans-serif;
   --radius-lg: 18px; --radius: 12px; --radius-sm: 9px;
-  --shadow-sm: 0 1px 2px #0b2a1f0d, 0 1px 1px #0b2a1f08;
-  --shadow-md: 0 10px 30px -12px #0b2a1f2e, 0 2px 6px #0b2a1f0f;
-  --shadow-lg: 0 30px 60px -20px #04140e59, 0 8px 20px #04140e1f;
+  --shadow-sm: 0 1px 2px #1423430d, 0 1px 1px #14234308;
+  --shadow-md: 0 10px 30px -12px #1423432e, 0 2px 6px #1423430f;
+  --shadow-lg: 0 30px 60px -20px #060b1c59, 0 8px 20px #060b1c1f;
   --ease-out: cubic-bezier(.16, 1, .3, 1);
   --ease-spring: cubic-bezier(.34, 1.4, .64, 1);
 }
 [data-theme=dark] {
-  --bg: #0a1511; --panel: #111f19; --surface-2: #162820;
-  --saffron-100: #3a2e17; --saffron-700: #f0c97c;
+  --bg: #0b1020; --panel: #121a2e; --surface-2: #18223a;
+  --saffron-100: #3a2e17; --saffron-700: #ebcc56;
 }
 
 /* ---- Типографика заголовков ---- */
@@ -37,7 +37,7 @@
 .brand-mark {
   position: relative; width: 42px; height: 42px; border-radius: 13px; transform: none;
   background: linear-gradient(145deg, var(--ink-700), var(--ink-950)); color: var(--saffron-400);
-  box-shadow: inset 0 1px 0 #ffffff26, 0 6px 14px -6px #0d3326aa;
+  box-shadow: inset 0 1px 0 #ffffff26, 0 6px 14px -6px #142343aa;
 }
 .brand-mark::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 1px solid #ffffff14; }
 
@@ -49,7 +49,7 @@
 .fc-sidebar nav a svg { transition: transform var(--dur-slow) var(--ease-spring); }
 .fc-sidebar nav a:hover svg { transform: scale(1.12) rotate(-4deg); }
 .fc-sidebar nav a.active { padding-right: 26px;
-  background: linear-gradient(90deg, var(--ink-900), var(--ink-700)); color: #f2f7f3; box-shadow: 0 8px 18px -10px #0d3326cc;
+  background: linear-gradient(90deg, var(--ink-900), var(--ink-700)); color: #f4f6fc; box-shadow: 0 8px 18px -10px #142343cc;
   animation: fc-nav-in var(--dur-slow) var(--ease-out);
 }
 .fc-sidebar nav a.active svg { color: var(--saffron-400); }
@@ -57,8 +57,8 @@
 .fc-sidebar nav a:hover .fc-nav-icon { color: var(--primary); background: color-mix(in srgb, var(--primary) 14%, var(--panel)); transform: translateY(-1px); }
 .fc-sidebar nav a.active .fc-nav-icon { color: var(--saffron-400); background: #ffffff1c; box-shadow: inset 0 1px 0 #ffffff24; }
 .fc-sidebar nav a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.fc-sidebar nav a.active::after { content: ''; position: absolute; right: 10px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--saffron-400); box-shadow: 0 0 0 3px #e4b86333; }
-[data-theme=dark] .fc-sidebar nav a.active { background: linear-gradient(90deg, #1d5a40, #17473a); color: #f2f7f3; box-shadow: none; }
+.fc-sidebar nav a.active::after { content: ''; position: absolute; right: 10px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--saffron-400); box-shadow: 0 0 0 3px #ebcc5633; }
+[data-theme=dark] .fc-sidebar nav a.active { background: linear-gradient(90deg, #3a4fa8, #24377a); color: #f4f6fc; box-shadow: none; }
 @keyframes fc-nav-in { from { background-position: -40px 0; opacity: .6; transform: translateX(-4px); } to { opacity: 1; transform: none; } }
 
 /* ---- Шапка: поиск слева, касса, справа часы / уведомления / профиль ---- */
@@ -137,9 +137,9 @@
 .fc-menu-panel { border-radius: 16px; padding: 8px; box-shadow: var(--shadow-lg); animation: fc-menu-in 220ms var(--ease-out); }
 @keyframes fc-menu-in { from { opacity: 0; transform: translateY(-6px) scale(.97); } to { opacity: 1; transform: none; } }
 .fc-profile .fc-menu-panel { min-width: 290px; }
-.fc-profile-card { display: flex; align-items: center; gap: 12px; padding: 12px; margin-bottom: 6px; border-bottom: 0; border-radius: 12px; background: linear-gradient(135deg, var(--ink-900), var(--ink-700)); color: #eef6f0; }
+.fc-profile-card { display: flex; align-items: center; gap: 12px; padding: 12px; margin-bottom: 6px; border-bottom: 0; border-radius: 12px; background: linear-gradient(135deg, var(--ink-900), var(--ink-700)); color: #eef1fa; }
 .fc-profile-card .avatar { width: 42px; height: 42px; font-size: 17px; background: #ffffff1a; }
-.fc-profile-card small { color: #c9dccf; }
+.fc-profile-card small { color: #c6cfec; }
 .fc-menu-section { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 4px 6px 10px; }
 .fc-menu-section .fc-menu-title { padding: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }
 .fc-segmented { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); }
@@ -153,11 +153,11 @@
 /* ---- Баннер главной с фото ---- */
 .fc-hero {
   position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--sp-6);
-  min-height: 230px; padding: 34px 36px 30px; margin-bottom: var(--sp-6); border-radius: 24px; color: #f4f8f5; background: var(--ink-900);
+  min-height: 230px; padding: 34px 36px 30px; margin-bottom: var(--sp-6); border-radius: 24px; color: #f4f6fc; background: var(--ink-900);
   box-shadow: var(--shadow-md);
 }
 .fc-hero-photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 30% 50%; transform-origin: 70% 50%; animation: fc-kenburns 24s ease-out both; }
-.fc-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(100deg, #082419f2 0%, #0d3326e0 38%, #0d332680 68%, #0d332633 100%), linear-gradient(0deg, #08241999, transparent 55%); }
+.fc-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(100deg, #0b1430f2 0%, #142343e0 38%, #14234380 68%, #14234333 100%), linear-gradient(0deg, #0b143099, transparent 55%); }
 .fc-hero-body { max-width: 640px; }
 .fc-hero-date { margin: 0 0 10px; font-size: var(--fs-sm); font-weight: 650; color: var(--saffron-400); }
 .fc-hero-date::first-letter { text-transform: uppercase; }
@@ -169,8 +169,8 @@
 .fc-hero-actions .button.secondary { background: #ffffff14; border-color: #ffffff38; color: #fff; backdrop-filter: blur(6px); }
 .fc-hero-actions .button.secondary:hover { background: #ffffff26; border-color: #ffffff55; }
 .fc-hero .fc-hero-actions .button.primary { background: var(--saffron-400); border-color: var(--saffron-400); color: var(--ink-950); }
-.fc-hero .fc-hero-actions .button.primary:hover { background: #efc777; border-color: #efc777; }
-.fc-hero-credit { position: absolute; right: 14px; top: 12px; padding: 3px 9px; border-radius: 999px; background: #08241999; backdrop-filter: blur(4px); font-size: 11px; color: #ffffffcc; }
+.fc-hero .fc-hero-actions .button.primary:hover { background: #f0d672; border-color: #f0d672; }
+.fc-hero-credit { position: absolute; right: 14px; top: 12px; padding: 3px 9px; border-radius: 999px; background: #0b143099; backdrop-filter: blur(4px); font-size: 11px; color: #ffffffcc; }
 @keyframes fc-kenburns { from { transform: scale(1.12); } to { transform: scale(1); } }
 
 /* Хореография загрузки главной: баннер → карточки → графики (один раз при входе на страницу) */
@@ -197,14 +197,14 @@
 .stat-icon { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 11px; background: var(--surface-2); color: var(--expense); }
 .stat-icon { border: 1px solid color-mix(in srgb, currentColor 14%, transparent); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--panel) 80%, transparent); }
 .stat-icon.positive { background: var(--brand-100); color: var(--income); }
-.stat.hero { background: radial-gradient(120% 140% at 100% 0%, var(--ink-700) 0%, var(--ink-900) 55%, var(--ink-950) 100%); border-color: transparent; color: #f2f7f3; }
-.stat.hero::after { border-color: #e4b8631f; }
+.stat.hero { background: radial-gradient(120% 140% at 100% 0%, var(--ink-700) 0%, var(--ink-900) 55%, var(--ink-950) 100%); border-color: transparent; color: #f4f6fc; }
+.stat.hero::after { border-color: #ebcc561f; }
 .stat.hero .stat-icon { background: #ffffff14; color: var(--saffron-400); }
 .stat.hero .live-dot { background: var(--saffron-400); }
 .stat-value { font-weight: 750; letter-spacing: -.02em; }
 
 /* Карточка кассы */
-.cash-symbol { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: linear-gradient(145deg, var(--ink-700), var(--ink-950)); color: var(--saffron-400); box-shadow: 0 6px 14px -8px #0d3326aa; }
+.cash-symbol { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: linear-gradient(145deg, var(--ink-700), var(--ink-950)); color: var(--saffron-400); box-shadow: 0 6px 14px -8px #142343aa; }
 .cash-card { transition: box-shadow var(--dur) var(--ease-out), transform var(--dur) var(--ease-out); }
 .cash-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
 @media (prefers-reduced-motion: reduce) { .cash-card, .cash-card:hover { transition: none; transform: none; } }
@@ -213,11 +213,11 @@
 .panel { border-radius: var(--radius-lg); }
 .filter-strip { border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
 .quick-periods { border-radius: 11px; overflow: hidden; }
-.quick-periods button.selected { background: var(--ink-900); color: #f2f7f3; }
+.quick-periods button.selected { background: var(--ink-900); color: #f4f6fc; }
 [data-theme=dark] .quick-periods button.selected { background: var(--primary); }
 .button { border-radius: 11px; }
-.button.primary { background: linear-gradient(180deg, var(--ink-700), var(--ink-800)); border-color: var(--ink-800); box-shadow: 0 6px 14px -8px #0d3326cc, inset 0 1px 0 #ffffff1f; }
-.button.primary:hover { background: linear-gradient(180deg, #1b6146, var(--ink-700)); border-color: var(--ink-700); }
+.button.primary { background: linear-gradient(180deg, var(--ink-700), var(--ink-800)); border-color: var(--ink-800); box-shadow: 0 6px 14px -8px #142343cc, inset 0 1px 0 #ffffff1f; }
+.button.primary:hover { background: linear-gradient(180deg, #5a6dc8, var(--ink-700)); border-color: var(--ink-700); }
 [data-theme=dark] .button.primary { background: var(--primary); border-color: var(--primary); }
 .button svg { transition: transform var(--dur) var(--ease-spring); }
 .button:hover:not(:disabled) svg { transform: translateX(2px); }
@@ -237,18 +237,18 @@ tbody tr { transition: background var(--dur-fast); }
 /* ---- Вход: фото Памира под зелёной вуалью ---- */
 .login-story { isolation: isolate; background: var(--ink-950); }
 .login-photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: 63% bottom; }
-.login-story::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #071c1be8 0%, #071c1bc2 48%, #071c1b30 100%), linear-gradient(180deg, #071c1b88 0%, transparent 42%, #071c1bd0 100%); }
+.login-story::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #0a1430e8 0%, #0a1430c2 48%, #0a143030 100%), linear-gradient(180deg, #0a143088 0%, transparent 42%, #0a1430d0 100%); }
 .login-story .brand-mark { background: linear-gradient(145deg, #ffffff2e, #ffffff12); color: var(--saffron-400); box-shadow: inset 0 1px 0 #ffffff33; backdrop-filter: blur(6px); }
-.login-story .brand small { color: #d3e4d8; }
+.login-story .brand small { color: #d6dcf0; }
 .story-content h1 { font-size: clamp(44px, 6vw, 92px); line-height: 1; letter-spacing: -.04em; text-shadow: 0 10px 40px #0006; }
 .story-content > * { animation: fc-rise 800ms var(--ease-out) both; }
 .story-content > :nth-child(2) { animation-delay: 120ms; }
 .story-content > :nth-child(3) { animation-delay: 240ms; }
 .story-points li { padding: 10px 14px; border-radius: 12px; background: #ffffff12; border: 1px solid #ffffff28; box-shadow: inset 0 1px 0 #ffffff1f, 0 8px 22px #0002; backdrop-filter: blur(8px); width: max-content; max-width: 100%; }
 .story-points svg { color: var(--saffron-400); }
-.story-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: #c3d7c9 !important; }
+.story-foot { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: #c3cce8 !important; }
 .login-box { animation: fc-rise 600ms var(--ease-out) both; }
-.login-lock { border-radius: 16px; background: linear-gradient(145deg, #234a63, var(--ink-950)); color: var(--saffron-400); border: 1px solid #ffffff25; box-shadow: inset 0 1px 0 #ffffff3d, 0 12px 24px #0004; transform: rotate(-6deg); }
+.login-lock { border-radius: 16px; background: linear-gradient(145deg, #4e61bc, var(--ink-950)); color: var(--saffron-400); border: 1px solid #ffffff25; box-shadow: inset 0 1px 0 #ffffff3d, 0 12px 24px #0004; transform: rotate(-6deg); }
 .login-lock svg { filter: drop-shadow(0 2px 2px #0005); }
 [data-theme=dark] .login-lock { color: var(--saffron-400); }
 .remember-login { display: flex; align-items: center; gap: 10px; margin: -4px 0 var(--sp-4); font-size: var(--fs-sm); color: var(--muted); cursor: pointer; user-select: none; }
@@ -257,7 +257,7 @@ tbody tr { transition: background var(--dur-fast); }
 /* ---- Экран блокировки на фоне гор ---- */
 .fc-lock { position: relative; isolation: isolate; overflow: hidden; background: var(--ink-950); }
 .fc-lock-photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; filter: saturate(.8); animation: fc-kenburns 40s ease-out both; }
-.fc-lock::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(80% 80% at 50% 40%, #0d332680, #082419e6); }
+.fc-lock::before { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(80% 80% at 50% 40%, #14234380, #0b1430e6); }
 .fc-lock-card { border-radius: 24px; border-color: #ffffff2a; background: color-mix(in srgb, var(--panel) 92%, transparent); backdrop-filter: blur(16px); }
 
 /* ---- Адаптивность ---- */

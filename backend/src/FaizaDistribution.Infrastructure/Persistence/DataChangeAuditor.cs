@@ -17,7 +17,7 @@ internal static class DataChangeAuditor
     private static readonly HashSet<string> AuditedFields =
     [
         "Name", "Code", "Active", "FullName", "Currency", "BalanceLimit", "Amount", "Description", "Date", "Type",
-        "Status", "OpeningBalance", "ClosingBalance", "ClosingDifference", "ClosingNote", "ResponsibleId", "CancelReason",
+        "Status", "OpeningBalance", "ClosingBalance", "ClosingDifference", "ClosingNote", "ResponsibleId", "CancelReason", "Position",
     ];
 
     public static AuditEvent[] BuildEvents(ChangeTracker changeTracker, ICurrentActor? actor) =>

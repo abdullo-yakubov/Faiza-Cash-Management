@@ -12,6 +12,7 @@ import './styles/workspace.css';
 import './styles/tokens.css';
 import './styles/brand.css';
 import './styles/design-2026.css';
+import './styles/faiza-navy.css';
 
 function recoveryToken() {
   const [path, query] = window.location.hash.split('?');

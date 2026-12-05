@@ -5,7 +5,7 @@ import {money,records,dateText,today} from '../utils/format';
 import {t,language,switchLanguage} from '../i18n/index.js';
 // Оригинальный логотип FAIZA (орёл, гора, семь звёзд) из public/brand; источник — docs/v10/agent-01/COMPANY_RESEARCH.md.
 // tone="auto" — цветной в светлой теме и белый в тёмной; tone="onDark" — для тёмных панелей.
-export const APP_VERSION='10.1.0';
+export const APP_VERSION='10.1.1';
 export function Brand({tone='auto',meta=true}){return <div className={'brand fz-brand'+(tone==='onDark'?' on-dark':'')}><span className="fz-logo">{tone!=='onDark'&&<img className="fz-logo-light" src="/brand/faiza-logo.svg" alt="FAIZA Distribution Company" width="672" height="207"/>}<img className={tone==='onDark'?'':'fz-logo-dark'} src="/brand/faiza-logo-on-dark.svg" alt={tone==='onDark'?'FAIZA Distribution Company':''} width="672" height="207"/></span>{meta&&<span className="fz-brand-meta"><span>Enterprise Management System</span><small>v{APP_VERSION}</small></span>}</div>}
 export function ProjectNotice({className=''}){return <p className={'fz-project-notice '+className}>{t('Независимый дипломный проект. Не является официальной системой компании.')}</p>}
 export function LanguageButton(){const next=language==='tg'?'Русский':'Тоҷикӣ';return <button type="button" className="text-btn language-button" lang={language==='tg'?'ru':'tg'} onClick={switchLanguage}>{next}</button>}

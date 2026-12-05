@@ -4,6 +4,7 @@ import {routeHash} from '../utils/route.js';
 import {api} from '../services/api.js';
 import {dateText} from '../utils/format.js';
 import {t} from '../i18n/index.js';
+import {StatusBadge} from '../components/StatusBadge.jsx';
 
 const money=(value,c='TJS')=>{
   const raw=String(value??0),negative=raw.startsWith('-'),[whole='0',fraction='']=raw.replace(/^-/, '').split('.');
@@ -144,7 +145,7 @@ export function DashboardPage({onDocument,currency='TJS',boxes=[],categories=[],
       <td><button className="document-btn" type="button" aria-label={t('Открыть документ №')+' '+x.id} onClick={()=>onDocument(x)}>№ {x.id}</button><small>{dateText(x.date)}</small></td>
       <td><strong className={'direction '+x.type}>{x.transfer?t('Перевод'):x.type==='income'?t('Приход'):t('Расход')}</strong><div className="operation-description">{x.description}</div></td>
       <td>{boxName(x.cashboxId)}</td>
-      <td><span className={'badge '+x.status}>{x.status==='posted'?t('Проведена'):t('Черновик')}</span></td>
+      <td><StatusBadge status={x.status==='posted'?'posted':'draft'} label={x.status==='posted'?t('Проведена'):t('Черновик')}/></td>
       <td className={'numeric amount '+x.type}>{x.type==='income'?'+':'−'} {money(x.amount,'').trim()}</td>
     </tr>)}</tbody></table></div>:<p className="empty">{t('Операций пока нет.')}</p>}</section>
     </>}

@@ -50,6 +50,7 @@ public class CashDb(DbContextOptions<CashDb> options, ICurrentActor? actor = nul
     public DbSet<BudgetScenario> BudgetScenarios => Set<BudgetScenario>();
     public DbSet<IntegrationExchange> IntegrationExchanges => Set<IntegrationExchange>();
     public DbSet<IntegrationEvent> IntegrationEvents => Set<IntegrationEvent>();
+    public DbSet<UserAvatar> UserAvatars => Set<UserAvatar>();
 
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
     public DbSet<AuditSeal> AuditSeals => Set<AuditSeal>();
@@ -71,6 +72,7 @@ public class CashDb(DbContextOptions<CashDb> options, ICurrentActor? actor = nul
     public DbSet<MarketingExpense> MarketingExpenses => Set<MarketingExpense>();
     public DbSet<PartnerInteraction> PartnerInteractions => Set<PartnerInteraction>();
     public DbSet<PurchaseOrderLine> PurchaseOrderLines => Set<PurchaseOrderLine>();
+    public DbSet<TradeEquipment> TradeEquipment => Set<TradeEquipment>();
 
     /// <summary>Every save also writes technical <c>data_*</c> audit rows in the same transaction.</summary>
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)

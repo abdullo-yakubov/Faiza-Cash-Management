@@ -15,5 +15,12 @@ public class PartnerProfile
     public decimal? CreditLimit { get; set; }
     public string Status { get; set; } = "active";
     public string? Note { get; set; }
+    /// <summary>ABC-сегмент клиента (A — ключевые, B — основные, C — прочие); null — не присвоен.</summary>
+    public string? Segment { get; set; }
+    /// <summary>Канал продаж: traditional (магазины у дома, базары), modern (сети), horeca, wholesale.</summary>
+    public string? Channel { get; set; }
+    /// <summary>Регион торговой точки (свободный текст справочника регионов).</summary>
+    public string? Region { get; set; }
+    public string? Address { get; set; }
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
 }

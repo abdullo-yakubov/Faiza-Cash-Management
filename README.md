@@ -1,10 +1,12 @@
-# FAIZA Distribution Company 10.1.0
+# FAIZA Distribution Company 10.1.1
 
 **Enterprise Management System** — касса, банк, казначейство, задолженности, закупки, склад, продажи, логистика, маркетинг, аналитика и локальный AI-ассистент для дистрибьютора ООО «Фаиза».
 
 [![Verify](https://github.com/abdullo-yakubov/Faiza-Distribution-Company/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/abdullo-yakubov/Faiza-Distribution-Company/actions/workflows/verify.yml)
 
-[Отчёт о выпуске 10.1](docs/FINAL_V10_1_RELEASE_REPORT.md) · [Руководство к защите](docs/DIPLOMA_DEMO_GUIDE.md) · [Матрица прав](docs/v10/RBAC_MATRIX.md) · [Integration API](docs/INTEGRATION_API.md) · [Состояние приёмки V10](docs/v10/FINAL_READINESS_REPORT.md) · [Результаты тестов](docs/v10/FINAL_TEST_RESULTS.md)
+[Отчёт о выпуске 10.1.1](docs/v10.1.1/FINAL_REPORT.md) · [Журнал реализации 10.1.1](docs/v10.1.1/IMPLEMENTATION_TRACKER.md) · [Отчёт 10.1](docs/FINAL_V10_1_RELEASE_REPORT.md) · [Руководство к защите](docs/DIPLOMA_DEMO_GUIDE.md) · [Матрица прав](docs/v10/RBAC_MATRIX.md) · [Integration API](docs/INTEGRATION_API.md) · [Состояние приёмки V10](docs/v10/FINAL_READINESS_REPORT.md) · [Результаты тестов](docs/v10/FINAL_TEST_RESULTS.md)
+
+Новое в 10.1.1: журнал событий интеграции без пропусков (`/integration/v1/events`), проверка ответов локальной модели по ссылкам на факты, профили и фото сотрудников, «фокус роли» для 9 ролей, CRM-сегменты и каналы, Van Selling, учёт торгового оборудования, оформление Premium Navy & Royal Blue. Подробности — [CHANGELOG](CHANGELOG.md).
 
 Система кассового учёта ООО «Фаиза». React 19 и Vite 7 обращаются к ASP.NET Core API. Слой Domain описывает кассы и документы, Application содержит контракты и финансовые правила, Infrastructure сохраняет операции через EF Core и Npgsql. Migrator обновляет схему PostgreSQL.
 

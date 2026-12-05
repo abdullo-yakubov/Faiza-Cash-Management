@@ -15,7 +15,9 @@ internal sealed class SalesOrderConfiguration : IEntityTypeConfiguration<SalesOr
         {
             t.HasCheckConstraint("CK_DistSalesOrders_Status", "\"Status\" IN ('draft','confirmed','reserved','partially_shipped','shipped','delivered','closed','cancelled')");
             t.HasCheckConstraint("CK_DistSalesOrders_Total", "\"TotalAmount\" >= 0");
+            t.HasCheckConstraint("CK_DistSalesOrders_SalesMode", "\"SalesMode\" IN ('pre_selling','van_selling')");
         });
+        b.Property(x => x.SalesMode).HasMaxLength(12).HasDefaultValue("pre_selling");
         b.Property(x => x.Number).HasMaxLength(40); b.Property(x => x.Status).HasMaxLength(20); b.Property(x => x.Note).HasMaxLength(500); b.Property(x => x.CancelReason).HasMaxLength(500);
         b.Property(x => x.TotalAmount).HasPrecision(18, 2); b.Property(x => x.Version).IsConcurrencyToken();
         b.HasIndex(x => x.Number).IsUnique(); b.HasIndex(x => new { x.CreatedBy, x.RequestKey }).IsUnique(); b.HasIndex(x => new { x.CustomerId, x.Status }); b.HasIndex(x => new { x.WarehouseId, x.Status });

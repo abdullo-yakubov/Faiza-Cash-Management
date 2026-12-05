@@ -96,8 +96,11 @@ for (const [group, role] of [['storekeepers', 'storekeeper'], ['sales_reps', 'sa
   await person(group, role, 1, [boxes[0].id]);
 for (let i = 1; i <= 15; i++) await person('representatives', 'cashier', i, [], `Торговый представитель ${String(i).padStart(2, '0')} (демо)`);
 fs.mkdirSync('.runtime', {recursive: true});
-fs.writeFileSync('.runtime/demo-credentials.json', JSON.stringify(credentials, null, 2));
-console.log('Сотрудники созданы, пароли: .runtime/demo-credentials.json');
+// Тестовые прогоны передают свой путь (FAIZA_DEMO_CREDENTIALS), чтобы не перезаписать пароли демо-стенда.
+const credentialsFile = process.env.FAIZA_DEMO_CREDENTIALS || '.runtime/demo-credentials.json';
+if (!credentialsFile.split(String.fromCharCode(92)).join('/').startsWith('.runtime/')) { console.error('Файл паролей должен находиться в игнорируемом каталоге .runtime/.'); process.exit(1); }
+fs.writeFileSync(credentialsFile, JSON.stringify(credentials, null, 2), {mode: 0o600});
+console.log('Сотрудники созданы, пароли: ' + credentialsFile);
 
 // Справочники.
 const categories = {income: ['Выручка от реализации (демо)', 'Возврат подотчётных средств (демо)', 'Начальный остаток кассы (демо)', 'Поступление от покупателей (демо)'],
@@ -193,6 +196,64 @@ for (let i = 0; i < 40; i++) {
     if (r.ok) stats.allocations++;
   }
 }
+
+// ---------- ERP V10.1.1: склады, машины Van Selling, товары с партиями (FEFO), закупки, CRM-сегменты, заказы, оборудование ----------
+const erp = {warehouses: 0, products: 0, receipts: 0, orders: 0, equipment: 0};
+const productNames = [['DEMO-TEA-100', 'Чай чёрный 100 г (демо)', 540], ['DEMO-TEA-250', 'Чай зелёный 250 г (демо)', 540], ['DEMO-OIL-1L', 'Масло подсолнечное 1 л (демо)', 365],
+  ['DEMO-RICE-5', 'Рис девзира 5 кг (демо)', 720], ['DEMO-MILK-1', 'Молоко 1 л (демо)', 14], ['DEMO-JUICE-1', 'Сок абрикосовый 1 л (демо)', 240],
+  ['DEMO-WATER-05', 'Вода питьевая 0,5 л (демо)', 365], ['DEMO-CHEESE', 'Сыр брынза 400 г (демо)', 30]];
+const lead = staff.managers[0].login;
+const products = [];
+for (const [sku, name, shelfLifeDays] of productNames) {
+  products.push((await as(lead, '/distribution/products', {method: 'POST', body: {sku, name, barcode: null, brandId: null, manufacturerId: null, categoryId: null, baseUnit: 'pcs',
+    storageCondition: shelfLifeDays < 60 ? 'chilled' : 'dry', shelfLifeDays, minStock: 40, weightKg: 0.5, trackLots: true, imageUrl: null, imageSource: null}})).id);
+  erp.products++;
+}
+const suppliers = parties.filter((_, i) => i % 3 === 0), customers = parties.filter((_, i) => i % 3 !== 0);
+const channels = ['traditional', 'modern', 'horeca', 'wholesale'];
+for (const [i, s] of suppliers.entries()) await as(lead, `/distribution/partners/${s.id}`, {method: 'PUT', body: {isCustomer: false, isSupplier: true, isManufacturer: false, paymentTermsDays: 14 + i % 3 * 7, creditLimit: null, status: 'active', note: null}});
+for (const [i, c] of customers.entries()) await as(lead, `/distribution/partners/${c.id}`, {method: 'PUT', body: {isCustomer: true, isSupplier: false, isManufacturer: false, paymentTermsDays: 7 + i % 4 * 7,
+  creditLimit: money(500000 + rand(40) * 50000), status: 'active', note: null, segment: ['A', 'B', 'B', 'C', 'C'][i % 5], channel: channels[i % 4],
+  region: branches[i % branches.length].city, address: `ул. Демонстрационная, ${10 + i}`}});
+const priceList = (await as(lead, '/distribution/price-lists', {method: 'POST', body: {code: 'DEMO-SALE', name: 'Отпускные цены (демо)', kind: 'sale'}})).id;
+for (const [i, product] of products.entries()) await as(lead, '/distribution/prices', {method: 'POST', body: {priceListId: priceList, productId: product, price: money(800 + i * 450), validFrom: days[0]}});
+const plusDays = n => { const d = new Date(today + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+for (const [b, branch] of branches.entries()) {
+  const manager = staff.managers[b].login, code = ['DYU', 'KHU', 'BOK'][b] ?? 'BR' + b;
+  const warehouse = (await as(manager, '/distribution/warehouses', {method: 'POST', body: {branchId: branch.id, code: 'WH-' + code, name: `Склад ${branch.city} (демо)`}})).id;
+  const zone = (await as(manager, `/distribution/warehouses/${warehouse}/zones`, {method: 'POST', body: {code: 'DRY', name: 'Сухой склад', storageCondition: 'dry', kind: 'storage'}})).id;
+  const cell = (await as(manager, `/distribution/warehouses/${warehouse}/locations`, {method: 'POST', body: {zoneId: zone, code: 'A-01'}})).id;
+  const coldZone = (await as(manager, `/distribution/warehouses/${warehouse}/zones`, {method: 'POST', body: {code: 'COLD', name: 'Холодильная камера', storageCondition: 'chilled', kind: 'storage'}})).id;
+  const coldCell = (await as(manager, `/distribution/warehouses/${warehouse}/locations`, {method: 'POST', body: {zoneId: coldZone, code: 'C-01'}})).id;
+  const vehicle = (await as(manager, '/distribution/vehicles', {method: 'POST', body: {branchId: branch.id, plateNumber: `${1000 + b * 111} TJ 0${b + 1}`, model: 'Фургон (демо)', capacityKg: '1500', refrigerated: b === 0}})).id;
+  const van = (await as(manager, '/distribution/warehouses', {method: 'POST', body: {branchId: branch.id, code: 'VAN-' + code, name: `Машина ${branch.city} (демо)`, kind: 'vehicle', vehicleId: vehicle}})).id;
+  erp.warehouses += 2;
+  // Закупка с партиями: часть сроков годности истекает в ближайшие 3 недели — для FEFO и вопроса ассистента о партиях.
+  const supplier = suppliers[b % suppliers.length].id;
+  const po = (await as(manager, '/distribution/purchase-orders', {method: 'POST', body: {supplierId: supplier, warehouseId: warehouse, orderDate: days[2], expectedDate: null, note: null,
+    lines: products.map((productId, i) => ({productId, quantity: 60 + i * 10, unitPrice: money(500 + i * 300)})), requestKey: key()}})).id;
+  await as(manager, `/distribution/purchase-orders/${po}/order`, {method: 'POST'});
+  await as(manager, `/distribution/purchase-orders/${po}/receive`, {method: 'POST', body: {requestKey: key(), date: days[3], reason: null,
+    lines: products.map((productId, i) => ({productId, quantity: 60 + i * 10 - (i % 3 === 0 ? 30 : 0), lotNumber: `L-${code}-${i + 1}`, productionDate: null,
+      expiryDate: plusDays(i === 4 || i === 7 ? 6 + b * 4 : 180 + i * 30), locationId: productNames[i][2] < 60 ? coldCell : cell}))}});
+  erp.receipts++;
+  // Заказы: Pre-selling со склада филиала и Van Selling с машины.
+  const branchCustomers = customers.filter((_, i) => i % branches.length === b).slice(0, 4);
+  for (const [i, customer] of branchCustomers.entries()) {
+    const vanSale = i === 3;
+    await as(manager, '/distribution/sales-orders', {method: 'POST', body: {customerId: customer.id, warehouseId: vanSale ? van : warehouse, priceListId: priceList, representativeId: null,
+      orderDate: today, deliveryDate: vanSale ? null : plusDays(1 + i), note: null, salesMode: vanSale ? 'van_selling' : 'pre_selling',
+      lines: [{productId: products[i], quantity: 5 + i * 3, unitPrice: null, discountPercent: i === 0 ? 5 : 0}, {productId: products[i + 4], quantity: 4, unitPrice: null, discountPercent: 0}], requestKey: key()}});
+    erp.orders++;
+  }
+  // Торговое оборудование: два холодильника у клиентов, витрина на складе.
+  for (const [i, kind] of ['fridge', 'fridge', 'showcase'].entries()) {
+    const item = await as(manager, '/distribution/equipment', {method: 'POST', body: {code: `EQ-${code}-${i + 1}`, kind, model: kind === 'fridge' ? 'Холодильник-витрина 400 л (демо)' : 'Витрина торговая (демо)', serialNumber: `SN-${code}-${100 + i}`, branchId: branch.id, note: null}});
+    if (i < 2 && branchCustomers[i]) await as(manager, `/distribution/equipment/${item.id}/move`, {method: 'POST', body: {action: 'install', version: item.version, customerId: branchCustomers[i].id, date: days[5 + i], reason: null}});
+    erp.equipment++;
+  }
+}
+console.log('ERP:', JSON.stringify(erp));
 
 // События безопасности: неудачные входы и ручная блокировка рабочего места.
 for (const name of ['demo.cashier1', 'demo.unknown']) await raw('/auth/login', {method: 'POST', body: {login: name, password: 'неверный-пароль-1'}});

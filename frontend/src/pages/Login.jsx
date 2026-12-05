@@ -6,7 +6,7 @@ import {Brand, Field, APP_VERSION} from '../components/ui';
 import {PasswordInput} from '../components/PasswordInput';
 import {OtpInput} from '../components/OtpInput.jsx';
 import {t, language, languages, switchLanguage} from '../i18n/index.js';
-import architectureImage from '../assets/photos/distribution-architecture.png';
+import architectureImage from '../assets/photos/distribution-architecture.webp';
 
 function LanguageSwitch() {
   return <div className="auth-languages" role="group" aria-label={t('Язык интерфейса')}>

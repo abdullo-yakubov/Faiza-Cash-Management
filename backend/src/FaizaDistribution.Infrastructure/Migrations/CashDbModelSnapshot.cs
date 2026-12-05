@@ -2309,6 +2309,14 @@ namespace FaizaDistribution.Infrastructure.Migrations
                     b.Property<long>("CounterpartyId")
                         .HasColumnType("bigint");
 
+                    b.Property<string>("Address")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Channel")
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
                     b.Property<decimal?>("CreditLimit")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
@@ -2329,6 +2337,14 @@ namespace FaizaDistribution.Infrastructure.Migrations
                     b.Property<int>("PaymentTermsDays")
                         .HasColumnType("integer");
 
+                    b.Property<string>("Region")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("Segment")
+                        .HasMaxLength(1)
+                        .HasColumnType("character varying(1)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(12)
@@ -2339,8 +2355,14 @@ namespace FaizaDistribution.Infrastructure.Migrations
 
                     b.HasKey("CounterpartyId");
 
+                    b.HasIndex("Segment", "Channel");
+
                     b.ToTable("DistPartnerProfiles", null, t =>
                         {
+                            t.HasCheckConstraint("CK_DistPartnerProfiles_Channel", "\"Channel\" IS NULL OR \"Channel\" IN ('traditional','modern','horeca','wholesale')");
+
+                            t.HasCheckConstraint("CK_DistPartnerProfiles_Segment", "\"Segment\" IS NULL OR \"Segment\" IN ('A','B','C')");
+
                             t.HasCheckConstraint("CK_DistPartnerProfiles_Status", "\"Status\" IN ('active','suspended','closed')");
 
                             t.HasCheckConstraint("CK_DistPartnerProfiles_Terms", "\"PaymentTermsDays\" BETWEEN 0 AND 365 AND (\"CreditLimit\" IS NULL OR \"CreditLimit\" >= 0)");
@@ -3172,6 +3194,13 @@ namespace FaizaDistribution.Infrastructure.Migrations
                     b.Property<Guid>("RequestKey")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("SalesMode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasDefaultValue("pre_selling");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -3208,6 +3237,8 @@ namespace FaizaDistribution.Infrastructure.Migrations
 
                     b.ToTable("DistSalesOrders", null, t =>
                         {
+                            t.HasCheckConstraint("CK_DistSalesOrders_SalesMode", "\"SalesMode\" IN ('pre_selling','van_selling')");
+
                             t.HasCheckConstraint("CK_DistSalesOrders_Status", "\"Status\" IN ('draft','confirmed','reserved','partially_shipped','shipped','delivered','closed','cancelled')");
 
                             t.HasCheckConstraint("CK_DistSalesOrders_Total", "\"TotalAmount\" >= 0");
@@ -3940,6 +3971,83 @@ namespace FaizaDistribution.Infrastructure.Migrations
                     b.ToTable("DistStorageLocations", (string)null);
                 });
 
+            modelBuilder.Entity("FaizaDistribution.Domain.TradeEquipment", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("BranchId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<long?>("CustomerId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateOnly?>("InstalledOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
+                    b.Property<string>("Model")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("SerialNumber")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("BranchId", "Status");
+
+                    b.ToTable("DistTradeEquipment", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_DistTradeEquipment_Kind", "\"Kind\" IN ('fridge','showcase','rack','display','other')");
+
+                            t.HasCheckConstraint("CK_DistTradeEquipment_Placement", "(\"Status\" = 'installed' AND \"CustomerId\" IS NOT NULL AND \"InstalledOn\" IS NOT NULL) OR (\"Status\" <> 'installed' AND \"CustomerId\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_DistTradeEquipment_Status", "\"Status\" IN ('in_stock','installed','repair','written_off')");
+                        });
+                });
+
             modelBuilder.Entity("FaizaDistribution.Domain.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3973,6 +4081,14 @@ namespace FaizaDistribution.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("Phone")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Position")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
                     b.PrimitiveCollection<string[]>("RecoveryCodes")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -4005,6 +4121,44 @@ namespace FaizaDistribution.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("FaizaDistribution.Domain.UserAvatar", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<byte[]>("Data")
+                        .IsRequired()
+                        .HasColumnType("bytea");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("integer");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("UserAvatars", t =>
+                        {
+                            t.HasCheckConstraint("CK_UserAvatars_ContentType", "\"ContentType\" IN ('image/png','image/webp')");
+
+                            t.HasCheckConstraint("CK_UserAvatars_Size", "octet_length(\"Data\") BETWEEN 1 AND 307200");
+                        });
                 });
 
             modelBuilder.Entity("FaizaDistribution.Domain.UserRole", b =>
@@ -4225,10 +4379,20 @@ namespace FaizaDistribution.Infrastructure.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
 
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)")
+                        .HasDefaultValue("stationary");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
+
+                    b.Property<long?>("VehicleId")
+                        .HasColumnType("bigint");
 
                     b.HasKey("Id");
 
@@ -4237,7 +4401,14 @@ namespace FaizaDistribution.Infrastructure.Migrations
                     b.HasIndex("Code")
                         .IsUnique();
 
-                    b.ToTable("DistWarehouses", (string)null);
+                    b.HasIndex("VehicleId")
+                        .IsUnique()
+                        .HasFilter("\"VehicleId\" IS NOT NULL");
+
+                    b.ToTable("DistWarehouses", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_DistWarehouses_Kind", "(\"Kind\" = 'stationary' AND \"VehicleId\" IS NULL) OR (\"Kind\" = 'vehicle' AND \"VehicleId\" IS NOT NULL)");
+                        });
                 });
 
             modelBuilder.Entity("FaizaDistribution.Domain.WarehouseZone", b =>
@@ -5572,6 +5743,29 @@ namespace FaizaDistribution.Infrastructure.Migrations
                     b.Navigation("Zone");
                 });
 
+            modelBuilder.Entity("FaizaDistribution.Domain.TradeEquipment", b =>
+                {
+                    b.HasOne("FaizaDistribution.Domain.Branch", null)
+                        .WithMany()
+                        .HasForeignKey("BranchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FaizaDistribution.Domain.Counterparty", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("FaizaDistribution.Domain.UserAvatar", b =>
+                {
+                    b.HasOne("FaizaDistribution.Domain.User", null)
+                        .WithOne()
+                        .HasForeignKey("FaizaDistribution.Domain.UserAvatar", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("FaizaDistribution.Domain.UserRole", b =>
                 {
                     b.HasOne("FaizaDistribution.Domain.Role", "Role")
@@ -5650,6 +5844,11 @@ namespace FaizaDistribution.Infrastructure.Migrations
                         .HasForeignKey("BranchId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("FaizaDistribution.Domain.Vehicle", null)
+                        .WithMany()
+                        .HasForeignKey("VehicleId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Branch");
                 });

@@ -38,7 +38,7 @@ public static class AuditEndpoints
         ["DocumentSequence"]="Нумерация документов",["CashAccess"]="Доступ к кассе",["Currency"]="Валюта",["DocumentType"]="Вид документа",["CashShift"]="Кассовый день",["CashboxOpening"]="Начальный остаток",["audit"]="Журнал аудита",["request"]="Запрос к системе",["OperationApproval"]="Согласование"
     };
     // Модули V10 добавляют свои названия событий и сущностей, не меняя словари выше.
-    static AuditEndpoints(){foreach(var (k,v) in DistributionApi.AuditActions.Concat(ApiEndpoints.FinanceAuditActions))Actions.TryAdd(k,v);foreach(var (k,v) in DistributionApi.AuditEntities.Concat(ApiEndpoints.FinanceAuditEntities))Entities.TryAdd(k,v);}
+    static AuditEndpoints(){foreach(var (k,v) in DistributionApi.AuditActions.Concat(ApiEndpoints.FinanceAuditActions).Concat(ApiEndpoints.ProfileAuditActions))Actions.TryAdd(k,v);foreach(var (k,v) in DistributionApi.AuditEntities.Concat(ApiEndpoints.FinanceAuditEntities))Entities.TryAdd(k,v);}
     public static void MapAudit(this WebApplication app)
     {
         var group=app.MapGroup("/api/audit").RequireAuthorization(p=>p.RequireRole("admin","accountant","manager","auditor"));

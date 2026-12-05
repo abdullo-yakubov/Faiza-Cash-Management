@@ -16,7 +16,8 @@ public sealed class AssistantSettings
     /// <summary>Local Ollama endpoint, for example http://127.0.0.1:11434. Empty: the language model is off (default).</summary>
     public string? OllamaUrl { get; set; }
     public string Model { get; set; } = "qwen2.5:1.5b-instruct";
-    public int TimeoutSeconds { get; set; } = 20;
+    /// <summary>Модели 4B на CPU отвечают 10–100 с (замер V10.1.1), поэтому по умолчанию 90 с.</summary>
+    public int TimeoutSeconds { get; set; } = 90;
     /// <summary>Parallel model requests: a small server runs one at a time.</summary>
     public int MaxConcurrent { get; set; } = 1;
     public int MaxAnswerTokens { get; set; } = 300;
@@ -57,7 +58,13 @@ public sealed class AssistantService(CashDb db, AnalyticsService analytics, IBal
             "expense_change" => await FromFinance(scope, from, to, ["expense_dynamics", "overspend", "branch_deviation"], "Существенных изменений расходов не найдено.", ct),
             "attention_operations" => await FromFinance(scope, from, to, ["unusual_amount", "possible_duplicate", "cash_gap"], "Операций с необычными суммами и возможных дубликатов за период не найдено.", ct),
             "restock" => await Restock(scope, from, to, ct),
-            "delayed_deliveries" => ("Недостаточно данных: модуль логистики не подключён в этой сборке, сведения о рейсах недоступны.", new List<AssistantFact>(), new List<InsightSource>()),
+            "delayed_deliveries" => await DelayedDeliveries(scope, ct),
+            "cash_gap" => await CashGapAnswer(scope, from, to, ct),
+            "expiring_lots" => await ExpiringLots(scope, from, to, ct),
+            "top_debtors" => await TopDebtors(scope, ct),
+            "expected_payments" => await ExpectedPayments(scope, ct),
+            "scenario_compare" => await ScenarioCompare(scope, from, to, ct),
+            "operational_risks" => await OperationalRisks(scope, from, to, ct),
             "sales_change" => await Sales(scope, from, to, ct),
             "balance_change" => await BalanceChange(scope, from, to, ct),
             _ => throw new InvalidOperationException(intent),
@@ -175,6 +182,126 @@ public sealed class AssistantService(CashDb db, AnalyticsService analytics, IBal
         return (string.Join(" ", parts), facts, sources);
     }
 
+    // ---------- V10.1.1: контрольные вопросы M25. Все расчёты — в C#, в пределах AnalyticsScope. ----------
+
+    /// <summary>Отгрузки без подтверждённой доставки старше планового срока (следующий день после отгрузки) и незавершённые рейсы прошлых дат.</summary>
+    private async Task<(string, List<AssistantFact>, List<InsightSource>)> DelayedDeliveries(AnalyticsScope scope, CancellationToken ct)
+    {
+        var today = Domain.BusinessClock.Today;
+        var due = today.AddDays(-1);
+        var shipments = db.Shipments.AsNoTracking().Where(x => x.DeliveredAt == null && x.Status == "posted" && x.Date < due);
+        var trips = db.DeliveryTrips.AsNoTracking().Where(x => x.CompletedAt == null && x.Status != "completed" && x.Status != "cancelled" && x.Date < today);
+        if (scope.Branches is { } branches)
+        {
+            shipments = shipments.Where(x => db.Set<Domain.Warehouse>().Any(w => w.Id == x.WarehouseId && branches.Contains(w.BranchId)));
+            trips = trips.Where(x => branches.Contains(x.BranchId));
+        }
+        var late = await shipments.OrderBy(x => x.Date).Take(5).Select(x => new { x.Id, x.Number, x.Date, Customer = x.SalesOrder.Customer.Name }).ToListAsync(ct);
+        var lateCount = await shipments.CountAsync(ct);
+        var openTrips = await trips.CountAsync(ct);
+        if (lateCount == 0 && openTrips == 0) return ($"Задержанных доставок на {today:dd.MM.yyyy} нет: все отгрузки старше суток подтверждены, незавершённых рейсов прошлых дат нет.", [], []);
+        var facts = new List<AssistantFact>
+        {
+            new("late_shipments", "Отгрузки без подтверждения доставки дольше суток", lateCount.ToString(Ru), Unit: "count"),
+            new("open_trips", "Незавершённые рейсы прошлых дат", openTrips.ToString(Ru), Unit: "count"),
+        };
+        var sources = late.Select(x => new InsightSource("shipment", x.Id.ToString(Ru), AssistantGuard.Fact($"{x.Number} от {x.Date:dd.MM.yyyy}, {x.Customer}"), null)).ToList();
+        var list = late.Count == 0 ? "" : " Самые давние: " + string.Join("; ", late.Select(x => $"{AssistantGuard.Fact(x.Number)} от {x.Date:dd.MM.yyyy} ({AssistantGuard.Fact(x.Customer)})")) + ".";
+        return ($"Без подтверждения доставки дольше суток: {lateCount} отгрузок; незавершённых рейсов прошлых дат: {openTrips}.{list} Плановый срок — следующий день после отгрузки; GPS-данные не используются.", facts, sources);
+    }
+
+    private async Task<(string, List<AssistantFact>, List<InsightSource>)> CashGapAnswer(AnalyticsScope scope, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var result = await analytics.FinanceAsync(scope, from, to, null, null, ct);
+        if (result.Forecasts.Count == 0) return ("Недостаточно данных для прогноза остатка по вашим кассам.", [], []);
+        var facts = new List<AssistantFact>(); var parts = new List<string>();
+        foreach (var f in result.Forecasts)
+        {
+            if (!f.Gap.Sufficient) { parts.Add($"{f.Currency}: прогноз недоступен — {f.Gap.Reason}"); continue; }
+            facts.Add(new($"lowest_{f.Currency}", $"Минимальный прогнозный остаток за {f.HorizonDays} дней, {f.Currency}", AnalyticsService.Money(f.Gap.LowestBalance), Currency: f.Currency, Unit: "money", Kind: "forecast"));
+            parts.Add(f.Gap.FirstGapDate is { } gap
+                ? $"{f.Currency}: по прогнозу остаток станет отрицательным {gap:dd.MM.yyyy}; минимальный прогнозный остаток {AnalyticsService.Money(f.Gap.LowestBalance)} ({f.Gap.LowestDate:dd.MM.yyyy})."
+                : $"{f.Currency}: кассового разрыва на {f.HorizonDays} дней не ожидается; минимальный прогнозный остаток {AnalyticsService.Money(f.Gap.LowestBalance)} ({f.Gap.LowestDate:dd.MM.yyyy}).");
+            if (f.Gap.FirstGapDate is { } first) facts.Add(new($"gap_date_{f.Currency}", $"Дата прогнозного разрыва, {f.Currency}", first.ToString("dd.MM.yyyy", Ru), Kind: "forecast", Period: first.ToString("dd.MM.yyyy", Ru)));
+        }
+        parts.Add("Это прогноз по статистической модели истории поступлений и расходов, а не факт; реальные проводки не создаются.");
+        return (string.Join(" ", parts), facts, []);
+    }
+
+    private async Task<(string, List<AssistantFact>, List<InsightSource>)> ExpiringLots(AnalyticsScope scope, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var result = await analytics.DistributionAsync(scope, from, to, ct);
+        if (!result.Available) return (result.Reason ?? "Недостаточно данных.", [], []);
+        var risks = result.Expiry.OrderBy(x => x.DaysToExpiry).Take(5).ToArray();
+        if (risks.Length == 0) return ("Партий с риском истечения срока годности не найдено.", [], []);
+        var facts = risks.Select((x, i) => new AssistantFact($"lot_{x.Lot.LotId}", $"{AssistantGuard.Fact(x.Lot.Product)}: партия {x.Lot.LotId}, годна до {x.Lot.ExpiryDate:dd.MM.yyyy}",
+            $"{x.DaysToExpiry} дн., остаток {x.Lot.Quantity.ToString("0.###", Ru)}, под риском {x.AtRisk.ToString("0.###", Ru)}", Unit: "count", Period: x.Lot.ExpiryDate.ToString("dd.MM.yyyy", Ru))).ToList();
+        var text = "Ближайшие сроки годности: " + string.Join("; ", risks.Select(x => $"{AssistantGuard.Fact(x.Lot.Product)} — партия {x.Lot.LotId}, до {x.Lot.ExpiryDate:dd.MM.yyyy} ({x.DaysToExpiry} дн.), остаток {x.Lot.Quantity.ToString("0.###", Ru)}, может не продаться {x.AtRisk.ToString("0.###", Ru)}")) + ". Ожидаемые продажи оценены по средней отгрузке; партии отбираются по FEFO.";
+        return (text, facts, risks.Select(x => new InsightSource("lot", x.Lot.LotId.ToString(Ru), AssistantGuard.Fact(x.Lot.Product), null)).ToList());
+    }
+
+    private IQueryable<Domain.Settlement> VisibleSettlements(AnalyticsScope scope) =>
+        scope.Branches is { } branches ? db.Settlements.AsNoTracking().Where(x => x.BranchId == null || branches.Contains(x.BranchId.Value)) : db.Settlements.AsNoTracking();
+
+    private async Task<(string, List<AssistantFact>, List<InsightSource>)> TopDebtors(AnalyticsScope scope, CancellationToken ct)
+    {
+        if (!scope.CanViewDebts) return ("Просмотр задолженностей недоступен для вашей роли.", [], []);
+        var rows = await VisibleSettlements(scope).Where(x => x.Direction == "receivable" && (x.Status == "open" || x.Status == "partially_paid"))
+            .GroupBy(x => new { x.CounterpartyId, x.Counterparty.Name })
+            .Select(g => new { g.Key.CounterpartyId, g.Key.Name, Debt = g.Sum(x => x.TotalAmount - x.PaidAmount), Count = g.Count() })
+            .OrderByDescending(x => x.Debt).Take(5).ToListAsync(ct);
+        if (rows.Count == 0) return ("Открытой дебиторской задолженности нет.", [], []);
+        var currency = await db.Organizations.AsNoTracking().Select(x => x.Currency).SingleAsync(ct);
+        var facts = rows.Select(x => new AssistantFact($"debtor_{x.CounterpartyId}", $"{AssistantGuard.Fact(x.Name)}: открытая задолженность, {currency}", AnalyticsService.Money(x.Debt), Currency: currency, Unit: "money")).ToList();
+        var text = "Наибольшая открытая дебиторская задолженность: " + string.Join("; ", rows.Select(x => $"{AssistantGuard.Fact(x.Name)} — {AnalyticsService.Money(x.Debt)} {currency} ({x.Count} док.)")) + ".";
+        return (text, facts, rows.Select(x => new InsightSource("counterparty", x.CounterpartyId.ToString(Ru), AssistantGuard.Fact(x.Name), AnalyticsService.Money(x.Debt))).ToList());
+    }
+
+    private async Task<(string, List<AssistantFact>, List<InsightSource>)> ExpectedPayments(AnalyticsScope scope, CancellationToken ct)
+    {
+        if (!scope.CanViewDebts) return ("Просмотр задолженностей недоступен для вашей роли.", [], []);
+        var today = Domain.BusinessClock.Today; var until = today.AddDays(14);
+        var rows = await VisibleSettlements(scope).Where(x => (x.Status == "open" || x.Status == "partially_paid") && x.DueDate >= today && x.DueDate <= until)
+            .GroupBy(x => x.Direction).Select(g => new { Direction = g.Key, Amount = g.Sum(x => x.TotalAmount - x.PaidAmount), Count = g.Count() }).ToListAsync(ct);
+        var currency = await db.Organizations.AsNoTracking().Select(x => x.Currency).SingleAsync(ct);
+        var span = $"{today:dd.MM.yyyy}–{until:dd.MM.yyyy}";
+        decimal Sum(string d) => rows.Where(r => r.Direction == d).Sum(r => r.Amount);
+        int Count(string d) => rows.Where(r => r.Direction == d).Sum(r => r.Count);
+        var facts = new List<AssistantFact>
+        {
+            new("expected_inflow", $"Ожидаемые поступления от клиентов {span}, {currency}", AnalyticsService.Money(Sum("receivable")), Currency: currency, Unit: "money", Period: span),
+            new("expected_outflow", $"Предстоящие платежи поставщикам {span}, {currency}", AnalyticsService.Money(Sum("payable")), Currency: currency, Unit: "money", Period: span),
+        };
+        return ($"С {today:dd.MM.yyyy} по {until:dd.MM.yyyy} по срокам задолженностей ожидаются поступления {AnalyticsService.Money(Sum("receivable"))} {currency} ({Count("receivable")} док.) и платежи поставщикам {AnalyticsService.Money(Sum("payable"))} {currency} ({Count("payable")} док.). Учитываются только открытые задолженности со сроком в этом окне.", facts, []);
+    }
+
+    private async Task<(string, List<AssistantFact>, List<InsightSource>)> ScenarioCompare(AnalyticsScope scope, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var scenarios = await db.BudgetScenarios.AsNoTracking().Where(x => x.Active).OrderBy(x => x.Id).ToListAsync(ct);
+        var result = await analytics.FinanceAsync(scope, from, to, null, null, ct);
+        var forecast = result.Forecasts.FirstOrDefault(f => f.Income.Sufficient && f.Expense.Sufficient);
+        if (scenarios.Count == 0 || forecast is null) return ("Недостаточно данных: нужны активные сценарии и достаточная история поступлений и расходов для прогноза.", [], []);
+        var inflow = (decimal)forecast.Income.Values.Sum(); var outflow = (decimal)forecast.Expense.Values.Sum();
+        var facts = new List<AssistantFact>(); var parts = new List<string>();
+        foreach (var x in scenarios)
+        {
+            var closing = Math.Round(forecast.CurrentBalance + inflow * x.InflowFactor - outflow * x.OutflowFactor, 2, MidpointRounding.ToEven);
+            facts.Add(new($"scenario_{x.Code}", $"Сценарий «{AssistantGuard.Fact(x.Name)}»: остаток через {forecast.HorizonDays} дней, {forecast.Currency}", AnalyticsService.Money(closing), Currency: forecast.Currency, Unit: "money", Kind: "forecast"));
+            parts.Add($"«{AssistantGuard.Fact(x.Name)}» (поступления × {x.InflowFactor.ToString("0.0000", CultureInfo.InvariantCulture)}, расходы × {x.OutflowFactor.ToString("0.0000", CultureInfo.InvariantCulture)}) — {AnalyticsService.Money(closing)} {forecast.Currency}");
+        }
+        return ($"Прогноз остатка через {forecast.HorizonDays} дней ({forecast.Currency}, текущий остаток {AnalyticsService.Money(forecast.CurrentBalance)}): " + string.Join("; ", parts) + ". Метод: статистический прогноз поступлений и расходов, умноженный на коэффициенты сценария; это план, а не факт. Подробный расчёт с плановыми платежами — в разделе «Сценарии».", facts, []);
+    }
+
+    private async Task<(string, List<AssistantFact>, List<InsightSource>)> OperationalRisks(AnalyticsScope scope, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var finance = await analytics.FinanceAsync(scope, from, to, null, null, ct);
+        var items = finance.Insights.Where(x => x.Code is "cash_gap" or "unusual_amount" or "possible_duplicate" || scope.CanViewDebts && x.Code is "overdue_receivables" or "overdue_payables").ToList();
+        var distribution = await analytics.DistributionAsync(scope, from, to, ct);
+        if (distribution.Available) items.AddRange(distribution.Insights.Where(x => x.Code is "stockout_risk" or "expiry_risk"));
+        var ranked = items.OrderBy(x => x.Severity switch { "critical" => 0, "high" => 1, "warning" => 2, "medium" => 3, _ => 4 }).Take(6).ToArray();
+        return ranked.Length == 0 ? ("Существенных операционных рисков за период не обнаружено.", [], []) : Summarize(ranked);
+    }
+
     private static (string, List<AssistantFact>, List<InsightSource>) Summarize(IReadOnlyList<Insight> items)
     {
         // Аналитические сигналы — не доказанные причины (Kind = signal).
@@ -198,6 +325,7 @@ public sealed class AssistantService(CashDb db, AnalyticsService analytics, IBal
             {
                 model = settings.Model,
                 stream = false,
+                think = false,
                 format = AssistantAnswerValidator.Schema,
                 options = new { temperature = 0.1, num_predict = settings.MaxAnswerTokens, num_ctx = 4096 },
                 messages = new object[]

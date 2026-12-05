@@ -14,8 +14,8 @@
 | D-102 | P0 | `/integration/v1/payments` использует Id документа как курсор и пропускает поздно проведённый черновик | Новые: `Domain/Entities/IntegrationEvent.cs`, `Persistence/Configurations/IntegrationEventConfiguration.cs`, `Services/IntegrationOutbox.cs`, миграция `20261205163934_V1011IntegrationOutbox`. Изменены: `CashDb.cs`, `Controllers/IntegrationEndpoints.cs` | `tests/v101.mjs`, раздел D-102: сценарий «A — черновик, B проведён, клиент получил B, A проведён позже — клиент получает A»; повтор с тем же курсором; постраничная выборка по одному; 6 параллельных проведений; откат неудачного проведения без события; сторно как отдельное событие; неизменяемость событий в БД; изоляция филиалов | VERIFIED |
 | D-103 | P1 | Журнал обмена `/exchanges` не ограничен филиалами | `Controllers/IntegrationEndpoints.cs` | `tests/v101.mjs`: бухгалтер и аудитор филиала 1 не видят задолженность филиала 2 и наоборот; глобальный справочник контрагентов виден; администратор видит всё | VERIFIED |
 | D-104 | P0 | Администратор без финансовой роли мог обходить разделение обязанностей через альтернативные API | `Identity/FinancialDutyPolicy.cs`, `Middleware/AccessMiddleware.cs` (правка предыдущей сессии) | `FinancialDutyPolicyTests` (xUnit), `tests/v81.mjs` | VERIFIED для перечисленных маршрутов. Решения — ниже |
-| D-105 | P0 | Проверка ИИ лишь искала число среди всех фактов | Новые: `Application/Analytics/AssistantFact.cs` (факт с валютой, единицей, филиалом, периодом, направлением, типом), `Application/Analytics/AssistantAnswerValidator.cs`. Изменён `Infrastructure/Analytics/AssistantService.cs` (structured output по JSON-схеме, `factId` в фактах) | `AssistantAnswerValidatorTests` (xUnit, 24 случая); `tests/v101.mjs`: подменная модель возвращает JSON со ссылкой на факт, режимы `misattribute` и `unknownFact` отклоняются | VERIFIED на подменной модели; на реальной Ollama — см. F06/F07 |
-| D-106 | P1 | Документация расходится с кодом | `docs/INTEGRATION_API.md` (v1.1, `/events`, устаревание `/payments`, область видимости журнала) | — | PARTIAL: остальные документы V10.1.1 не обновлены |
+| D-105 | P0 | Проверка ИИ лишь искала число среди всех фактов | Новые: `Application/Analytics/AssistantFact.cs` (факт с валютой, единицей, филиалом, периодом, направлением, типом), `Application/Analytics/AssistantAnswerValidator.cs`. Изменён `Infrastructure/Analytics/AssistantService.cs` (structured output по JSON-схеме, `factId` в фактах) | `AssistantAnswerValidatorTests` (xUnit, 24 случая); `tests/v101.mjs`: подменная модель возвращает JSON со ссылкой на факт, режимы `misattribute` и `unknownFact` отклоняются | VERIFIED на подменной модели; на реальной Ollama — PARTIAL, см. раздел «M25 на реальной модели» |
+| D-106 | P1 | Документация расходится с кодом | `docs/INTEGRATION_API.md` (v1.1, `/events`, устаревание `/payments`, область видимости журнала) Также `README.md` (версия 10.1.1, новое в выпуске), `CHANGELOG.md`, этот журнал | `tests/v1011.mjs`: документ OpenAPI содержит все новые маршруты | PARTIAL: README, CHANGELOG, Integration API и журнал актуальны; архитектура, БД и матрица прав V10 не дополнены новыми таблицами (`UserAvatars`, `DistTradeEquipment`) |
 | D-107 | P1 | CI не проверяет Mailpit, NuGet, миграции, секреты | `.github/workflows/verify.yml`: аудит NuGet с транзитивными пакетами, `dotnet ef migrations has-pending-model-changes`, задание `secrets` (gitleaks по дереву, проверка шаблона `.env.example`), сервис Mailpit и `tests/v811.mjs` | Локально: аудит NuGet — уязвимостей нет; EF — расхождений модели нет; проверка шаблона — проходит. gitleaks локально не запускался (запуск контейнера с доступом к каталогу с `.runtime` не разрешён) | IMPLEMENTED: подтверждение — первый прогон GitHub Actions |
 
 ### D-102: почему курсор не пропускает события
@@ -36,28 +36,59 @@
 
 | ID | Проблема | Изменения | Статус |
 |---|---|---|---|
-| F05 | В `.env.example` задан пароль администратора | Значение `SEED__ADMINPASSWORD` удалено, добавлен комментарий; CI проверяет, что шаблон не содержит значений секретов (без вывода значений в лог) | PARTIAL: история git не проверена (git требует решения владельца из-за «dubious ownership»). Если это значение где-либо использовалось как действующий пароль, его нужно сменить штатным способом (действие владельца) |
+| F05 | В `.env.example` задан пароль администратора | Значение `SEED__ADMINPASSWORD` удалено, добавлен комментарий; CI проверяет, что шаблон не содержит значений секретов (без вывода значений в лог) | PARTIAL. История git проверена (с `safe.directory` только для каталога проекта, значения не выводились): в одном из прошлых коммитов `.env.example` содержал непустой `SEED__ADMINPASSWORD`; файлов `.env`, `.runtime/`, ключей и копий в истории нет. Историю не переписывали (force push запрещён). Если это значение где-либо использовалось как действующий пароль, его нужно сменить штатным способом (действие владельца). Перед изменениями создана и проверена копия `.runtime/git-backup/faiza-20261205-221646-c09ae82.bundle` (`git bundle verify` — ok) |
 
-## Результаты проверок этой сессии
+## Направления A03–A21
+
+| ID | Направление | Что сделано | Проверка | Статус |
+|---|---|---|---|---|
+| A03 | Дизайн Premium Navy & Royal Blue | `styles/faiza-navy.css` (палитра #4E61BC, #142343, #EBCC56, #ABCBD6, #FDFAE7, #F5F7FB, #16845B, #C83B46; подключается последним), зелёные акценты `design-2026.css` переведены на navy | Сборка frontend; визуальная проверка на скриншотах | IMPLEMENTED |
+| A04 | Login и Lock без прокрутки | Экран блокировки переработан (`fc-lock-*`, аватар, подсказка), вход — без прокрутки | `tests/e2e/login-fit.mjs`: 10 размеров окна × светлая/тёмная тема — 20/20 без прокрутки | VERIFIED |
+| A05 | StatusBadge | `components/StatusBadge.jsx`: 17 статусов, единые тона; страницы смен, безопасности и Dashboard переведены | `frontend/tests/render.test.js` | VERIFIED |
+| A06 | Фотографии | `distribution-architecture.webp` на экране входа, строка в `assets/photos/CREDITS.md` с указанием источника | Сборка frontend | IMPLEMENTED |
+| A07 | Профили и аватары | Должность и телефон, фото PNG/WebP до 300 КБ, 32–1024 px; сервер удаляет EXIF/XMP и метаданные, запрещает анимацию; безопасные заголовки выдачи; аудит без байтов изображения | `AvatarImageTests` (xUnit); `tests/v1011.mjs` — 5 тестов A07 | VERIFIED |
+| A08 | Ролевые Dashboard | `components/RoleFocus.jsx`: блок «фокус роли» для 9 ролей на обзоре и на главной ERP-ролей | Сборка, i18n-тест | IMPLEMENTED |
+| A09 | Страница компании | Вкладка «Регионы 2022» (`data/company.js`, `sales2022`) по презентации 2022 г. | Сборка, i18n-тест | IMPLEMENTED |
+| A10 | CRM-сегменты | Сегмент A/B/C, канал (традиционная/сетевая розница, HoReCa, опт), регион, адрес; фильтры и сводка `/distribution/partners/segments` | `tests/v1011.mjs` (CRM) | VERIFIED |
+| A11 | Pre-selling / Van Selling | Склад-машина (`Kind = vehicle`, одна машина — один склад, тот же филиал); режим продажи заказа обязан соответствовать виду склада; продажа с машины — доставка в тот же день; режим входит в сравнение идемпотентности | `tests/v1011.mjs` (2 теста Van Selling) | VERIFIED |
+| A12 | Торговое оборудование | `DistTradeEquipment`, жизненный цикл на складе → у клиента → ремонт → списание с проверкой версии; права маркетолога и менеджера; область филиала; аудит `dist_equipment_*`; страница «Торговое оборудование» | `tests/v1011.mjs` (Equipment) | VERIFIED |
+| A13 | FEFO | Существующий подбор партий по сроку годности V10 не менялся; демо-данные содержат партии с близким сроком | `tests/v10.mjs` 15/15 | VERIFIED (регрессия) |
+| A14 | Закупки, логистика, маркетинг | Модули V10 сохранены; демо-сидер создаёт закупку с частичной приёмкой по партиям, склады, машины и заказы | `tests/v10.mjs` | VERIFIED (регрессия) |
+| A15 | OpenAPI | Документ `/openapi/v1.json` (Development/Test) содержит новые маршруты | `tests/v1011.mjs` (OpenAPI) | VERIFIED |
+| A16 | Локальная модель | HTTP-таймаут клиента Ollama поднят с 20 до 125 с (иначе ответы модели на CPU обрывались и уходили в шаблон); ключевые слова `cash_gap` | См. «M25 на реальной модели» | PARTIAL |
+| A17 | Демо-база | `scripts/seed-demo-v81.mjs` дополнен ERP-блоком: 8 товаров с партиями, сухая и холодильная зоны, склад и машина в каждом филиале, CRM-сегменты, прайс-лист, заказы Pre-selling и Van Selling, торговое оборудование. Пароли — только в `.runtime/demo-credentials.json` | Прогон сидера в `tests/ollama-real.mjs` | IMPLEMENTED |
+| A18 | Локализация RU/TG/EN | `i18n/tg-v1011.js`, `i18n/en-v1011.js` | `frontend/tests/i18n.test.js`. Таджикские строки требуют вычитки носителем языка | VERIFIED (полнота ключей) |
+
+## Результаты проверок
+
+Все API-наборы запускались по одному, против сборки `FAIZA_API_DLL` во временном каталоге (dev-сервер владельца на 5090 не останавливался).
 
 | Проверка | Команда | Результат |
 |---|---|---|
-| xUnit | `dotnet test backend/tests/FaizaDistribution.UnitTests` | 192/192 |
+| xUnit | `dotnet test backend/tests/FaizaDistribution.UnitTests` | 216/216 |
 | Frontend | `npm --prefix frontend test`; `npm --prefix frontend run build` | 20/20; сборка успешна |
 | Сборка API | `dotnet build …Api.csproj -o <scratch>` | 0 ошибок, 0 предупреждений |
-| V10.1 | `node tests/v101.mjs` (`FAIZA_API_DLL` → scratch-сборка) | 31/31 |
+| V10.1.1 | `node tests/v1011.mjs` | 10/10 |
+| V10.1 | `node tests/v101.mjs` | 31/31 (ожидание для «кассового разрыва» исправлено на `cash_gap`) |
+| V10 | `node tests/v10.mjs` | 15/15 |
+| V8.1 | `node tests/v81.mjs` | 19/19 |
 | integration | `node tests/integration.mjs --suite=integration` | 48/48 |
 | security | `node tests/security.mjs` | 23/23 |
 | catalog | `node tests/catalog.mjs` | 92/92 |
 | ledger-integrity | `node tests/ledger-integrity.mjs` | 7/7 |
-| features | `node tests/features.mjs` | пройден (exit 0), включая восстановление копии в отдельную базу |
+| features | `node tests/features.mjs` | 8/8, включая восстановление копии в отдельную базу |
+| Login/Lock | `node tests/e2e/login-fit.mjs` | 20/20 |
 | NuGet audit | `dotnet list … package --vulnerable --include-transitive` | уязвимых пакетов нет |
 | EF model | `dotnet ef migrations has-pending-model-changes` | расхождений нет |
-| v81 | `node tests/v81.mjs` | 19/19 |
-| v10 | `node tests/v10.mjs` | 15/15 |
-| v811 (Mailpit) | `node tests/v811.mjs` | SKIP: локально Mailpit не запущен; в CI добавлен сервис |
+| v811 (Mailpit) | `node tests/v811.mjs` | SKIP локально: Mailpit не запущен; в CI есть сервис |
 
-### D-105 на реальной локальной модели (предварительно)
+`tests/v1011.mjs` подключён в `tests/run-all.mjs` и в CI.
+
+## M25 на реальной модели
+
+M25_PLACEHOLDER
+
+#### D-105 на реальной локальной модели (предварительно)
 
 Модель `qwen-local:4b` (Ollama 0.40.21, Q4_K_M, 4,2 B, CPU, ОЗУ 7,7 ГБ). Использовались тот же системный промпт, JSON-схема и `AssistantAnswerValidator`, что в `AssistantService`, на синтетических фактах. Три вопроса, по три прогона: остаток, лучший филиал, просрочка.
 
@@ -66,6 +97,9 @@
 - Ограничение: валидатор проверяет числа, знак, валюту, филиал, период, направление и причинные формулировки, но не смысл фразы целиком. Например, неудачная формулировка «в филиале TJS» им не ловится.
 - Это не полная приёмка M25: 15 контрольных вопросов через API, роли, филиалы, отключение модели и память на реальной модели не проверялись. M25 остаётся PARTIAL.
 
-## Не начато в этой сессии
+## Не выполнено или требует действий владельца
 
-Направления A03–A21 (дизайн-система, Login/Lock, фотографии, профили и аватары, ролевые Dashboard, страница компании, CRM-сегментация, Pre-selling, Van Selling, торговое оборудование, FEFO, OpenAPI-документация с описаниями, реальная Ollama), F10–F29 (Docker локально, нагрузка, демо-база и аккаунты, скриншоты, коммит, push, защита main, Release, запуск). Статус каждого — NOT_STARTED, если не указано выше.
+- Нагрузочное тестирование, Docker-прогон, скриншоты всех ролевых экранов — не выполнялись в этой сессии.
+- Защита ветки main, тег и Release: `gh` не установлен; требуют прав владельца репозитория на GitHub.
+- Вычитка таджикских переводов носителем языка.
+- Смена пароля, если значение из старого `.env.example` где-либо применялось.

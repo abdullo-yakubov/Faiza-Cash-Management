@@ -4,6 +4,7 @@ import {dateText, money, today} from '../utils/format.js';
 import {Select, boxOptions} from '../components/PageParts.jsx';
 import {ExportButtons, usePeriod} from '../components/Finance.jsx';
 import {t} from '../i18n/index.js';
+import {StatusBadge} from '../components/StatusBadge.jsx';
 
 export function ShiftsPage({boxes, currency = 'TJS', canWrite}) {
   const [box, setBox] = useState(String(boxes[0]?.id || ''));
@@ -61,7 +62,7 @@ export function ShiftsPage({boxes, currency = 'TJS', canWrite}) {
   return <section className="v5-page">
     <div className="v5-toolbar">
       <Select label={t('Касса')} value={box} onChange={setBox} options={boxOptions(boxes)} placeholder=""/>
-      <span className={'badge ' + (current ? 'posted' : 'draft')}>{current ? t('Смена открыта') : t('Смена закрыта')}</span>
+      <StatusBadge status={current ? 'open' : 'closed'} label={current ? t('Смена открыта') : t('Смена закрыта')}/>
     </div>
     {balance !== null && <p>{t('Остаток по документам:')} <strong>{money(balance)} {currency}</strong></p>}
     {canWrite && !current && <form className="v5-form" onSubmit={e => {
@@ -86,7 +87,7 @@ export function ShiftsPage({boxes, currency = 'TJS', canWrite}) {
       <thead><tr><th>{t('Смена')}</th><th>{t('Состояние')}</th><th className="numeric">{t('Открытие')}</th><th className="numeric">{t('Приход')}</th><th className="numeric">{t('Расход')}</th><th className="numeric">{t('По документам')}</th><th className="numeric">{t('Фактически')}</th><th>{t('Расхождение')}</th><th>{t('Сотрудники')}</th></tr></thead>
       <tbody>{rows.map(x => <tr key={x.id}>
         <td><strong>№ {x.id}</strong><small>{dateText(x.date)}</small></td>
-        <td><span className={'badge ' + (x.status === 'open' ? 'posted' : 'draft')}>{x.status === 'open' ? t('Открыта') : t('Закрыта')}</span></td>
+        <td><StatusBadge status={x.status === 'open' ? 'open' : 'closed'}/></td>
         {['opening', 'income', 'expense', 'expected', 'actual'].map(name => <td className="numeric" key={name}>{money(x[name])}</td>)}<td>{money(x.difference)}<small>{x.note}</small></td><td><small>{x.openedBy}</small>{x.closedBy && <small>{x.closedBy}</small>}</td>
       </tr>)}</tbody>
     </table>{!rows.length && <div className="empty">{t('За выбранный период смен нет.')}</div>}</div>
