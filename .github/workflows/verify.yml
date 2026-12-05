@@ -1,4 +1,4 @@
-name: Verify Faiza Cash
+name: Verify FAIZA Distribution Company
 on: [push, pull_request]
 permissions:
   contents: read
@@ -62,6 +62,7 @@ jobs:
       - run: node tests/ledger-integrity.mjs
       - run: node tests/features.mjs
       - run: node tests/v81.mjs
+      - run: node tests/v10.mjs
       - run: npm ci
         working-directory: tests/e2e
       - run: node tests/e2e/workday.mjs

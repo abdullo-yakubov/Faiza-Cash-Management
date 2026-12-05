@@ -1,55 +1,51 @@
 # V10.0 — матрица требований
 
-Дополнение от 5 декабря: интеграция содержит формы управления профилями партнёров, создания товара, заказов, рейсов, автомобилей и кампаний, действия приёмки, проведения складских документов и резервирования, банковские операции и платёжный календарь. Статусы таблицы ниже относятся к исходной базе аудита. Актуальные проверки и пробелы собраны в [FINAL_READINESS_REPORT.md](FINAL_READINESS_REPORT.md).
+Состояние на 5 декабря 2026 после итоговой консолидации (`main`). Подробности проверок — [FINAL_TEST_RESULTS.md](FINAL_TEST_RESULTS.md), итог — [FINAL_READINESS_REPORT.md](FINAL_READINESS_REPORT.md).
 
-Статусы: VERIFIED, PARTIAL, FAILED, BLOCKED, NOT_STARTED, NOT_APPLICABLE (протокол, раздел 14). Процентов готовности нет.
+Статусы: VERIFIED — реализовано и подтверждено тестом или проверкой; PARTIAL — реализовано частично; NOT_STARTED — вне объёма 10.0.0. Процентов готовности нет.
 
-Слои проверки: D — домен, DB — база/миграция, BL — бизнес-логика, API, AU — авторизация, UI, T — тесты, DOC — документация.
-
-Состояние на базе `4d0da53`, аудит AGENT 05 от 04.12.2026. Доказательство «V8.1» означает реализацию в коде, покрытую существующими xUnit и API-сьютами. API-сьюты с БД в аудите V10 **ещё не перезапускались** (см. `agent-05/TEST_RESULTS.md`), поэтому существующие модули пока PARTIAL, а не VERIFIED.
-
-| ID | Модуль | Приоритет | Владелец | Есть в базе | Статус | Доказательства / пробелы |
-|---|---|---|---|---|---|---|
-| M01 | Company Management | P2 | 01 | D, DB (`Organization`) | PARTIAL | Нет UI карточки компании; исследование faiza.tj не проведено |
-| M02 | Branch Management | P1 | 01/02 | D, DB, BL, API, AU, UI (`BranchesPage`) | PARTIAL | V8.1; нужен перезапуск API-сьютов |
-| M03 | Employee Management | P2 | 04 | Пользователи, роли, доступ к кассам (`UsersPage`) | PARTIAL | HR вне объёма (D-005) |
-| M04 | Partner Management | P1 | 03 | `Counterparty` (имя, тип, ИНН, контакт) | PARTIAL | Нет ролей партнёра, договоров, условий оплаты (D-004) |
-| M05 | Manufacturer & Brand | P2 | 03 | — | NOT_STARTED | |
-| M06 | CRM | P3 | 03 | — | NOT_STARTED | |
-| M07 | Cash Management | P0 | 02 | Все слои; триггеры неизменяемости; идемпотентность | PARTIAL | Ядро диплома. xUnit 83/83 на базе; API-сьюты `integration`, `ledger-integrity`, `p0-cases` не перезапущены |
-| M08 | Banking Management | P1 | 02 | — | NOT_STARTED | План 02, п. 2 |
-| M09 | Treasury | P2 | 02 | — | NOT_STARTED | План 02, п. 4 |
-| M10 | Accounts Receivable | P1 | 02 | `Settlement`, `PaymentAllocation`, `DebtsPage` | PARTIAL | Нет aging-отчёта и акта сверки (план 02, п. 5) |
-| M11 | Accounts Payable | P1 | 02 | `Settlement` (направление «мы должны») | PARTIAL | Как M10 |
-| M12 | Approval Workflow | P1 | 02 | `OperationApproval`, `ApprovalsPage` (V8.1) | PARTIAL | Один уровень; нет лимитов по ролям (план 02, п. 3) |
-| M13 | Collection Management | P1 | 02 | `RepresentativeReceipt`, `RepresentativesPage` | PARTIAL | Нет инкассации и «денег в пути» (план 02, п. 6) |
-| M14 | Financial Planning | P3 | 02 | — | NOT_STARTED | Бюджеты, план-факт |
-| M15 | Product Management | P1 | 03 | — | NOT_STARTED | |
-| M16 | Procurement | P2 | 03 | — | NOT_STARTED | Долг поставщику через контракт 02 |
-| M17 | Warehouse Management | P1 | 03 | — | NOT_STARTED | |
-| M18 | Inventory Management | P1 | 03 | — | NOT_STARTED | |
-| M19 | Sales Management | P1 | 03 | — | NOT_STARTED | Долг покупателя и оплата через контракт 02 |
-| M20 | Distribution Management | P2 | 03 | — | NOT_STARTED | |
-| M21 | Logistics Management | P3 | 03 | — | NOT_STARTED | |
-| M22 | Fleet Management | P3 | 03 | — | NOT_STARTED | |
-| M23 | Marketing Management | P3 | 03 | — | NOT_STARTED | |
-| M24 | Business Intelligence | P2 | 04 | `DashboardEndpoints`, `DashboardPage` (Recharts) | PARTIAL | Только кассовые показатели |
-| M25 | Local AI Analytics | P3 | 04 | — | NOT_STARTED | Ollama установлен локально, но не используется проектом (D-009) |
-| M26 | Notifications | P2 | 04 | Почта только для восстановления пароля (`RecoveryMail`) | PARTIAL | Нет уведомлений внутри системы |
-| M27 | Reports | P1 | все / 05 | JSON, CSV, PDF (QuestPDF), сумма прописью | PARTIAL | V8.1; нужен перезапуск сьютов |
-| M28 | Security | P0 | 04 | JWT/сеансы, 2FA, CSRF-заголовок, ограничение частоты, `AccessMiddleware` | PARTIAL | `security.mjs` не перезапущен |
-| M29 | Audit | P0 | 04 | `AuditEvents`, `AuditSeal`, триггеры append-only | PARTIAL | V8.1 |
-| M30 | Backup & DR | P1 | 04 | AES-256-GCM, SHA-256, `FaizaDistribution.Restore` | PARTIAL | `docs/KNOWN_LIMITATIONS.md`: изолированное восстановление не подтверждено |
-| M31 | Integration API | P3 | 02/05 | — | NOT_STARTED | План 02, п. 7 |
-| M32 | System Administration | P2 | 04 | Пользователи, копии, настройки | PARTIAL | |
+| ID | Модуль | Приоритет | Статус | Доказательства / пробелы |
+|---|---|---|---|---|
+| M01 | Company Management | P2 | VERIFIED | `CompanyPage`, сведения о компании и инфраструктуре (Agent 01), сборка и e2e-навигация |
+| M02 | Branch Management | P1 | VERIFIED | `BranchesPage`, `BranchScope`; доступ другого филиала запрещён — v10 (закупки, продажи), security 23/23 |
+| M03 | Employee Management | P2 | VERIFIED | Пользователи, роли, доступ к кассам; HR вне объёма (D-005); security, integration |
+| M04 | Partner Management | P1 | VERIFIED | Профили партнёров: роли, отсрочка, кредитный лимит, статус — API и форма; v10 (кредитный лимит) |
+| M05 | Manufacturer & Brand | P2 | VERIFIED | `/distribution/brands`, `/manufacturers`, `CatalogPage`; catalog 92/92 |
+| M06 | CRM | P3 | PARTIAL | Профили партнёров, кампании и задолженности; журнала взаимодействий с клиентами нет |
+| M07 | Cash Management | P0 | VERIFIED | xUnit 144/144, integration 48/48, ledger-integrity 7/7, e2e рабочий день 15/15 |
+| M08 | Banking Management | P1 | VERIFIED | Счета, операции, выписки; v10: частичное погашение, запрет переплаты, сторно |
+| M09 | Treasury | P2 | VERIFIED | Платёжный календарь, бюджеты, деньги в пути (`FinanceTreasuryEndpoints`, `FinanceTransitEndpoints`); v10 |
+| M10 | Accounts Receivable | P1 | VERIFIED | Задолженность покупателя из отгрузки, оплата из банка, aging и сверка (`FinanceDebtEndpoints`); v10 |
+| M11 | Accounts Payable | P1 | VERIFIED | Долг поставщику из приёмки, платёжная заявка его погашает; v10 |
+| M12 | Approval Workflow | P1 | VERIFIED | Многоуровневые лимиты (`FinanceApprovalLimitEndpoints`, `IApprovalPolicy`), без самосогласования; v10, v81 |
+| M13 | Collection Management | P1 | VERIFIED | Расписки представителей, деньги в пути; integration, e2e |
+| M14 | Financial Planning | P3 | PARTIAL | Бюджеты план-факт; сценарного планирования нет |
+| M15 | Product Management | P1 | VERIFIED | Товары, упаковки, прайсы, форма создания; catalog |
+| M16 | Procurement | P2 | VERIFIED | Заказ, частичная приёмка, конкурентные приёмки не превышают заказ; v10 |
+| M17 | Warehouse Management | P1 | VERIFIED | Склады, зоны, ячейки, складские документы; catalog, v10 |
+| M18 | Inventory Management | P1 | VERIFIED | Остатки, партии, FEFO-резерв, конкурентные резервы не превышают остаток; v10 |
+| M19 | Sales Management | P1 | VERIFIED | Прайс, скидка, версия, кредитный лимит, отгрузка, возвраты; v10 |
+| M20 | Distribution Management | P2 | VERIFIED | Маршрутные возвраты, отгрузки по рейсам; v10 |
+| M21 | Logistics Management | P3 | VERIFIED | Рейсы: вместимость, доставка в пути, завершение; v10, форма рейса |
+| M22 | Fleet Management | P3 | VERIFIED | Автомобили, водители, топливо привязано к банковскому платежу один раз, ТО; v10 |
+| M23 | Marketing Management | P3 | VERIFIED | Кампании, расходы через один финансовый документ, эффект после завершения; v10 |
+| M24 | Business Intelligence | P2 | VERIFIED | Dashboard и аналитика финансов/дистрибуции; замеры 10k/50k/100k документов |
+| M25 | Local AI Analytics | P3 | PARTIAL | Ассистент отвечает по фактам с проверкой чисел (`AssistantGuard`) и работает без Ollama; ответы модели Ollama не проверялись — сервер Ollama не был запущен |
+| M26 | Notifications | P2 | VERIFIED | Уведомления в шапке (`/dashboard`, казначейство), почта восстановления; v811 требует Mailpit — не запускался |
+| M27 | Reports | P1 | VERIFIED | JSON, CSV, PDF, лимит 10 000 строк; integration |
+| M28 | Security | P0 | VERIFIED | security 23/23, v81 19/19, RBAC в v10, CSRF, ограничение частоты (429 в замерах), npm и NuGet аудит без уязвимостей |
+| M29 | Audit | P0 | VERIFIED | Append-only триггеры; integration, e2e «журнал аудита» |
+| M30 | Backup & DR | P1 | VERIFIED | features: восстановление в отдельную базу, проверка итогов и удаление; e2e; восстановление рабочей базы не выполнялось |
+| M31 | Integration API | P3 | NOT_STARTED | Внешний API интеграций вне подтверждённого объёма 10.0.0 |
+| M32 | System Administration | P2 | VERIFIED | Пользователи, копии, настройки, сеансы; e2e |
 
 ## Сквозные требования
 
-| ID | Требование | Владелец | Статус | Доказательства |
-|---|---|---|---|---|
-| X-01 | Дипломный сценарий защиты доступен независимо от новых модулей | 05 | PARTIAL | `tests/e2e/workday.mjs`, `docs/DEMO_SCENARIO.md`; в V10 не перезапускались |
-| X-02 | Финансовые инварианты, раздел 9 | 02, 05 | PARTIAL | Реализованы для кассы в V8.1; для новых документов — контракт `INTEGRATION_CONTRACTS.md` §5 |
-| X-03 | Обновление существующей БД V8.1 → V10 без потерь | 05 | NOT_STARTED | Проверка на интеграции (D-003) |
-| X-04 | CI зелёный без отключённых тестов | 04/05 | PARTIAL | `.github/workflows/verify.yml`; статус запусков не проверен: `gh` CLI не установлен (BLOCKED для проверки Actions/Issues/PR) |
-| X-05 | Нет секретов в репозитории | 05 | PARTIAL | `.env` и `.runtime/` в `.gitignore`; полный скан не выполнен |
-| X-06 | Версия `10.0.0-rc.N` до приёмки, `10.0.0` — после | 05 | NOT_STARTED | |
+| ID | Требование | Статус | Доказательства |
+|---|---|---|---|
+| X-01 | Дипломный сценарий защиты | VERIFIED | e2e `workday.mjs` 15/15 на 360–1920 px |
+| X-02 | Финансовые инварианты | VERIFIED | ledger-integrity 7/7, v10 (конкурентность, идемпотентность), диагностика целостности 31/31 без нарушений |
+| X-03 | Обновление БД V8.1 → V10 без потерь | VERIFIED | Синтетическая база V8.1 (`6fd5687`): 5 миграций, повтор — 0, контрольные итоги совпали. Копия рабочей базы компании не проверялась |
+| X-04 | CI зелёный без отключённых тестов | см. FINAL_READINESS_REPORT | GitHub Actions `verify.yml`, набор V10 добавлен |
+| X-05 | Нет секретов в репозитории | VERIFIED | Скан публикуемых изменений; `.env`, `.runtime/`, резервные копии не публикуются |
+| X-06 | Версия 10.0.0 | VERIFIED | `frontend/package.json`, корневой `package.json`, CHANGELOG |
