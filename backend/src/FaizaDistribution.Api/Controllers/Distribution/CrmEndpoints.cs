@@ -17,8 +17,6 @@ public static partial class DistributionApi
 
     static void MapPartnerInteractions(RouteGroupBuilder api)
     {
-        var read = Readers.Split(',');
-        var write = Writers.Split(',');
 
         api.MapGet("/partners/{counterpartyId:long}/interactions", async (long counterpartyId, CashDb db, CancellationToken ct) =>
         {
@@ -26,7 +24,7 @@ public static partial class DistributionApi
             var rows = await db.PartnerInteractions.AsNoTracking().Where(x => x.CounterpartyId == counterpartyId)
                 .OrderByDescending(x => x.Date).ThenByDescending(x => x.Id).Take(500).ToListAsync(ct);
             return Results.Ok(rows.Select(InteractionView));
-        }).RequireAuthorization(p => p.RequireRole(read));
+        }).RequireAuthorization(p => p.RequireRole(PartnerReaders.Split(',')));
 
         api.MapGet("/interactions/next-actions", async (DateOnly? until, CashDb db, CancellationToken ct) =>
         {
@@ -37,7 +35,7 @@ public static partial class DistributionApi
                 .Select(x => new { interaction = x, partner = x.Counterparty.Name }).ToListAsync(ct);
             var today = Local.Today;
             return Results.Ok(rows.Select(r => new { item = InteractionView(r.interaction), r.partner, overdue = r.interaction.NextActionDate < today }));
-        }).RequireAuthorization(p => p.RequireRole(read));
+        }).RequireAuthorization(p => p.RequireRole(PartnerReaders.Split(',')));
 
         api.MapPost("/partners/{counterpartyId:long}/interactions", async (long counterpartyId, PartnerInteractionInput x, CashDb db, Audit audit, HttpContext ctx) =>
         {
@@ -68,7 +66,7 @@ public static partial class DistributionApi
             await audit.Add(actor, "crm_interaction_created", "partner_interaction", row.Id, new { row.CounterpartyId, row.Channel, row.Date, row.NextActionDate });
             await tx.CommitAsync(ct);
             return Results.Created($"/api/distribution/partners/{counterpartyId}/interactions", InteractionView(row));
-        }).RequireAuthorization(p => p.RequireRole(write));
+        }).RequireAuthorization(p => p.RequireRole(CrmWriters.Split(',')));
 
         api.MapPost("/interactions/{id:long}/done", async (long id, CashDb db, Audit audit, HttpContext ctx) =>
         {
@@ -80,12 +78,14 @@ public static partial class DistributionApi
             if (row.NextActionDate is null) throw new BusinessException("У записи нет следующего шага.", 400);
             if (row.NextActionDoneAt is null)
             {
-                row.NextActionDoneAt = DateTime.UtcNow;
+                // Точность PostgreSQL — микросекунды: ответ совпадает с тем, что потом вернёт база.
+                var now = DateTime.UtcNow;
+                row.NextActionDoneAt = new DateTime(now.Ticks - now.Ticks % 10, DateTimeKind.Utc);
                 await db.SaveChangesAsync(ct);
                 await audit.Add(ctx.UserId(), "crm_next_action_done", "partner_interaction", row.Id, new { row.CounterpartyId, row.NextActionDate });
             }
             await tx.CommitAsync(ct);
             return Results.Ok(InteractionView(row));
-        }).RequireAuthorization(p => p.RequireRole(write));
+        }).RequireAuthorization(p => p.RequireRole(CrmWriters.Split(',')));
     }
 }

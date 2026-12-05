@@ -17,12 +17,15 @@ public static class RateLimitPolicies
     public const string Assistant = "assistant";
     /// <summary>Manual start of a background job by an administrator.</summary>
     public const string Jobs = "jobs";
+    /// <summary>Integration API v1 for external accounting systems (one service account per system).</summary>
+    public const string Integration = "integration";
 
     public static readonly IReadOnlyDictionary<string, int> DefaultPermitsPerMinute = new Dictionary<string, int>
     {
         [Analytics] = 60,
         [Assistant] = 20,
         [Jobs] = 10,
+        [Integration] = 120,
         [Login] = 15,
         [Password] = 10,
         [Session] = 120,

@@ -63,6 +63,7 @@ jobs:
       - run: node tests/features.mjs
       - run: node tests/v81.mjs
       - run: node tests/v10.mjs
+      - run: node tests/v101.mjs
       - run: npm ci
         working-directory: tests/e2e
       - run: node tests/e2e/workday.mjs

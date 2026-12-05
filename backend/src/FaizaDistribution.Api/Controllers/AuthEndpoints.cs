@@ -28,7 +28,11 @@ app.MapPost("/api/auth/login", async (LoginDto input, HttpContext ctx, CashDb db
     // Счётчик по учётной записи с любых адресов закрывает распределённый подбор. Он ведётся и для
     // несуществующих логинов, поэтому ответ 429 не раскрывает наличие учётной записи.
     var accountCount = await db.LoginAttempts.CountAsync(x => x.Login == login && !x.Succeeded && x.CreatedAt > since);
-    if (count >= AddressFailureLimit || accountCount >= AccountFailureLimit)
+    // Защита от намеренной блокировки чужой учётной записи: общий лимит не действует на адрес, с которого этот
+    // сотрудник уже успешно входил за 30 дней. Лимит по адресу (count) действует всегда.
+    var knownWorkstation = accountCount >= AccountFailureLimit && count < AddressFailureLimit
+        && await db.LoginAttempts.AnyAsync(x => x.Login == login && x.Ip == ip && x.Succeeded && x.CreatedAt > DateTime.UtcNow.AddDays(-30));
+    if (count >= AddressFailureLimit || (accountCount >= AccountFailureLimit && !knownWorkstation))
     {
         await audit.Add(null, "login_blocked", "user", null, new { login }, new AuditScope(Result: "denied"));
         return Results.Problem("Вход временно ограничен. Повторите попытку позже.", statusCode: 429, extensions: new Dictionary<string, object?> { ["code"] = "login_locked" });
@@ -84,6 +88,9 @@ app.MapPost("/api/auth/refresh", async (HttpContext ctx, CashDb db, Audit audit,
     if (old is null || !old.User.Active || old.ExpiresAt <= DateTime.UtcNow) return Results.Problem("Сеанс недействителен.", statusCode: 401, extensions: new Dictionary<string, object?> { ["code"] = "session_revoked" });
     var session = old.SessionId is { } sid ? await db.Sessions.SingleOrDefaultAsync(x => x.Id == sid) : null;
     if (session is null || !Sessions.IsAlive(session, DateTime.UtcNow)) return Results.Problem("Сеанс завершён. Выполните вход.", statusCode: 401, extensions: new Dictionary<string, object?> { ["code"] = "session_revoked" });
+    // Заблокированное рабочее место не получает новых токенов: сначала подтверждение личности (/api/auth/unlock).
+    var idleMinutes = await db.Organizations.AsNoTracking().Select(x => x.IdleLockMinutes).SingleAsync();
+    if (Sessions.IsLocked(session, idleMinutes, DateTime.UtcNow)) return Results.Problem("Рабочее место заблокировано. Подтвердите личность, чтобы продолжить.", statusCode: 423, extensions: new Dictionary<string, object?> { ["code"] = "session_locked" });
     old.RevokedAt = DateTime.UtcNow;
     var response = await tokens.IssueAsync(old.User, ctx, old, session);
     await db.SaveChangesAsync();

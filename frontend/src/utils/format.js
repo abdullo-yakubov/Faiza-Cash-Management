@@ -12,7 +12,7 @@ export const monthStart=()=>today().slice(0,8)+'01';
 export const dateText=value=>/^\d{4}-\d{2}-\d{2}$/.test(value||'')?value.slice(8)+'.'+value.slice(5,7)+'.'+value.slice(0,4):'—';
 export const dateTimeText=value=>value&&!Number.isNaN(Date.parse(value))?new Date(value).toLocaleString('ru-RU',{timeZone:'Asia/Dushanbe',dateStyle:'short',timeStyle:'short'}):'—';
 export function records(count) {const n=Math.abs(count)%100,k=n%10;return `${count} ${n>=11&&n<=14?t('записей'):k===1?t('запись'):k>=2&&k<=4?t('записи'):t('записей')}`;}
-export const roleLabels={admin:t('Администратор'),accountant:t('Бухгалтер'),cashier:t('Кассир'),manager:t('Руководитель'),auditor:t('Аудитор')};
+export const roleLabels={admin:t('Администратор'),accountant:t('Бухгалтер'),cashier:t('Кассир'),manager:t('Руководитель'),auditor:t('Аудитор'),storekeeper:t('Кладовщик'),sales_rep:t('Торговый представитель'),logistician:t('Логист'),marketer:t('Маркетолог')};
 export const rolesText=roles=>roles.length?roles.map(r=>roleLabels[r]||t('Другая роль')).join(', '):t('Роль не назначена');
 export function quickPeriod(kind,end=today()) {const start=new Date(end+'T00:00:00Z');if(kind==='week')start.setUTCDate(start.getUTCDate()-6);if(kind==='month')start.setUTCDate(1);return {from:start.toISOString().slice(0,10),to:end};}
 export function normalizeAmount(value) {

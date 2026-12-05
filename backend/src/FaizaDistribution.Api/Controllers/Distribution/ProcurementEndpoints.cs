@@ -21,7 +21,7 @@ public static partial class DistributionApi
                 x.Id, x.Number, x.SupplierId, supplier = x.Supplier.Name, x.WarehouseId, x.OrderDate, x.ExpectedDate, x.Status,
                 lines = x.Lines.Select(l => new { l.Id, l.ProductId, product = l.Product.Name, l.OrderedQuantity, l.ReceivedQuantity, l.UnitPrice })
             }).ToListAsync(ctx.RequestAborted));
-        }).RequireAuthorization(p => p.RequireRole(Readers.Split(',')));
+        }).RequireAuthorization(p => p.RequireRole(ProcurementReaders.Split(',')));
 
         api.MapPost("/purchase-orders", async (PurchaseOrderInput input, HttpContext ctx, CashDb db, ProcurementService procurement) =>
         {
@@ -41,6 +41,6 @@ public static partial class DistributionApi
         {
             var result = await procurement.Receive(id, input, ctx.UserId(), await Branches(ctx, db), Local.Today, ctx.RequestAborted);
             return Results.Ok(new { result.Order.Id, result.Order.Number, result.Order.Status, stockDocumentId = result.StockDocumentId, settlementId = result.SettlementId, replayed = result.Replayed });
-        }).RequireAuthorization(p => p.RequireRole(Writers.Split(',')));
+        }).RequireAuthorization(p => p.RequireRole(StockWriters.Split(',')));
     }
 }

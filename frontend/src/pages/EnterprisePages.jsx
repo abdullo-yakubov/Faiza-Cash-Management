@@ -1,4 +1,5 @@
 import React, {useState} from 'react';
+import {ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, Legend, ReferenceLine} from 'recharts';
 import {api} from '../services/api.js';
 import {money, dateText, monthStart, today} from '../utils/format.js';
 import {DataView, useResource, Tabs, Badge, quantity} from '../components/DataView.jsx';
@@ -542,6 +543,63 @@ function PaymentCalendar({currency, writable}) {
   </>;
 }
 
+// V10.1 (M14): сценарии финансового плана. Прогноз строится сервером на фактическом остатке (IBalanceService)
+// и плановых движениях; коэффициенты сценария ничего не проводят. Цвета — фиксированный порядок --scenario-N.
+const scenarioColor = index => 'var(--scenario-' + (index % 3 + 1) + ')';
+const scenarioDash = ['', '6 3', '2 3'];
+
+function ScenarioPanel({currency, writable}) {
+  const [days, setDays] = useState(30);
+  const [editing, setEditing] = useState(null);
+  const [state, retry] = useResource('scenarios:' + days, signal => api('/finance/scenarios/compare?days=' + days, {signal}));
+  const data = state.data;
+  const rows = data ? data.scenarios.map((p, index) => ({...p, index, id: p.scenario.id})) : [];
+  const chart = rows.length ? rows[0].days.map((day, i) => Object.fromEntries([['date', day.date], ...rows.map(p => [p.scenario.code, Number(p.days[i].balance)]), ...rows.map(p => [p.scenario.code + 'Exact', p.days[i].balance])])) : [];
+  const toolbar = <div className="fz-range">
+    <label><span>{t('Горизонт')}</span><select value={days} onChange={e => setDays(Number(e.target.value))}>{[14, 30, 60, 90].map(n => <option key={n} value={n}>{n} {t('дн.')}</option>)}</select></label>
+  </div>;
+  return <>
+    {data && <section className="panel chart-panel">
+      <div className="panel-heading"><div><h2>{t('Прогноз остатка по сценариям')}</h2>
+        <p>{t('Фактический остаток')}: {money(data.actual.total)} {currency}. {t('Сценарный прогноз, а не фактический остаток.')}</p></div></div>
+      <div className="chart" role="img" aria-label={t('Прогноз остатка по сценариям')}>
+        <ResponsiveContainer width="100%" height="100%" minWidth={0} initialDimension={{width: 320, height: 240}}>
+          <LineChart data={chart} margin={{top: 10, right: 15, bottom: 0, left: 15}}>
+            <CartesianGrid vertical={false} stroke="var(--border)"/>
+            <XAxis dataKey="date" tickFormatter={d => dateText(d).slice(0, 5)} tick={{fontSize: 12, fill: 'var(--muted)'}}/>
+            <YAxis tickFormatter={n => Math.abs(n) >= 1000 ? n / 1000 + ' ' + t('тыс.') : n} tick={{fontSize: 12, fill: 'var(--muted)'}}/>
+            <ReferenceLine y={0} stroke="var(--danger)" strokeDasharray="4 4"/>
+            <Tooltip labelFormatter={dateText} formatter={(value, name, item) => [money(item.payload[name + 'Exact']) + ' ' + currency, rows.find(p => p.scenario.code === name)?.scenario.name ?? name]}
+              contentStyle={{background: 'var(--panel)', color: 'var(--text)', borderColor: 'var(--border)', borderRadius: 10}}/>
+            <Legend formatter={name => <span style={{color: 'var(--text)'}}>{rows.find(p => p.scenario.code === name)?.scenario.name ?? name}</span>}/>
+            {rows.map(p => <Line key={p.scenario.code} type="monotone" dataKey={p.scenario.code} stroke={scenarioColor(p.index)} strokeWidth={2} strokeDasharray={scenarioDash[p.index % 3]} dot={false} activeDot={{r: 4}} isAnimationActive={false}/>)}
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </section>}
+    <DataView state={{...state, data: rows}} onRetry={retry} title={t('Сравнение сценариев')} toolbar={toolbar}
+      hint={t('Коэффициенты применяются к плановым платежам и ожидаемым погашениям долгов. Проводки не создаются.')}
+      empty={t('Сценарии не заданы.')}
+      columns={[
+        {key: 'name', label: t('Сценарий'), render: p => <strong><i className="fz-swatch" style={{background: scenarioColor(p.index)}} aria-hidden="true"/> {p.scenario.name}</strong>, search: p => p.scenario.name},
+        {key: 'factors', label: t('Коэффициенты'), render: p => t('поступления') + ' ×' + p.scenario.inflowFactor + ', ' + t('расходы') + ' ×' + p.scenario.outflowFactor, search: () => ''},
+        {key: 'inflow', label: t('Поступления'), numeric: true, render: p => money(p.inflow) + ' ' + currency, search: () => ''},
+        {key: 'outflow', label: t('Расходы'), numeric: true, render: p => money(p.outflow) + ' ' + currency, search: () => ''},
+        {key: 'closing', label: t('Остаток на конец'), numeric: true, render: p => <span className={String(p.closing).startsWith('-') ? 'fz-negative' : ''}>{money(p.closing)} {currency}</span>, search: () => ''},
+        {key: 'minimum', label: t('Минимум'), numeric: true, render: p => <span className={String(p.minimum).startsWith('-') ? 'fz-negative' : ''}>{money(p.minimum)} {currency}</span>, search: () => ''},
+        {key: 'gap', label: t('Кассовый разрыв'), render: p => p.firstGap ? <Badge tone="danger">{t('с')} {dateText(p.firstGap)}</Badge> : <Badge tone="ok">{t('Нет')}</Badge>, search: () => ''},
+        ...(writable ? [{key: 'edit', label: t('Действия'), render: p => actionButton(t('Изменить'), () => setEditing(p.scenario)), search: () => ''}] : [])
+      ]}/>
+    {editing && <EnterpriseAction title={t('Коэффициенты сценария')} method="PUT" path={'/finance/scenarios/' + editing.id}
+      onClose={() => setEditing(null)} onSaved={retry} serialize={values => ({...values, note: values.note || null})}>
+      <Field label={t('Название')}><input name="name" required maxLength={120} defaultValue={editing.name}/></Field>
+      <Field label={t('Коэффициент поступлений')}><input name="inflowFactor" type="number" required min="0" max="5" step="0.0001" defaultValue={editing.inflowFactor}/></Field>
+      <Field label={t('Коэффициент расходов')}><input name="outflowFactor" type="number" required min="0" max="5" step="0.0001" defaultValue={editing.outflowFactor}/></Field>
+      <Field label={t('Комментарий')}><textarea name="note" maxLength={500} defaultValue={editing.note || ''}/></Field>
+    </EnterpriseAction>}
+  </>;
+}
+
 export function BudgetsPage({currency = 'TJS', canManageTreasury}) {
   const [tab, setTab] = useState('budget');
   const [range, setRange] = useState({from: monthStart(), to: today()});
@@ -551,8 +609,8 @@ export function BudgetsPage({currency = 'TJS', canManageTreasury}) {
     <label><span>{t('По')}</span><input type="date" value={range.to} min={range.from} onChange={e => e.target.value && setRange({...range, to: e.target.value})}/></label>
   </div>;
   return <><Tabs label={t('Бюджеты')} value={tab} onChange={setTab}
-    tabs={[[ 'budget', t('План и факт по статьям')], ['calendar', t('Платёжный календарь')]]}/>
-    {tab === 'calendar' ? <PaymentCalendar currency={currency} writable={canManageTreasury}/> :
+    tabs={[[ 'budget', t('План и факт по статьям')], ['calendar', t('Платёжный календарь')], ['scenarios', t('Сценарии')]]}/>
+    {tab === 'scenarios' ? <ScenarioPanel currency={currency} writable={canManageTreasury}/> : tab === 'calendar' ? <PaymentCalendar currency={currency} writable={canManageTreasury}/> :
     <DataView state={state} onRetry={retry} title={t('План и факт по статьям')} toolbar={toolbar}
     hint={t('Факт включает проведённые кассовые и банковские операции по категории бюджета.')}
     empty={t('Бюджеты на выбранные месяцы не заданы.')} rowKey={r => r.month + ':' + r.categoryId + ':' + (r.branchId ?? '')}

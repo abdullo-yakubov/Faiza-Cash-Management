@@ -709,6 +709,95 @@ namespace FaizaDistribution.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FaizaDistribution.Domain.BudgetScenario", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<decimal>("InflowFactor")
+                        .HasPrecision(6, 4)
+                        .HasColumnType("numeric(6,4)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<decimal>("OutflowFactor")
+                        .HasPrecision(6, 4)
+                        .HasColumnType("numeric(6,4)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.HasIndex("UpdatedBy");
+
+                    b.ToTable("BudgetScenarios", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_BudgetScenarios_Code", "\"Code\" ~ '^[a-z0-9_-]{1,30}$'");
+
+                            t.HasCheckConstraint("CK_BudgetScenarios_Factors", "\"InflowFactor\" >= 0 AND \"InflowFactor\" <= 5 AND \"OutflowFactor\" >= 0 AND \"OutflowFactor\" <= 5");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1L,
+                            Active = true,
+                            Code = "base",
+                            InflowFactor = 1.0000m,
+                            Name = "Базовый",
+                            Note = "Плановые платежи и погашения долгов без изменений.",
+                            OutflowFactor = 1.0000m,
+                            UpdatedAt = new DateTime(2026, 12, 5, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 2L,
+                            Active = true,
+                            Code = "optimistic",
+                            InflowFactor = 1.1000m,
+                            Name = "Оптимистичный",
+                            Note = "Поступления +10 %, расходы −5 %.",
+                            OutflowFactor = 0.9500m,
+                            UpdatedAt = new DateTime(2026, 12, 5, 0, 0, 0, 0, DateTimeKind.Utc)
+                        },
+                        new
+                        {
+                            Id = 3L,
+                            Active = true,
+                            Code = "pessimistic",
+                            InflowFactor = 0.8500m,
+                            Name = "Пессимистичный",
+                            Note = "Поступления −15 %, расходы +10 %.",
+                            OutflowFactor = 1.1000m,
+                            UpdatedAt = new DateTime(2026, 12, 5, 0, 0, 0, 0, DateTimeKind.Utc)
+                        });
+                });
+
             modelBuilder.Entity("FaizaDistribution.Domain.CashAccess", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -2092,6 +2181,71 @@ namespace FaizaDistribution.Infrastructure.Migrations
                     b.ToTable("Organizations", t =>
                         {
                             t.HasCheckConstraint("CK_Organizations_Session", "\"IdleLockMinutes\" BETWEEN 1 AND 60 AND \"SessionAbsoluteHours\" BETWEEN 1 AND 24 AND (\"ApprovalThreshold\" IS NULL OR \"ApprovalThreshold\" > 0)");
+                        });
+                });
+
+            modelBuilder.Entity("FaizaDistribution.Domain.PartnerInteraction", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
+                    b.Property<long>("CounterpartyId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("NextAction")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<DateOnly?>("NextActionDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateTime?>("NextActionDoneAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RequestKey")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Result")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Subject")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NextActionDate")
+                        .HasFilter("\"NextActionDate\" IS NOT NULL AND \"NextActionDoneAt\" IS NULL");
+
+                    b.HasIndex("CounterpartyId", "Date");
+
+                    b.HasIndex("CreatedBy", "RequestKey")
+                        .IsUnique();
+
+                    b.ToTable("DistPartnerInteractions", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_DistPartnerInteractions_Channel", "\"Channel\" IN ('call','visit','meeting','email','message')");
+
+                            t.HasCheckConstraint("CK_DistPartnerInteractions_Next", "(\"NextActionDate\" IS NULL) = (\"NextAction\" IS NULL) AND (\"NextActionDate\" IS NULL OR \"NextActionDate\" >= \"Date\")");
                         });
                 });
 
@@ -4259,6 +4413,14 @@ namespace FaizaDistribution.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("FaizaDistribution.Domain.BudgetScenario", b =>
+                {
+                    b.HasOne("FaizaDistribution.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedBy")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("FaizaDistribution.Domain.CashAccess", b =>
                 {
                     b.HasOne("FaizaDistribution.Domain.Cashbox", null)
@@ -4689,6 +4851,23 @@ namespace FaizaDistribution.Infrastructure.Migrations
                         .HasForeignKey("OperationId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("FaizaDistribution.Domain.PartnerInteraction", b =>
+                {
+                    b.HasOne("FaizaDistribution.Domain.Counterparty", "Counterparty")
+                        .WithMany()
+                        .HasForeignKey("CounterpartyId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("FaizaDistribution.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedBy")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Counterparty");
                 });
 
             modelBuilder.Entity("FaizaDistribution.Domain.PartnerProfile", b =>

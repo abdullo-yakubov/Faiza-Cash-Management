@@ -7,7 +7,7 @@ import {useRoute} from '../hooks/useRoute.js';
 import {useWorkplaceLock} from '../hooks/useWorkplace.js';
 import {operationParams} from '../utils/route.js';
 import {records} from '../utils/format.js';
-import {canSee,abilities,homePage} from './access.js';
+import {canSee,abilities,homePage,erpOnly} from './access.js';
 import {Brand,Empty,CashCard,Field,APP_VERSION} from '../components/ui';
 import {Dialog} from '../components/Dialog';
 import {PageState} from '../components/PageState';
@@ -91,7 +91,7 @@ export default function App(){
   useEffect(()=>{if(user&&previousUser.current&&previousUser.current!==user.id)navigate({page:homePage(user.roles),box:'',q:'',index:1},{replace:true});if(user)previousUser.current=user.id;},[user?.id]);
   const refresh=()=>setRevision(v=>v+1);
   const resources=usePageData('resources:'+user?.id+':'+revision,async signal=>{
-    const [boxes,categories,parties,org,roleList,access,auditOptions,representatives,security]=await Promise.all([...['/cashboxes','/categories','/counterparties','/settings','/roles'].map(path=>api(path,{signal})),admin?api('/access',{signal}):Promise.resolve([]),auditAllowed?api('/audit/options',{signal}):Promise.resolve(null),canCollect?api('/representatives',{signal}):Promise.resolve([]),admin?api('/settings/security',{signal}).catch(()=>null):Promise.resolve(null)]);
+    const [boxes,categories,parties,org,roleList,access,auditOptions,representatives,security]=await Promise.all([...['/cashboxes','/categories','/counterparties','/settings','/roles'].map(path=>erpOnly(roles)&&(path==='/cashboxes'||path==='/categories')?Promise.resolve([]):api(path,{signal})),admin?api('/access',{signal}):Promise.resolve([]),auditAllowed?api('/audit/options',{signal}):Promise.resolve(null),canCollect?api('/representatives',{signal}):Promise.resolve([]),admin?api('/settings/security',{signal}).catch(()=>null):Promise.resolve(null)]);
     setSeparated(security?.separateAdminDuties===true);
     return {boxes,categories,parties,org,roles:roleList,access,auditOptions,representatives};
   },enabled&&!lock.locked);

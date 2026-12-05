@@ -72,7 +72,7 @@ console.log('Кассы:', boxes.map(b => b.code).join(', '));
 
 // Сотрудники.
 const credentials = {};
-const staff = {admins: [], accountants: [], cashiers: [], managers: [], auditors: [], representatives: []};
+const staff = {admins: [], accountants: [], cashiers: [], managers: [], auditors: [], representatives: [], storekeepers: [], sales_reps: [], logisticians: [], marketers: []};
 const names = ['Рахимов Далер', 'Каримова Нилуфар', 'Саидов Фарход', 'Юсупова Мадина', 'Назаров Бахтиёр', 'Олимова Шахло', 'Ходжаев Сухроб', 'Азимова Зарина', 'Шарипов Илхом', 'Мирзоева Гулнора',
   'Давлатов Акмал', 'Раджабова Парвина', 'Султонов Комрон', 'Холова Мехрангез', 'Исмоилов Джамшед', 'Набиева Фарангис'];
 let nameIndex = 0;
@@ -91,6 +91,9 @@ for (let i = 1; i <= 3; i++) await person('accountants', 'accountant', i, boxes.
 for (let i = 1; i <= 6; i++) await person('cashiers', 'cashier', i, [boxes[i - 1].id]);
 for (let i = 1; i <= 3; i++) await person('managers', 'manager', i, boxes.filter(b => b.branch.id === branches[i - 1].id).map(b => b.id));
 for (let i = 1; i <= 2; i++) await person('auditors', 'auditor', i, allBoxes);
+// V10.1: ERP-роли. Касса нужна только для определения филиала (BranchScope); кассовые разделы им закрыты.
+for (const [group, role] of [['storekeepers', 'storekeeper'], ['sales_reps', 'sales_rep'], ['logisticians', 'logistician'], ['marketers', 'marketer']])
+  await person(group, role, 1, [boxes[0].id]);
 for (let i = 1; i <= 15; i++) await person('representatives', 'cashier', i, [], `Торговый представитель ${String(i).padStart(2, '0')} (демо)`);
 fs.mkdirSync('.runtime', {recursive: true});
 fs.writeFileSync('.runtime/demo-credentials.json', JSON.stringify(credentials, null, 2));

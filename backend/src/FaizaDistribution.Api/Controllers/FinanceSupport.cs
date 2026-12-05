@@ -18,6 +18,7 @@ public static partial class ApiEndpoints
         MapStatements(app);
         MapTransits(app);
         MapTreasury(app);
+        MapScenarios(app);
         MapDebtReports(app);
         MapApprovalLimits(app);
         MapBankAllocations(app);

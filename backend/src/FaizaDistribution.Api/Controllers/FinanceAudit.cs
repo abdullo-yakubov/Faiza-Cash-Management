@@ -19,6 +19,7 @@ public static partial class ApiEndpoints
         ["payment_request_created"] = "Создана заявка на платёж", ["payment_request_updated"] = "Изменена заявка на платёж", ["payment_request_submitted"] = "Заявка на платёж отправлена на согласование",
         ["payment_request_approved_level"] = "Заявка на платёж согласована (уровень)", ["payment_request_approved"] = "Заявка на платёж согласована", ["payment_request_rejected"] = "Заявка на платёж отклонена",
         ["payment_request_cancelled"] = "Заявка на платёж отменена", ["payment_request_posted"] = "Проведён платёж по заявке",
+        ["scenario_created"] = "Создан сценарий финансового плана", ["scenario_updated"] = "Изменён сценарий финансового плана",
     };
 
     internal static readonly Dictionary<string, string> FinanceAuditEntities = new()
@@ -29,5 +30,6 @@ public static partial class ApiEndpoints
         ["cash_transit"] = "Деньги в пути", ["CashTransit"] = "Деньги в пути", ["planned_payment"] = "Плановый платёж", ["PlannedPayment"] = "Плановый платёж", ["budget"] = "Бюджет", ["Budget"] = "Бюджет",
         ["approval_limit"] = "Правило согласования", ["ApprovalLimit"] = "Правило согласования", ["currency"] = "Валюта", ["Currency"] = "Валюта", ["PaymentAllocation"] = "Погашение задолженности",
         ["payment_request"] = "Заявка на платёж", ["PaymentRequest"] = "Заявка на платёж", ["PaymentRequestDecision"] = "Решение по заявке на платёж",
+        ["budget_scenario"] = "Сценарий финансового плана", ["BudgetScenario"] = "Сценарий финансового плана",
     };
 }

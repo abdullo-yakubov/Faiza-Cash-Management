@@ -18,7 +18,8 @@ if (fs.existsSync(pidsFile)) fs.rmSync(pidsFile);
 const pgConfig = path.resolve('.runtime/postgres.json');
 if (process.argv.includes('--db') && fs.existsSync(pgConfig)) {
   const pg = JSON.parse(fs.readFileSync(pgConfig, 'utf8'));
-  const env = pg.comspec ? {...process.env, ComSpec: pg.comspec} : process.env;
+  // В Git Bash переменная называется COMSPEC: без удаления всех вариантов регистра обёртка не применяется.
+const env = pg.comspec ? {...Object.fromEntries(Object.entries(process.env).filter(([k]) => k.toLowerCase() !== 'comspec')), ComSpec: pg.comspec} : process.env;
   const result = spawnSync(path.join(pg.bin, 'pg_ctl.exe'), ['-D', pg.data, '-m', 'fast', 'stop'], {env, encoding: 'utf8'});
   console.log('PostgreSQL: ' + (result.status === 0 ? 'остановлен' : 'не был запущен'));
 }

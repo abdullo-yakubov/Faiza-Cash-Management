@@ -30,4 +30,18 @@ public static class ForecastRules
         }
         return result;
     }
+
+    /// <summary>
+    /// Сценарий (M14): поступления умножаются на inflowFactor, расходы — на outflowFactor; каждая сумма округляется
+    /// до копеек по MidpointRounding.AwayFromZero. Фактический остаток коэффициентами не изменяется.
+    /// </summary>
+    public static IReadOnlyList<ForecastItem> Scale(IEnumerable<ForecastItem> items, decimal inflowFactor, decimal outflowFactor)
+    {
+        if (inflowFactor < 0 || outflowFactor < 0) throw new ArgumentOutOfRangeException(nameof(inflowFactor), "Коэффициент не может быть отрицательным.");
+        return items.Select(x => x with
+        {
+            Inflow = Math.Round(x.Inflow * inflowFactor, 2, MidpointRounding.AwayFromZero),
+            Outflow = Math.Round(x.Outflow * outflowFactor, 2, MidpointRounding.AwayFromZero),
+        }).ToList();
+    }
 }

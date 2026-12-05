@@ -42,7 +42,7 @@ app.MapAnalyticsApi();    // /api/analytics/...
 
 ## 4. Права доступа
 
-Роли V8.1: `admin, accountant, cashier, manager, auditor`. Новые роли (например, `storekeeper`, `sales_rep`, `logistician`) добавляются заявкой интегратору с обновлением матрицы `docs/v8.1/RBAC_MATRIX.md` → `docs/v10/RBAC_MATRIX.md`. `AccessMiddleware` и `BranchScope` применяются ко всем новым эндпоинтам.
+Роли V8.1: `admin, accountant, cashier, manager, auditor`. В V10.1 добавлены ERP-роли `storekeeper, sales_rep, logistician, marketer` (D-016). Действующая матрица — [`docs/v10/RBAC_MATRIX.md`](RBAC_MATRIX.md); историческая матрица V8.1 — [`docs/v8.1/RBAC_MATRIX.md`](../v8.1/RBAC_MATRIX.md). `AccessMiddleware` и `BranchScope` применяются ко всем новым эндпоинтам.
 
 ## 5. Общие требования к каждому новому документу
 

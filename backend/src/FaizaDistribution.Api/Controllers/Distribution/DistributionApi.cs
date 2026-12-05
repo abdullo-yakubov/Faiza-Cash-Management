@@ -15,6 +15,28 @@ public static partial class DistributionApi
 {
     internal const string Readers = "admin,accountant,manager,auditor", Writers = "admin,manager";
 
+    // V10.1 — ERP-роли (D-011, docs/v10/RBAC_MATRIX.md): минимально необходимые права по разделам.
+    // Денежные действия (расходы кампаний и автопарка) остаются за бухгалтером и руководителем.
+    internal const string CatalogReaders = Readers + ",storekeeper,sales_rep,logistician,marketer";
+    internal const string PartnerReaders = Readers + ",sales_rep,marketer";
+    internal const string CrmWriters = Writers + ",sales_rep";
+    internal const string StockReaders = Readers + ",storekeeper,sales_rep,logistician";
+    internal const string StockWriters = Writers + ",storekeeper";
+    internal const string StockDocumentReaders = Readers + ",storekeeper,logistician";
+    internal const string ProcurementReaders = Readers + ",storekeeper";
+    internal const string SalesReaders = Readers + ",sales_rep,storekeeper,logistician";
+    internal const string SalesWriters = Writers + ",sales_rep";
+    internal const string ShipmentWriters = Writers + ",storekeeper";
+    internal const string DeliveryWriters = Writers + ",logistician";
+    internal const string LogisticsReaders = Readers + ",logistician";
+    internal const string LogisticsWriters = Writers + ",logistician";
+    internal const string MarketingReaders = Readers + ",marketer";
+    internal const string MarketingWriters = Writers + ",marketer";
+
+    /// <summary>Торговый представитель без управленческой роли видит только свои заказы (представитель или автор).</summary>
+    internal static Guid? OwnOrdersOnly(HttpContext ctx) =>
+        ctx.User.IsInRole(ErpRoles.SalesRep) && !Readers.Split(',').Any(ctx.User.IsInRole) ? ctx.UserId() : null;
+
     public static void MapDistributionApi(this WebApplication app)
     {
         var api = app.MapGroup("/api/distribution");

@@ -31,9 +31,9 @@ public static partial class AssistantGuard
         ("expense_change", ["расход", "затрат", "хароҷот"]),
         ("restock", ["пополн", "дефицит", "закончат", "заказать товар", "товар", "мол"]),
         ("delayed_deliveries", ["постав", "доставк", "задерж", "рейс", "интиқол"]),
-        ("attention_operations", ["внимани", "подозр", "аномал", "дублик", "необычн", "операци", "амалиёт"]),
-        ("sales_change", ["продаж", "выручк", "фурӯш"]),
-        ("balance_change", ["остат", "баланс", "уменьш", "увелич", "бақия"]),
+        ("attention_operations", ["внимани", "подозр", "аномал", "дублик", "необычн", "операци", "амалиёт", "риск", "хатар"]),
+        ("sales_change", ["продаж", "выручк", "доход", "фурӯш"]),
+        ("balance_change", ["остат", "баланс", "уменьш", "увелич", "разрыв", "денежн", "бақия"]),
     ];
 
     /// <summary>Picks the intent with the most keyword hits; ties resolve by rule order. Null means the question is not supported.</summary>

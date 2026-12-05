@@ -70,10 +70,16 @@ try {
     await expect('/auth/forgot-password', {method: 'POST', body: {email: person.email}, auth: null}, 204);
     const first = tokenFrom(await mailTo(person.email, 'Восстановление'));
     // Повторный запрос того же адреса в течение двух минут не отправляет второе письмо (защита от рассылки).
-    const second = (await expect(`/users/${person.id}/password-reset-link`, {method: 'POST', body: {password: admin.password, reason: 'Проверка'}})).token;
+    // Ссылку администратора сервер отправляет письмом, если у сотрудника есть почта; иначе возвращает её в ответе.
+    const adminLink = async () => {
+      await fetch(mailApi + '/api/v1/messages', {method: 'DELETE'});
+      const issued = await expect(`/users/${person.id}/password-reset-link`, {method: 'POST', body: {password: admin.password, reason: 'Проверка'}});
+      return issued.delivery === 'email' ? tokenFrom(await mailTo(person.email, 'Сброс пароля')) : issued.token;
+    };
+    const second = await adminLink();
     await expect('/auth/reset-password', {method: 'POST', body: {token: second, newPassword: newPassword()}, auth: null}, 204);
     assert.equal((await expect('/auth/reset-password/check', {method: 'POST', body: {token: first}, auth: null}, 400)).code, 'token_invalid');
-    const third = (await expect(`/users/${person.id}/password-reset-link`, {method: 'POST', body: {password: admin.password, reason: 'Проверка'}})).token;
+    const third = await adminLink();
     await expect(`/users/${person.id}`, {method: 'PATCH', body: {active: false}}, 204);
     assert.equal((await expect('/auth/reset-password', {method: 'POST', body: {token: third, newPassword: newPassword()}, auth: null}, 400)).code, 'token_invalid');
   });
@@ -139,6 +145,8 @@ try {
 
   // Полная матрица: для каждого действия — роли, которым оно разрешено. Остальные обязаны получить 403.
   await test('RBAC matrix for all five roles in production configuration', async () => {
+    // Предыдущий тест повторно использовал cookie кассира, и сервер завершил все его сеансы: нужен новый вход.
+    Object.assign(cashier, {token: (await api.employee(['cashier'], [boxA])).token});
     const doc = await expect('/operations', {method: 'POST', auth: cashier.token, body: {cashboxId: boxA, date, type: 'expense', amount: '1.00', description: 'Матрица', categoryId: expense, requestKey: crypto.randomUUID()}}, 201);
     const shift = (await expect(`/shifts?cashboxId=${boxA}`, {auth: accountant.token}))[0];
     const people = {admin: admin.token, accountant: accountant.token, cashier: cashier.token, manager: manager.token, auditor: auditor.token};
@@ -184,7 +192,8 @@ try {
     for (const path of [`/operations?cashboxId=${boxB}`, `/operations/${secret.id}`, `/cashboxes/${boxB}/balance`, `/dashboard?cashboxId=${boxB}`, `/reports/cashbook?cashboxId=${boxB}&from=${date}&to=${date}`,
       `/approvals?cashboxId=${boxB}`, `/settlements/${debt.id}`, `/operations/${secret.id}/history`, `/shifts?cashboxId=${boxB}`, `/reports/branch.pdf?branchId=2&from=${date}&to=${date}`])
       assert.ok([403, 404].includes((await request(path, {auth: a})).status), path);
-    assert.ok(!(await expect('/settlements', {auth: a})).items.some(x => x.id === debt.id), 'foreign branch debt hidden');
+    const visibleDebts = await expect('/settlements', {auth: a});
+    assert.ok(!(visibleDebts.items ?? visibleDebts).some(x => x.id === debt.id), 'foreign branch debt hidden');
     assert.equal((await expect('/search?q=%D0%A5%D1%83%D0%B4%D0%B6%D0%B0%D0%BD%D0%B4', {auth: a})).operations.length, 0);
     assert.ok(!(await expect('/audit?pageSize=100', {auth: a})).items.some(x => x.entityId === secret.id && x.entity === 'operation'));
     await expect('/transfers', {method: 'POST', auth: a, body: {sourceCashboxId: boxA, targetCashboxId: boxB, date, amount: '1.00', description: 'x', requestKey: crypto.randomUUID()}}, 403);

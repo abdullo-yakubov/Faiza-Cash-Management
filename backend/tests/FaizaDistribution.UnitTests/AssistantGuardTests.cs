@@ -31,6 +31,11 @@ public sealed class AssistantGuardTests
     [InlineData("Какие товары заканчиваются?", "restock")]
     [InlineData("Какие операции требуют проверки?", "attention_operations")]
     [InlineData("Какие доставки задерживаются?", "delayed_deliveries")]
+    [InlineData("Какой остаток денежных средств?", "balance_change")]
+    [InlineData("Где наблюдается кассовый разрыв?", "balance_change")]
+    [InlineData("Какие финансовые риски существуют?", "attention_operations")]
+    [InlineData("Какие платежи просрочены?", "overdue_debts")]
+    [InlineData("Как изменились доходы и расходы?", "expense_change")]
     public void SpecificationQuestionsAreRouted(string question, string? expected) =>
         Assert.Equal(expected, AssistantGuard.Classify(question));
 

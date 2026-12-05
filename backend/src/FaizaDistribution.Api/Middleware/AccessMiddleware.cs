@@ -54,6 +54,8 @@ public sealed class AccessMiddleware(RequestDelegate next)
         if(c.Request.Method is not ("GET" or "HEAD" or "OPTIONS") && roles.Contains("admin") && !roles.Any(x=>x is "accountant" or "cashier" or "manager")
            && security.Value.SeparateAdminDuties && FinancialPrefixes.Any(x=>c.Request.Path.StartsWithSegments(x,StringComparison.OrdinalIgnoreCase)))
         { await Deny(c,403,"Администратор не выполняет финансовые операции. Назначьте сотруднику роль бухгалтера или кассира.","separation_of_duties"); return; }
+        // ERP-роли (кладовщик, торговый представитель, логист, маркетолог) не видят кассу, финансы и администрирование.
+        if(ErpRoles.ErpOnly(roles) && !ErpRoles.Allows(c.Request.Path,c.Request.Method)) { await Deny(c,403,"Раздел недоступен для вашей роли.","erp_scope"); return; }
         if(c.User.IsInRole("admin")) { await next(c); return; }
         long? box = long.TryParse(c.Request.Query["cashboxId"],out var b) ? b : null;
         if(c.Request.RouteValues.TryGetValue("id",out var raw) && long.TryParse(raw?.ToString(),out var id))

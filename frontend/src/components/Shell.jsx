@@ -4,7 +4,7 @@ import {LayoutDashboard, Gauge, Landmark, PiggyBank, BadgeCheck, ShoppingCart, P
   ShieldAlert, SearchX, KeyRound} from 'lucide-react';
 import {api} from '../services/api.js';
 import {useServerClock} from '../hooks/useWorkplace.js';
-import {canSee} from '../app/access.js';
+import {canSee, erpOnly} from '../app/access.js';
 import {rolesText, dateTimeText, money} from '../utils/format.js';
 import {PasswordInput} from './PasswordInput.jsx';
 import {Brand, ProjectNotice} from './ui.jsx';
@@ -132,7 +132,7 @@ export function Header({user, page, route, boxes, theme, onTheme, onGo, onMenu, 
     </div>}
     <Clock24/>
     <div className="fc-actions">
-      <Notifications onGo={onGo}/>
+      {!erpOnly(user.roles) && <Notifications onGo={onGo}/>}
       <Dropdown className="fc-lang" title={t('Язык интерфейса')} label={<span className="fc-lang-code">{languages.find(l => l.code === language).short}</span>}>
         <div className="fc-menu-title">{t('Язык интерфейса')}</div>
         {languages.map(item => <button key={item.code} type="button" role="menuitemradio" aria-checked={item.code === language} lang={item.code} data-close onClick={() => switchLanguage(item.code)}>{item.label}</button>)}

@@ -1,9 +1,14 @@
 // Какие разделы показывать роли. Это только навигация: каждое действие заново проверяет сервер
 // (роли в [Authorize], доступ к кассе в ICashboxAccess). Матрица повторяет серверные правила, чтобы
 // сотрудник не видел ссылок, которые закончатся ответом 403.
-export const roles = ['admin', 'accountant', 'cashier', 'manager', 'auditor'];
+export const roles = ['admin', 'accountant', 'cashier', 'manager', 'auditor', 'storekeeper', 'sales_rep', 'logistician', 'marketer'];
+// ERP-роли V10.1: сервер открывает им только разделы дистрибуции (ErpRoles.cs, AccessMiddleware).
+export const erpRoles = ['storekeeper', 'sales_rep', 'logistician', 'marketer'];
+export const erpOnly = (userRoles = []) => userRoles.length > 0 && userRoles.every(role => erpRoles.includes(role));
 
 const A = 'admin', B = 'accountant', C = 'cashier', M = 'manager', U = 'auditor';
+// Склад, торговля, логистика, маркетинг — права в DistributionApi.cs (CatalogReaders, StockReaders и т. д.).
+const K = 'storekeeper', S = 'sales_rep', L = 'logistician', R = 'marketer';
 export const sectionRoles = {
   overview: [A, B, C, M, U],
   dashboard: [A, B, M, U],
@@ -24,21 +29,21 @@ export const sectionRoles = {
   users: [A],
   backups: [A],
   settings: [A],
-  security: [A, B, C, M, U],
+  security: [A, B, C, M, U, K, S, L, R],
   // V10: финансы — FinanceReaders (FinanceSupport.cs), склад и торговля — Readers (DistributionApi.cs),
   // аналитика — любой сотрудник: сервер сам ограничивает выборку доступными кассами и филиалами.
   banks: [A, B, M, U],
   budgets: [A, B, M, U],
-  catalog: [A, B, M, U],
-  profiles: [A, B, M, U],
-  purchases: [A, B, M, U],
-  sales: [A, B, M, U],
-  logistics: [A, B, M, U],
-  marketing: [A, B, M, U],
-  products: [A, B, M, U],
-  stock: [A, B, M, U],
-  stockdocs: [A, B, M, U],
-  warehouses: [A, B, M, U],
+  catalog: [A, B, M, U, K, S, L, R],
+  profiles: [A, B, M, U, S, R],
+  purchases: [A, B, M, U, K],
+  sales: [A, B, M, U, S, K, L],
+  logistics: [A, B, M, U, L],
+  marketing: [A, B, M, U, R],
+  products: [A, B, M, U, K, S, L, R],
+  stock: [A, B, M, U, K, S, L],
+  stockdocs: [A, B, M, U, K, L],
+  warehouses: [A, B, M, U, K, S, L],
   insights: [A, B, C, M, U]
 };
 
@@ -68,5 +73,5 @@ export function abilities(userRoles = [], separated = false) {
 
 // Первый раздел, доступный роли: туда ведёт «Главная» и возврат после 403.
 export function homePage(userRoles = []) {
-  return ['overview', 'dashboard', 'operations', 'security'].find(page => canSee(page, userRoles)) || 'security';
+  return ['overview', 'dashboard', 'operations', 'sales', 'stock', 'logistics', 'marketing', 'security'].find(page => canSee(page, userRoles)) || 'security';
 }

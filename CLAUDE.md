@@ -4,7 +4,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-FAIZA Distribution Company (Enterprise Management System, v10.0.0, formerly Faiza Cash) is a diploma project: cash, finance and distribution management for ООО «Фаиза» (Tajikistan, currency TJS, time zone Asia/Dushanbe). The user communicates in Russian; the UI is Russian with a Tajik translation. Current requirements are in `docs/TZ.md` (V8.0). README, architecture, security matrix and testing notes are in `README.md` and `docs/`.
+FAIZA Distribution Company (Enterprise Management System, v10.0.0, formerly Faiza Cash) is a diploma project: cash, finance and distribution management for ООО «Фаиза» (Tajikistan, currency TJS, time zone Asia/Dushanbe). The user communicates in Russian; the UI is Russian with a Tajik translation. Current requirements are in `docs/v10/MASTER_TECHNICAL_SPECIFICATION.md`; `docs/TZ.md` (V8.0), `docs/v8.1/` and `docs/v9/` are historical. README, architecture, security matrix and testing notes are in `README.md` and `docs/`.
 
 ## Commands
 

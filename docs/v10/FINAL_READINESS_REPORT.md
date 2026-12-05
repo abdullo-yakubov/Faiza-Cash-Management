@@ -1,5 +1,7 @@
 # FAIZA Distribution Company 10.0.0 — отчёт о готовности
 
+> **Обновлено в 10.1.0 (05.12.2026).** Действующий итог — [FINAL_V10_1_RELEASE_REPORT.md](../FINAL_V10_1_RELEASE_REPORT.md): 31 модуль VERIFIED, M25 PARTIAL; CRM, Integration API, сценарии, ERP-роли и проверка почты (v811 8/8) закрыты. Ниже — отчёт о 10.0.0 без изменений.
+
 Дата: 5 декабря 2026. Ветка `main`, репозиторий `abdullo-yakubov/Faiza-Distribution-Company`.
 
 ## Итог

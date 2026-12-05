@@ -24,7 +24,7 @@ public static partial class DistributionApi
                 p.CounterpartyId, name = p.Counterparty.Name, p.Counterparty.TaxCode, p.Counterparty.Contact, counterpartyActive = p.Counterparty.Active,
                 p.IsCustomer, p.IsSupplier, p.IsManufacturer, p.PaymentTermsDays, p.CreditLimit, p.Status, p.Note,
             }).ToListAsync(ct));
-        }).RequireAuthorization(p => p.RequireRole(Readers.Split(',')));
+        }).RequireAuthorization(p => p.RequireRole(PartnerReaders.Split(',')));
         MapPartnerInteractions(api);
         api.MapPut("/partners/{counterpartyId:long}",async (long counterpartyId, PartnerProfileInput x, CashDb db, Audit audit, HttpContext ctx) =>
         {
@@ -56,7 +56,7 @@ public static partial class DistributionApi
             var branches = await Branches(ctx, db);
             return Results.Ok(await VisibleWarehouses(db, branches).AsNoTracking().OrderBy(w => w.Code)
                 .Select(w => new { w.Id, w.Code, w.Name, w.BranchId, branch = w.Branch.Name, w.Active }).ToListAsync(ctx.RequestAborted));
-        }).RequireAuthorization(p => p.RequireRole(Readers.Split(',')));
+        }).RequireAuthorization(p => p.RequireRole(StockReaders.Split(',')));
         api.MapPost("/warehouses", async (WarehouseInput x, CashDb db, Audit audit, HttpContext ctx) =>
         {
             var ct = ctx.RequestAborted;
@@ -82,7 +82,7 @@ public static partial class DistributionApi
                 z.Id, z.Code, z.Name, z.StorageCondition, z.Kind, z.Active,
                 locations = db.Set<StorageLocation>().Where(l => l.ZoneId == z.Id).OrderBy(l => l.Code).Select(l => new { l.Id, l.Code, l.Active }).ToList(),
             }).ToListAsync(ctx.RequestAborted));
-        }).RequireAuthorization(p => p.RequireRole(Readers.Split(',')));
+        }).RequireAuthorization(p => p.RequireRole(StockReaders.Split(',')));
         api.MapPost("/warehouses/{id:long}/zones", async (long id, WarehouseZoneInput x, CashDb db, Audit audit, HttpContext ctx) =>
         {
             var ct = ctx.RequestAborted;
@@ -98,7 +98,7 @@ public static partial class DistributionApi
             await audit.Add(ctx.UserId(), "dist_zone_saved", "warehouse", id, new { row.Code, row.StorageCondition, row.Kind });
             await tx.CommitAsync(ct);
             return Results.Created($"/api/distribution/warehouses/{id}/zones", new { row.Id, row.Code, row.Name, row.StorageCondition, row.Kind });
-        }).RequireAuthorization(p => p.RequireRole(Writers.Split(',')));
+        }).RequireAuthorization(p => p.RequireRole(StockWriters.Split(',')));
         api.MapPost("/warehouses/{id:long}/locations", async (long id, StorageLocationInput x, CashDb db, Audit audit, HttpContext ctx) =>
         {
             var ct = ctx.RequestAborted;
@@ -114,7 +114,7 @@ public static partial class DistributionApi
             await audit.Add(ctx.UserId(), "dist_location_saved", "warehouse", id, new { row.Code, row.ZoneId });
             await tx.CommitAsync(ct);
             return Results.Created($"/api/distribution/warehouses/{id}/zones", new { row.Id, row.Code, row.ZoneId });
-        }).RequireAuthorization(p => p.RequireRole(Writers.Split(',')));
+        }).RequireAuthorization(p => p.RequireRole(StockWriters.Split(',')));
     }
 
     static void MapStock(RouteGroupBuilder api)
@@ -156,7 +156,7 @@ public static partial class DistributionApi
                 };
             }).Where(x => belowMinimum != true || x.belowMinimum).OrderBy(x => x.product).ToList();
             return Results.Ok(result);
-        }).RequireAuthorization(p => p.RequireRole(Readers.Split(',')));
+        }).RequireAuthorization(p => p.RequireRole(StockReaders.Split(',')));
         api.MapGet("/stock/lots", async (long warehouseId, long? productId, HttpContext ctx, CashDb db) =>
         {
             if (!await VisibleWarehouses(db, await Branches(ctx, db)).AnyAsync(w => w.Id == warehouseId, ctx.RequestAborted)) return Results.NotFound();
@@ -167,7 +167,7 @@ public static partial class DistributionApi
                 balanceId = b.Id, b.ProductId, product = b.Product.Name, b.LotId, b.Lot.LotNumber, b.Lot.ExpiryDate, b.LocationId, location = b.Location.Code, zone = b.Location.Zone.Code,
                 b.State, b.OnHand, b.Reserved, available = b.OnHand - b.Reserved,
             }).Take(2000).ToListAsync(ctx.RequestAborted));
-        }).RequireAuthorization(p => p.RequireRole(Readers.Split(',')));
+        }).RequireAuthorization(p => p.RequireRole(StockReaders.Split(',')));
         api.MapGet("/stock/movements", async (long? warehouseId, long? productId, string? documentType, long? documentId, int? page, int? pageSize, HttpContext ctx, CashDb db) =>
         {
             var warehouses = VisibleWarehouses(db, await Branches(ctx, db)).Select(w => w.Id);
@@ -181,7 +181,7 @@ public static partial class DistributionApi
             var items = await query.OrderByDescending(m => m.Id).Skip((pageNumber - 1) * size).Take(size)
                 .Select(m => new { m.Id, m.WarehouseId, m.LocationId, m.ProductId, m.LotId, m.State, m.Quantity, m.DocumentType, m.DocumentId, m.DocumentNumber, m.Reason, m.CreatedAt }).ToListAsync(ctx.RequestAborted);
             return Results.Ok(new { page = pageNumber, pageSize = size, total, items });
-        }).RequireAuthorization(p => p.RequireRole(Readers.Split(',')));
+        }).RequireAuthorization(p => p.RequireRole(StockReaders.Split(',')));
         // Сверка: остаток каждой строки должен равняться сумме движений журнала по тому же ключу.
         api.MapGet("/stock/reconciliation", async (HttpContext ctx, CashDb db) =>
         {
@@ -194,7 +194,7 @@ public static partial class DistributionApi
                 .Where(x => x.balance != x.journal).ToList();
             var orphan = journal.Where(j => j.quantity != 0 && !balances.Any(b => b.LocationId == j.LocationId && b.LotId == j.LotId && b.State == j.State)).ToList();
             return Results.Ok(new { checkedBalances = balances.Count, consistent = differences.Count == 0 && orphan.Count == 0, differences, orphan });
-        }).RequireAuthorization(p => p.RequireRole(Readers.Split(',')));
+        }).RequireAuthorization(p => p.RequireRole(StockReaders.Split(',')));
 
         api.MapGet("/stock-documents", async (string? kind, string? status, long? warehouseId, HttpContext ctx, CashDb db) =>
         {
@@ -206,33 +206,33 @@ public static partial class DistributionApi
             if (warehouseId.HasValue) query = query.Where(d => d.WarehouseId == warehouseId || d.TargetWarehouseId == warehouseId);
             return Results.Ok(await query.OrderByDescending(d => d.Id).Take(500)
                 .Select(d => new { d.Id, d.Number, d.Kind, d.WarehouseId, d.TargetWarehouseId, d.Date, d.Status, d.Reason, d.CorrectsDocumentId, lines = d.Lines.Count }).ToListAsync(ctx.RequestAborted));
-        }).RequireAuthorization(p => p.RequireRole(Readers.Split(',')));
+        }).RequireAuthorization(p => p.RequireRole(StockDocumentReaders.Split(',')));
         api.MapGet("/stock-documents/{id:long}", async (long id, HttpContext ctx, CashDb db) =>
         {
             var warehouses = VisibleWarehouses(db, await Branches(ctx, db)).Select(w => w.Id);
             var document = await db.Set<StockDocument>().AsNoTracking().Include(d => d.Lines)
                 .SingleOrDefaultAsync(d => d.Id == id && (warehouses.Contains(d.WarehouseId) || d.TargetWarehouseId != null && warehouses.Contains(d.TargetWarehouseId.Value)), ctx.RequestAborted);
             return document is null ? Results.NotFound() : Results.Ok(StockDocumentService.View(document));
-        }).RequireAuthorization(p => p.RequireRole(Readers.Split(',')));
+        }).RequireAuthorization(p => p.RequireRole(StockDocumentReaders.Split(',')));
         api.MapPost("/stock-documents", async (StockDocumentInput x, StockDocumentService service, HttpContext ctx, CashDb db) =>
         {
             var (document, created) = await service.Create(x, ctx.UserId(), await Branches(ctx, db), Local.Today, ctx.RequestAborted);
             return created ? Results.Created($"/api/distribution/stock-documents/{document.Id}", StockDocumentService.View(document)) : Results.Ok(StockDocumentService.View(document));
-        }).RequireAuthorization(p => p.RequireRole(Writers.Split(',')));
+        }).RequireAuthorization(p => p.RequireRole(StockWriters.Split(',')));
         api.MapPost("/stock-documents/{id:long}/post", async (long id, StockDocumentService service, HttpContext ctx, CashDb db) =>
             Results.Ok(StockDocumentService.View(await service.Post(id, ctx.UserId(), await Branches(ctx, db), ctx.RequestAborted))))
-            .RequireAuthorization(p => p.RequireRole(Writers.Split(',')));
+            .RequireAuthorization(p => p.RequireRole(StockWriters.Split(',')));
         api.MapPost("/stock-documents/{id:long}/receive", async (long id, StockDocumentService service, HttpContext ctx, CashDb db) =>
             Results.Ok(StockDocumentService.View(await service.Receive(id, ctx.UserId(), await Branches(ctx, db), ctx.RequestAborted))))
-            .RequireAuthorization(p => p.RequireRole(Writers.Split(',')));
+            .RequireAuthorization(p => p.RequireRole(StockWriters.Split(',')));
         api.MapPost("/stock-documents/{id:long}/reverse", async (long id, CancelInput x, StockDocumentService service, HttpContext ctx, CashDb db) =>
             Results.Ok(StockDocumentService.View(await service.Reverse(id, Reason(x), ctx.UserId(), await Branches(ctx, db), ctx.RequestAborted))))
-            .RequireAuthorization(p => p.RequireRole(Writers.Split(',')));
+            .RequireAuthorization(p => p.RequireRole(StockWriters.Split(',')));
         api.MapPost("/stock-documents/{id:long}/cancel", async (long id, CancelInput x, StockDocumentService service, HttpContext ctx, CashDb db) =>
         {
             await service.Cancel(id, Reason(x), ctx.UserId(), await Branches(ctx, db), ctx.RequestAborted);
             return Results.NoContent();
-        }).RequireAuthorization(p => p.RequireRole(Writers.Split(',')));
+        }).RequireAuthorization(p => p.RequireRole(StockWriters.Split(',')));
     }
 
     internal static string Reason(CancelInput x) => x.Reason?.Trim() is { Length: >= 3 and <= 500 } reason && !reason.Contains('\0')

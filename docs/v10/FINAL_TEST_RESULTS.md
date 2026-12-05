@@ -1,5 +1,7 @@
 # V10 — результаты проверок
 
+> **Прогон 10.1.0 (05.12.2026):** `node tests/run-all.mjs` — EXIT 0: xUnit 154/154, frontend 20/20, сборка интерфейса, integration 48, security 23, catalog 92, ledger-integrity 7, features 8, v81 19, v10 15, v101 25 (всего 237 API-проверок, 0 неудачных); отдельно `tests/e2e/workday.mjs` 15/15 и `tests/v811.mjs` с Mailpit 8/8. Журналы: `.runtime/run-all-v101-final.log`, `.runtime/e2e-v101.log`. Ниже — результаты 10.0.0.
+
 ## 10.0.0 — итоговая проверка 5 декабря 2026
 
 Выполнено на `main` (`4dd9764`–`17c9f41`), PostgreSQL 18 на отдельном локальном кластере, Windows 11.

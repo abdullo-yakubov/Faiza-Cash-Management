@@ -64,7 +64,11 @@ static async Task<IResult> Paged<T, R>(IQueryable<T> q, int page, int size, Func
 public static async Task Seed(CashDb db, SeedSettings seed, ILogger log)
 {
     if(!await db.Organizations.AnyAsync()) { db.Organizations.Add(new()); await db.SaveChangesAsync(); }
-    if (!await db.Roles.AnyAsync()) { db.Roles.AddRange(new Role { Code = Admin, Name = "Администратор" }, new Role { Code = Accountant, Name = "Бухгалтер" }, new Role { Code = Manager, Name = "Руководитель" }, new Role { Code = Auditor, Name = "Аудитор" }, new Role {Code="cashier",Name="Кассир"}); db.Currencies.Add(new Currency { Code = "TJS", Name = "Таджикский сомони" }); await db.SaveChangesAsync(); }
+    if (!await db.Currencies.AnyAsync()) { db.Currencies.Add(new Currency { Code = "TJS", Name = "Таджикский сомони" }); await db.SaveChangesAsync(); }
+    // Справочник ролей дополняется недостающими (в т. ч. ERP-ролями V10.1) и на уже работающих базах.
+    var knownRoles = await db.Roles.Select(x => x.Code).ToListAsync();
+    var missingRoles = ErpRoles.Seed.Where(x => !knownRoles.Contains(x.Code)).Select(x => new Role { Code = x.Code, Name = x.Name }).ToList();
+    if (missingRoles.Count > 0) { db.Roles.AddRange(missingRoles); await db.SaveChangesAsync(); }
     if (!await db.Users.AnyAsync())
     {
         var pass = seed.AdminPassword;

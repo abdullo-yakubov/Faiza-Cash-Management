@@ -106,23 +106,8 @@ public static partial class ApiEndpoints
         // Прогноз разрывов: фактический остаток (кассы + счета в валюте организации) + плановые платежи + ожидаемые погашения долгов.
         g.MapGet("/forecast", [Authorize(Roles = FinanceReaders)] async (int? days, long? branchId, HttpContext ctx, CashDb db, ICashboxAccess access, IBalanceService balances, IBankingService banking) =>
         {
-            var branches = await BranchScope.Allowed(ctx, db, access);
-            if (branchId.HasValue) await RequireBranch(branchId, ctx, db, access);
-            var today = Local.Today;
-            var org = await db.Organizations.AsNoTracking().SingleAsync(ctx.RequestAborted);
-            var allowedBoxes = await access.AllowedCashboxes(ctx.UserId(), ctx.RequestAborted);
-            var boxes = await db.Cashboxes.AsNoTracking().Where(c => allowedBoxes.Contains(c.Id) && c.Currency.Code == org.Currency && (!branchId.HasValue || c.BranchId == branchId)).Select(c => c.Id).ToListAsync(ctx.RequestAborted);
-            var accounts = await (await VisibleAccounts(ctx, db, access)).Where(a => a.Currency.Code == org.Currency && (!branchId.HasValue || a.BranchId == branchId)).Select(a => a.Id).ToListAsync(ctx.RequestAborted);
-            var cash = (await balances.AtAsync(boxes, today, ctx.RequestAborted)).Values.Sum();
-            var bank = (await banking.Balances(accounts, today, ctx.RequestAborted)).Values.Sum();
-            var inTransit = await db.CashTransits.AsNoTracking().Where(t => t.Status == TransitRules.InTransit && boxes.Contains(t.SourceCashboxId)).SumAsync(t => (decimal?)t.Amount, ctx.RequestAborted) ?? 0m;
-            bool InScope(long? b) => branchId.HasValue ? b == branchId : branches is null || b is null || branches.Contains(b.Value);
-            var planned = (await db.PlannedPayments.AsNoTracking().Where(p => p.Status == "planned").ToListAsync(ctx.RequestAborted)).Where(p => InScope(p.BranchId)).ToList();
-            var plannedSettlements = planned.Where(p => p.SettlementId.HasValue).Select(p => p.SettlementId!.Value).ToHashSet();
-            var debts = (await db.Settlements.AsNoTracking().Outstanding().ToListAsync(ctx.RequestAborted)).Where(s => InScope(s.BranchId) && !plannedSettlements.Contains(s.Id)).ToList();
-            var items = planned.Select(p => new ForecastItem(p.Date, p.Direction == "inflow" ? p.Amount : 0, p.Direction == "outflow" ? p.Amount : 0, "planned"))
-                .Concat(debts.Select(s => new ForecastItem(s.DueDate, s.Direction == "receivable" ? s.TotalAmount - s.PaidAmount : 0, s.Direction == "payable" ? s.TotalAmount - s.PaidAmount : 0, "settlement")))
-                .Concat(inTransit > 0 ? [new ForecastItem(today, inTransit, 0, "in_transit")] : []);
+            var (today, currency, cash, bank, inTransit, planned, debts, items) = await ForecastBasisAsync(branchId, ctx, db, access, balances, banking);
+            var org = new { Currency = currency };
             var plan = ForecastRules.Build(cash + bank, today, days ?? 30, items);
             return Results.Ok(new
             {

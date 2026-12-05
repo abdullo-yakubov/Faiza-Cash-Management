@@ -47,6 +47,7 @@ public class CashDb(DbContextOptions<CashDb> options, ICurrentActor? actor = nul
     public DbSet<ApprovalLimit> ApprovalLimits => Set<ApprovalLimit>();
     public DbSet<PlannedPayment> PlannedPayments => Set<PlannedPayment>();
     public DbSet<Budget> Budgets => Set<Budget>();
+    public DbSet<BudgetScenario> BudgetScenarios => Set<BudgetScenario>();
     public DbSet<IntegrationExchange> IntegrationExchanges => Set<IntegrationExchange>();
 
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();

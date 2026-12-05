@@ -45,7 +45,7 @@ public static partial class ApiEndpoints
 
     static void MapIntegration(WebApplication app)
     {
-        var g = app.MapGroup("/api/integration/v1");
+        var g = app.MapGroup("/api/integration/v1").RequireRateLimiting(RateLimitPolicies.Integration);
 
         g.MapGet("/contract", [Authorize(Roles = FinanceWriters + "," + Auditor)] () => Results.Ok(new
         {
@@ -53,7 +53,7 @@ public static partial class ApiEndpoints
             authentication = "Bearer JWT служебной учётной записи (роль accountant; справочники — admin или accountant), обязательная 2FA при выдаче токена",
             idempotency = "(system, entityType, externalId): повтор с теми же данными — 200 и тот же entityId; с другими — 409 integration_conflict",
             money = "Суммы — строки с двумя знаками (\"100.10\"), валюта организации TJS, даты — yyyy-MM-dd по Asia/Dushanbe",
-            endpoints = new[] { "POST /counterparties", "POST /settlements", "GET /payments?since=&limit=", "GET /exchanges" }
+            endpoints = new[] { "POST /counterparties", "POST /settlements", "GET /payments?since=&from=&limit=", "GET /exchanges" }
         }));
 
         g.MapPost("/counterparties", [Authorize(Roles = FinanceWriters)] async (IntegrationCounterpartyInput x, HttpContext ctx, CashDb db, Audit audit) =>
@@ -104,11 +104,11 @@ public static partial class ApiEndpoints
         });
 
         // Выгрузка проведённых денежных документов для внешней системы: курсор по возрастанию Id, безопасный повтор запроса.
-        g.MapGet("/payments", [Authorize(Roles = FinanceWriters + "," + Auditor)] async (long? since, int? limit, HttpContext ctx, CashDb db, ICashboxAccess access) =>
+        g.MapGet("/payments", [Authorize(Roles = FinanceWriters + "," + Auditor)] async (long? since, DateOnly? from, int? limit, HttpContext ctx, CashDb db, ICashboxAccess access) =>
         {
             var boxes = await access.AllowedCashboxes(ctx.UserId(), ctx.RequestAborted);
             var take = Math.Clamp(limit ?? 200, 1, 1000);
-            var rows = await db.Operations.AsNoTracking().Where(o => o.Status == "posted" && o.Id > (since ?? 0) && boxes.Contains(o.CashboxId)).OrderBy(o => o.Id).Take(take)
+            var rows = await db.Operations.AsNoTracking().Where(o => o.Status == "posted" && o.Id > (since ?? 0) && (from == null || o.Date >= from) && boxes.Contains(o.CashboxId)).OrderBy(o => o.Id).Take(take)
                 .Select(o => new { o.Id, o.DocumentNumber, o.Date, o.Type, o.Amount, o.CashboxId, o.CounterpartyId, o.CategoryId, o.IsReversal, o.ReversalOfId, o.TransferId, o.PostedAt }).ToListAsync(ctx.RequestAborted);
             return Results.Ok(new { version = IntegrationVersion, items = rows, next = rows.Count == take ? rows[^1].Id : (long?)null });
         });

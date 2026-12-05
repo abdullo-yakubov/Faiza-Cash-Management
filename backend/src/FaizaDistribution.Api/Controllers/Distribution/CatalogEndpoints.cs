@@ -45,7 +45,7 @@ public static partial class DistributionApi
     {
         api.MapGet("/manufacturers", async (CashDb db, CancellationToken ct) =>
             Results.Ok(await db.Set<Manufacturer>().AsNoTracking().OrderBy(x => x.Name).Select(x => new { x.Id, x.Name, x.Country, x.CounterpartyId, x.Active }).ToListAsync(ct)))
-            .RequireAuthorization(p => p.RequireRole(Readers.Split(',')));
+            .RequireAuthorization(p => p.RequireRole(CatalogReaders.Split(',')));
         api.MapPost("/manufacturers", async (ManufacturerInput x, CashDb db, Audit audit, HttpContext ctx) => await SaveManufacturer(null, x, db, audit, ctx))
             .RequireAuthorization(p => p.RequireRole(Writers.Split(',')));
         api.MapPut("/manufacturers/{id:long}", async (long id, ManufacturerInput x, CashDb db, Audit audit, HttpContext ctx) => await SaveManufacturer(id, x, db, audit, ctx))
@@ -53,7 +53,7 @@ public static partial class DistributionApi
 
         api.MapGet("/brands", async (CashDb db, CancellationToken ct) =>
             Results.Ok(await db.Set<Brand>().AsNoTracking().OrderBy(x => x.Name).Select(x => new { x.Id, x.Name, x.ManufacturerId, manufacturer = x.Manufacturer == null ? null : x.Manufacturer.Name, x.Active }).ToListAsync(ct)))
-            .RequireAuthorization(p => p.RequireRole(Readers.Split(',')));
+            .RequireAuthorization(p => p.RequireRole(CatalogReaders.Split(',')));
         api.MapPost("/brands", async (BrandInput x, CashDb db, Audit audit, HttpContext ctx) => await SaveBrand(null, x, db, audit, ctx))
             .RequireAuthorization(p => p.RequireRole(Writers.Split(',')));
         api.MapPut("/brands/{id:long}", async (long id, BrandInput x, CashDb db, Audit audit, HttpContext ctx) => await SaveBrand(id, x, db, audit, ctx))
@@ -61,7 +61,7 @@ public static partial class DistributionApi
 
         api.MapGet("/product-categories", async (CashDb db, CancellationToken ct) =>
             Results.Ok(await db.Set<ProductCategory>().AsNoTracking().OrderBy(x => x.Name).Select(x => new { x.Id, x.Name, x.ParentId, x.Active }).ToListAsync(ct)))
-            .RequireAuthorization(p => p.RequireRole(Readers.Split(',')));
+            .RequireAuthorization(p => p.RequireRole(CatalogReaders.Split(',')));
         api.MapPost("/product-categories", async (ProductCategoryInput x, CashDb db, Audit audit, HttpContext ctx) =>
         {
             var ct = ctx.RequestAborted;
@@ -87,11 +87,11 @@ public static partial class DistributionApi
             if (categoryId.HasValue) query = query.Where(p => p.CategoryId == categoryId);
             if (active.HasValue) query = query.Where(p => p.Active == active);
             return Results.Ok((await query.OrderBy(p => p.Name).Take(500).ToListAsync(ct)).Select(ProductView));
-        }).RequireAuthorization(p => p.RequireRole(Readers.Split(',')));
+        }).RequireAuthorization(p => p.RequireRole(CatalogReaders.Split(',')));
         api.MapGet("/products/{id:long}", async (long id, CashDb db, CancellationToken ct) =>
             await db.Set<Product>().AsNoTracking().Include(p => p.Brand).Include(p => p.Manufacturer).Include(p => p.Category).Include(p => p.Packages).SingleOrDefaultAsync(p => p.Id == id, ct) is { } p
                 ? Results.Ok(ProductView(p)) : Results.NotFound())
-            .RequireAuthorization(p => p.RequireRole(Readers.Split(',')));
+            .RequireAuthorization(p => p.RequireRole(CatalogReaders.Split(',')));
         api.MapPost("/products", async (ProductInput x, CashDb db, Audit audit, HttpContext ctx) =>
         {
             var ct = ctx.RequestAborted;
@@ -140,7 +140,7 @@ public static partial class DistributionApi
 
         api.MapGet("/price-lists", async (CashDb db, CancellationToken ct) =>
             Results.Ok(await db.Set<PriceList>().AsNoTracking().OrderBy(x => x.Code).Select(x => new { x.Id, x.Code, x.Name, x.Kind, x.Active }).ToListAsync(ct)))
-            .RequireAuthorization(p => p.RequireRole(Readers.Split(',')));
+            .RequireAuthorization(p => p.RequireRole(CatalogReaders.Split(',')));
         api.MapPost("/price-lists", async (PriceListInput x, CashDb db, Audit audit, HttpContext ctx) =>
         {
             var ct = ctx.RequestAborted;
@@ -175,14 +175,14 @@ public static partial class DistributionApi
         api.MapGet("/products/{id:long}/prices", async (long id, CashDb db, CancellationToken ct) =>
             Results.Ok(await db.Set<ProductPrice>().AsNoTracking().Where(p => p.ProductId == id).OrderByDescending(p => p.ValidFrom).ThenByDescending(p => p.Id)
                 .Select(p => new { p.Id, p.PriceListId, priceList = p.PriceList.Name, kind = p.PriceList.Kind, p.Price, p.ValidFrom, p.CreatedAt }).ToListAsync(ct)))
-            .RequireAuthorization(p => p.RequireRole(Readers.Split(',')));
+            .RequireAuthorization(p => p.RequireRole(CatalogReaders.Split(',')));
         api.MapGet("/prices/current", async (long priceListId, DateOnly? date, CashDb db, CancellationToken ct) =>
         {
             var on = date ?? Local.Today;
             var rows = await db.Set<ProductPrice>().AsNoTracking().Where(p => p.PriceListId == priceListId && p.ValidFrom <= on)
                 .GroupBy(p => p.ProductId).Select(g => g.OrderByDescending(p => p.ValidFrom).ThenByDescending(p => p.Id).First()).ToListAsync(ct);
             return Results.Ok(rows.Select(p => new { p.ProductId, p.Price, p.ValidFrom }));
-        }).RequireAuthorization(p => p.RequireRole(Readers.Split(',')));
+        }).RequireAuthorization(p => p.RequireRole(CatalogReaders.Split(',')));
     }
 
     static async Task<IResult> SaveManufacturer(long? id, ManufacturerInput x, CashDb db, Audit audit, HttpContext ctx)
