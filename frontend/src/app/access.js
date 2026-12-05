@@ -30,6 +30,7 @@ export const sectionRoles = {
   banks: [A, B, M, U],
   budgets: [A, B, M, U],
   catalog: [A, B, M, U],
+  profiles: [A, B, M, U],
   purchases: [A, B, M, U],
   sales: [A, B, M, U],
   logistics: [A, B, M, U],
