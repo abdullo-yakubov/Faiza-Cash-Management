@@ -50,12 +50,13 @@ public static partial class DistributionApi
                 throw new BusinessException("Проверьте дату взаимодействия и ключ запроса.", 400);
             if ((x.NextActionDate is null) != (nextAction is null) || x.NextActionDate is { } next && next < x.Date)
                 throw new BusinessException("Следующий шаг: укажите действие и дату не раньше даты взаимодействия.", 400);
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+            await Lock(db, $"crm-interaction-create:{actor}:{x.RequestKey}", ct);
             var saved = await db.PartnerInteractions.AsNoTracking().SingleOrDefaultAsync(i => i.CreatedBy == actor && i.RequestKey == x.RequestKey, ct);
             if (saved is not null)
-                return saved.CounterpartyId == counterpartyId && saved.Date == x.Date && saved.Channel == channel && saved.Subject == subject && saved.NextActionDate == x.NextActionDate
+                return saved.CounterpartyId == counterpartyId && saved.Date == x.Date && saved.Channel == channel && saved.Subject == subject && saved.Result == result && saved.NextActionDate == x.NextActionDate && saved.NextAction == nextAction
                     ? Results.Ok(InteractionView(saved)) : throw new BusinessException("Ключ уже использован для другого запроса.", 409);
             if (!await db.Counterparties.AnyAsync(c => c.Id == counterpartyId && c.Active, ct)) throw new BusinessException("Партнёр не найден.", 404);
-            await using var tx = await db.Database.BeginTransactionAsync(ct);
             var row = new PartnerInteraction
             {
                 CounterpartyId = counterpartyId, Date = x.Date, Channel = channel, Subject = subject, Result = result,

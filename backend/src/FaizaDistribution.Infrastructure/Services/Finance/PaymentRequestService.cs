@@ -27,6 +27,7 @@ public sealed class PaymentRequestService(CashDb db, IBankingService banking, IA
         var saved = await db.PaymentRequests.AsNoTracking().SingleOrDefaultAsync(r => r.CreatedBy == actor && r.RequestKey == x.RequestKey, ct);
         if (saved is not null)
             return saved.BankAccountId == x.BankAccountId && saved.Amount == x.Amount && saved.Kind == kind && saved.Date == x.Date && saved.Description == description
+                && saved.Reference == reference && saved.CounterpartyId == x.CounterpartyId && saved.CategoryId == x.CategoryId && saved.SettlementId == x.SettlementId
                 ? (saved, false) : throw new BusinessException("Ключ уже использован для другого запроса.", 409);
         await CheckReferences(x, ct);
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);

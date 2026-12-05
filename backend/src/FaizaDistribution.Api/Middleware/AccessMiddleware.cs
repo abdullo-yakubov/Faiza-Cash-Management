@@ -7,7 +7,6 @@ namespace FaizaDistribution.Api.Middleware;
 public sealed class AccessMiddleware(RequestDelegate next)
 {
     /// <summary>Маршруты, доступные заблокированному сеансу: состояние, разблокировка и выход.</summary>
-    private static readonly string[] FinancialPrefixes = ["/api/operations", "/api/shifts", "/api/transfers", "/api/settlements", "/api/representative-receipts", "/api/approvals"];
     private static readonly string[] LockedAllowed = ["/api/auth/session", "/api/auth/unlock", "/api/auth/logout", "/api/auth/me", "/api/time"];
 
     private static Task Deny(HttpContext c, int status, string detail, string code) =>
@@ -51,8 +50,7 @@ public sealed class AccessMiddleware(RequestDelegate next)
         if(TwoFactor.SetupRequired(security.Value,user.TotpEnabled,roles) && !c.Request.Path.StartsWithSegments("/api/auth") && !c.Request.Path.StartsWithSegments("/api/time")) { await Deny(c,403,"Для вашей роли обязателен двухфакторный вход. Включите его, чтобы продолжить.","two_factor_setup_required"); return; }
         // Разделение обязанностей: администратор управляет системой, но без явно назначенной финансовой роли
         // не создаёт, не проводит, не согласует и не сторнирует финансовые документы.
-        if(c.Request.Method is not ("GET" or "HEAD" or "OPTIONS") && roles.Contains("admin") && !roles.Any(x=>x is "accountant" or "cashier" or "manager")
-           && security.Value.SeparateAdminDuties && FinancialPrefixes.Any(x=>c.Request.Path.StartsWithSegments(x,StringComparison.OrdinalIgnoreCase)))
+        if(FinancialDutyPolicy.Denies(c.Request.Method, c.Request.Path, roles, security.Value.SeparateAdminDuties))
         { await Deny(c,403,"Администратор не выполняет финансовые операции. Назначьте сотруднику роль бухгалтера или кассира.","separation_of_duties"); return; }
         // ERP-роли (кладовщик, торговый представитель, логист, маркетолог) не видят кассу, финансы и администрирование.
         if(ErpRoles.ErpOnly(roles) && !ErpRoles.Allows(c.Request.Path,c.Request.Method)) { await Deny(c,403,"Раздел недоступен для вашей роли.","erp_scope"); return; }

@@ -20,6 +20,24 @@ jobs:
       - run: npm --prefix frontend test
       - run: npm --prefix frontend run build
       - run: npm --prefix frontend audit --audit-level=high
+      - name: NuGet vulnerability audit (direct and transitive)
+        run: |
+          dotnet list backend/FaizaDistribution.sln package --vulnerable --include-transitive | tee nuget-audit.txt
+          if grep -q 'has the following vulnerable packages' nuget-audit.txt; then exit 1; fi
+      - name: EF Core model matches the migrations
+        run: |
+          dotnet tool install --global dotnet-ef --version 10.0.*
+          dotnet ef migrations has-pending-model-changes -p backend/src/FaizaDistribution.Infrastructure -s backend/src/FaizaDistribution.Infrastructure --no-build
+  secrets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Secret scan of the committed tree
+        run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.24.0 dir /repo --no-banner --redact
+      - name: Templates carry no credentials
+        run: |
+          keys=$(grep -oE '^(POSTGRES_PASSWORD|JWT__KEY|SEED__ADMINPASSWORD|BACKUP_ENCRYPTION_KEY)=.+' .env.example | cut -d= -f1 || true)
+          if [ -n "$keys" ]; then echo ".env.example must not contain values for: $keys"; exit 1; fi
   api:
     runs-on: ubuntu-24.04
     services:
@@ -31,6 +49,9 @@ jobs:
           POSTGRES_DB: faiza_ci
         ports: ['5432:5432']
         options: --health-cmd "pg_isready -U faiza_ci" --health-interval 3s --health-retries 20
+      mailpit:
+        image: axllent/mailpit
+        ports: ['1026:1025', '8026:8025']
     env:
       FAIZA_TEST_DB: Host=127.0.0.1;Port=5432;Database=faiza_ci;Username=faiza_ci;Password=ci-only
       FAIZA_PG_BIN: /usr/lib/postgresql/18/bin
@@ -62,6 +83,7 @@ jobs:
       - run: node tests/ledger-integrity.mjs
       - run: node tests/features.mjs
       - run: node tests/v81.mjs
+      - run: node tests/v811.mjs
       - run: node tests/v10.mjs
       - run: node tests/v101.mjs
       - run: npm ci

@@ -13,6 +13,9 @@ test('users table renders roles and empty results without join crashes',async()=
     const props={user,boxes:[{id:7,name:'Основная касса'}],access:[assigned],onModal(){},onToggle(){},onRevoke(){},onPage(){}};
     const html=renderToStaticMarkup(React.createElement(UsersPage,{...props,data:{items:[user,{...user,id:'u2',login:'no-role',roles:[]}],page:1,total:2}}));
     assert.match(html,/Администратор/);assert.match(html,/Роль не назначена/);assert.doesNotMatch(html,/undefined/);
+    assert.match(html,/class="badge status-active">Активен/);
+    const inactive=renderToStaticMarkup(React.createElement(UsersPage,{...props,data:{items:[{...user,active:false}],page:1,total:1}}));
+    assert.match(inactive,/class="badge status-inactive">Отключён/);
     assert.match(html,/Основная касса/);assert.match(html,/aria-label="Отозвать доступ: Администратор — Основная касса"/);
     const resetHtml=renderToStaticMarkup(React.createElement(UsersPage,{...props,onResetPassword(){},data:{items:[user,{...user,id:'u2',login:'no-role',fullName:'Сотрудник',roles:[]}],page:1,total:2}}));
     assert.match(resetHtml,/Сбросить пароль/);

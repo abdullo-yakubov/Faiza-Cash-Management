@@ -1,7 +1,7 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {LayoutDashboard, Gauge, Landmark, PiggyBank, BadgeCheck, ShoppingCart, Package, Boxes, ClipboardList, Warehouse, Sparkles, Building, FolderTree, ReceiptText, ClipboardCheck, Clock, ArrowLeftRight, HandCoins, FileText, Building2, Truck, Wallet, Handshake, Tags, History,
   UsersRound, Database, Settings, ShieldCheck, LogOut, LockKeyhole, Bell, Search, ArrowLeft, ArrowRight, Sun, Moon, Monitor, ChevronDown, Menu, X, CornerDownLeft,
-  ShieldAlert, SearchX, KeyRound} from 'lucide-react';
+  ShieldAlert, SearchX, KeyRound, Megaphone, Store, Route, ContactRound} from 'lucide-react';
 import {api} from '../services/api.js';
 import {useServerClock} from '../hooks/useWorkplace.js';
 import {canSee, erpOnly} from '../app/access.js';
@@ -20,12 +20,12 @@ export const navigation = [
   {label: t('Торговля'), items: [
     ['counterparties', t('Контрагенты'), Handshake], ['partners', t('Партнёры'), BadgeCheck], ['catalog', t('Бренды и производители'), Tags],
     ['profiles', t('Профили партнёров'), UsersRound], ['purchases', t('Закупки'), ShoppingCart],
-    ['sales', t('Продажи'), ReceiptText], ['representatives', t('Торговые представители'), Truck]]},
+    ['sales', t('Продажи'), Store], ['representatives', t('Торговые представители'), ContactRound]]},
   {label: t('Склад'), items: [
     ['products', t('Товары'), Package], ['stock', t('Остатки и партии'), Boxes], ['stockdocs', t('Складские документы'), ClipboardList],
     ['warehouses', t('Склады'), Warehouse]]},
   {label: t('Аналитика'), items: [['insights', t('AI-аналитика'), Sparkles], ['reports', t('Отчёты'), FileText]]},
-  {label: t('Дистрибуция'), items: [['logistics', t('Логистика'), Truck], ['marketing', t('Маркетинг'), Tags]]},
+  {label: t('Дистрибуция'), items: [['logistics', t('Логистика'), Route], ['marketing', t('Маркетинг'), Megaphone]]},
   {label: t('Настройки'), items: [
     ['company', t('О компании'), Building], ['branches', t('Филиалы'), Building2], ['categories', t('Категории'), FolderTree],
     ['users', t('Сотрудники'), UsersRound], ['audit', t('Журнал аудита'), History], ['backups', t('Резервные копии'), Database],
@@ -44,7 +44,7 @@ export function Sidebar({user, org, page, open, onGo, onClose}) {
       <div className="workspace"><span className="workspace-icon"><Building2 size={18}/></span><div><strong>{org.name}</strong><small>{t('Управление предприятием')}</small></div></div>
       <nav>{groups.map(group => <div key={group.label} className="nav-group"><div className="nav-label">{group.label}</div>
         {group.items.map(([id, label, Icon]) => <a key={id} className={page === id ? 'active' : ''} href={'#/' + id} aria-current={page === id ? 'page' : undefined}
-          onClick={e => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return; e.preventDefault(); onGo(id); }}><Icon size={18} aria-hidden="true"/>{label}</a>)}</div>)}</nav>
+          onClick={e => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return; e.preventDefault(); onGo(id); }}><span className="fc-nav-icon"><Icon size={18} aria-hidden="true"/></span>{label}</a>)}</div>)}</nav>
       <ProjectNotice className="fz-sidebar-notice"/>
     </aside>
   </>;
@@ -55,7 +55,9 @@ function Clock24() {
   const date = new Date(now);
   const time = new Intl.DateTimeFormat(locale, {timeZone: 'Asia/Dushanbe', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'}).format(date);
   const day = new Intl.DateTimeFormat(locale, {timeZone: 'Asia/Dushanbe', weekday: 'short', day: 'numeric', month: 'short'}).format(date);
-  return <div className="fc-clock" title={t('Время Душанбе (UTC+5) по часам сервера')}>
+  const hour = Number(new Intl.DateTimeFormat('en-US', {timeZone: 'Asia/Dushanbe', hour: '2-digit', hourCycle: 'h23'}).format(date));
+  return <div className={'fc-clock' + (hour >= 19 || hour < 6 ? ' is-night' : '')} title={t('Время Душанбе (UTC+5) по часам сервера')}>
+    <span className="fc-clock-icon" aria-hidden="true"><Clock size={17}/></span>
     <time dateTime={date.toISOString()}><strong>{time}</strong><span>{day} · {t('Душанбе')}</span></time>
   </div>;
 }

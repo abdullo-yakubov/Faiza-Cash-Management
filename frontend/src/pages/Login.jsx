@@ -6,6 +6,7 @@ import {Brand, Field, APP_VERSION} from '../components/ui';
 import {PasswordInput} from '../components/PasswordInput';
 import {OtpInput} from '../components/OtpInput.jsx';
 import {t, language, languages, switchLanguage} from '../i18n/index.js';
+import architectureImage from '../assets/photos/distribution-architecture.png';
 
 function LanguageSwitch() {
   return <div className="auth-languages" role="group" aria-label={t('Язык интерфейса')}>
@@ -33,7 +34,7 @@ function PasswordRules({value, confirm}) {
 
 function AuthFrame({icon: Icon, title, hint, children}) {
   return <main className="login-layout">
-    <aside className="login-story" aria-hidden="true"><Brand tone="onDark"/>
+    <aside className="login-story" aria-hidden="true"><img className="login-photo" src={architectureImage} alt="" fetchPriority="high"/><Brand tone="onDark"/>
       <div className="story-content">
         <h1>{t('Управление')}<br/><span>{t('дистрибуцией')}</span></h1>
         <p>{t('Финансы, склад, закупки и аналитика филиалов в Душанбе, Худжанде и Бохтаре в одной системе')}</p>

@@ -205,6 +205,10 @@ try {
     const body = {bankAccountId: account, date, kind: 'payment', amount: '150.00', description: 'Оплата аренды', reference: 'Счёт-1', counterpartyId: null, categoryId: null, settlementId: null, requestKey: key()};
     let request = await expect('/finance/payment-requests', {method: 'POST', ...as(accountant), body}, 201);
     assert.equal(request.requiredApprovals, 1);
+    const retry = await expect('/finance/payment-requests', {method: 'POST', ...as(accountant), body});
+    assert.equal(retry.id, request.id, 'retry returns the original payment request');
+    for (const changed of [{reference: 'Другой счёт'}, {counterpartyId: supplier}, {categoryId: 123456}, {settlementId: 123456}])
+      await expect('/finance/payment-requests', {method: 'POST', ...as(accountant), body: {...body, ...changed}}, 409);
     await expect(`/finance/payment-requests/${request.id}/post`, {method: 'POST', ...as(accountant), body: {expectedVersion: request.version, reason: null}}, 409);
     request = await expect(`/finance/payment-requests/${request.id}/submit`, {method: 'POST', ...as(accountant), body: {expectedVersion: request.version, reason: null}});
     await expect(`/finance/payment-requests/${request.id}/approve`, {method: 'POST', ...as(accountant), body: {expectedVersion: request.version, reason: null}}, 403);

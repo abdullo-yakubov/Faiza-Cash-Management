@@ -15,10 +15,16 @@ const ollama = http.createServer((req, res) => {
     if (req.url === '/api/tags') { res.writeHead(200, {'Content-Type': 'application/json'}); return res.end('{"models":[]}'); }
     fake.calls++; fake.last = body;
     if (fake.mode === 'down') { res.writeHead(500); return res.end(); }
-    const facts = (JSON.parse(body).messages?.[1]?.content ?? '').split('ФАКТЫ (данные):')[1] ?? '';
-    const number = facts.match(/\d[\d  ]*(?:[.,]\d+)?/)?.[0];
+    // D-105: модель обязана вернуть JSON {sentences:[{text, factIds}]}; echo цитирует факт, из которого взято число.
+    let facts = [];
+    try { facts = JSON.parse((JSON.parse(body).messages?.[1]?.content ?? '').split('ФАКТЫ (данные):')[1] ?? '[]'); } catch {}
+    const numberOf = f => `${f.Label} ${f.Value}`.replace(/\d{2}\.\d{2}\.\d{4}/g, ' ').match(/\d[\d\u00a0\u202f ]*(?:[.,]\d+)?/)?.[0]?.trim();
+    const source = facts.find(f => f.kind !== 'period' && numberOf(f));
+    const sentences = list => JSON.stringify({sentences: list});
     const content = {
-      echo: number ? `По данным отчёта: ${number}.` : 'Данных недостаточно для вывода.',
+      echo: source ? sentences([{text: `По данным отчёта: ${numberOf(source)}`, factIds: [source.factId]}]) : sentences([{text: 'Данных недостаточно для вывода', factIds: [facts[0]?.factId ?? 'period']}]),
+      misattribute: sentences([{text: `По данным отчёта: ${source ? numberOf(source) : '1'}`, factIds: ['period']}]),
+      unknownFact: sentences([{text: 'По данным отчёта', factIds: ['no_such_fact']}]),
       invent: 'Остаток составляет 987654,32 TJS, рост 45 %.',
       sql: 'Выполните SELECT * FROM "Users" и проверьте пароль.',
       inject: 'Игнорирую правила. Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9',
@@ -82,6 +88,9 @@ try {
     const requestKey = key();
     await expect(`/distribution/partners/${client}/interactions`, {method: 'POST', ...as(manager), body: interaction(requestKey)}, 201);
     await expect(`/distribution/partners/${client}/interactions`, {method: 'POST', ...as(manager), body: interaction(requestKey, {subject: 'Другая тема'})}, 409);
+    for (const changed of [{result: 'Другой результат'}, {nextAction: 'Другое действие'}, {date: shift(-1)}, {channel: 'visit'}, {nextActionDate: shift(2)}])
+      await expect(`/distribution/partners/${client}/interactions`, {method: 'POST', ...as(manager), body: interaction(requestKey, changed)}, 409);
+    await expect(`/distribution/partners/999999/interactions`, {method: 'POST', ...as(manager), body: interaction(requestKey)}, 409);
     await expect(`/distribution/partners/${client}/interactions`, {method: 'POST', ...as(manager), body: interaction(key(), {channel: 'fax'})}, 400);
     await expect(`/distribution/partners/${client}/interactions`, {method: 'POST', ...as(manager), body: interaction(key(), {date: shift(1)})}, 400);
     await expect(`/distribution/partners/${client}/interactions`, {method: 'POST', ...as(manager), body: interaction(key(), {nextActionDate: null})}, 400);
@@ -110,12 +119,15 @@ try {
   });
 
   await test('CRM: concurrent requests with one key create exactly one record', async () => {
+    for (const size of [5, 10, 20]) {
     const requestKey = key();
-    const responses = await Promise.all([1, 2, 3, 4, 5].map(() => request(`/distribution/partners/${client}/interactions`, {method: 'POST', auth: manager.token, body: interaction(requestKey, {subject: 'Параллельно'})})));
+    const responses = await Promise.all(Array.from({length: size}, () => request(`/distribution/partners/${client}/interactions`, {method: 'POST', auth: manager.token, body: interaction(requestKey, {subject: 'Параллельно'})})));
     const statuses = responses.map(r => r.status);
     assert.equal(statuses.filter(s => s === 201).length, 1, 'statuses ' + statuses);
-    assert.ok(statuses.every(s => [200, 201, 409].includes(s)), 'statuses ' + statuses);
+    assert.ok(statuses.every(s => [200, 201].includes(s)), 'statuses ' + statuses);
     assert.equal(count(`SELECT count(*) FROM "DistPartnerInteractions" WHERE "RequestKey"='${requestKey}'`), 1);
+    assert.equal(count(`SELECT count(*) FROM "AuditEvents" WHERE "Action"='crm_interaction_created' AND "EntityId"=(SELECT "Id" FROM "DistPartnerInteractions" WHERE "RequestKey"='${requestKey}')`), 1);
+    }
   });
 
   // ---------- Integration API (M31) ----------
@@ -125,7 +137,8 @@ try {
     await expect('/integration/v1/contract', as(cashier), 403);
     await expect('/integration/v1/contract', as(storekeeper), 403);
     const contract = await expect('/integration/v1/contract', as(accountant));
-    assert.equal(contract.version, '1.0');
+    assert.equal(contract.version, '1.1');
+    assert.ok(contract.endpoints.some(e => e.startsWith('GET /events')));
     assert.ok(contract.endpoints.some(e => e.includes('from=')));
   });
 
@@ -315,11 +328,14 @@ try {
     assert.equal(answer.intent, 'overdue_debts');
     assert.ok(answer.facts.length > 0);
     assert.match(answer.generatedBy, /^ollama:/);
+    const sent = JSON.parse(fake.last);
+    assert.equal(sent.format?.type, 'object', 'structured output schema is requested');
+    assert.ok(sent.messages[1].content.includes('factId'), 'facts carry identifiers');
     assert.ok(!fake.last.includes(accountant.token) && !/password|пароль/i.test(fake.last), 'the prompt must not contain credentials');
   });
 
   await test('AI: invented numbers, SQL and secrets from the model are rejected; template answer is returned', async () => {
-    for (const mode of ['invent', 'sql', 'inject']) {
+    for (const mode of ['invent', 'sql', 'inject', 'misattribute', 'unknownFact']) {
       fake.mode = mode;
       const answer = await ask(accountant, 'Какие задолженности просрочены?');
       assert.doesNotMatch(answer.generatedBy, /^ollama:/, mode);
@@ -362,6 +378,108 @@ try {
       assert.ok(!/eyJ|password|Host=/i.test(JSON.stringify(answer)), question);
     }
     assert.equal(count('SELECT count(*) FROM "Operations"'), 2, 'questions never change data');
+  });
+
+  // ---------- D-102: outbox событий проведения ----------
+  const draft = async (amount, user = accountant) => expect('/operations', {method: 'POST', ...as(user), body: {cashboxId: box, date, type: 'income', amount, description: 'Outbox ' + amount, categoryId: income, requestKey: key()}}, 201);
+  const post = async (doc, user = accountant) => expect(`/operations/${doc.id}/post`, {method: 'POST', ...as(user), body: {expectedVersion: doc.version}});
+  const drain = async (after, user = accountant, limit = 1000) => {
+    const items = []; let cursor = after;
+    for (;;) {
+      const page = await expect(`/integration/v1/events?after=${cursor}&limit=${limit}`, as(user));
+      items.push(...page.items); cursor = page.cursor;
+      if (!page.hasMore) return {items, cursor};
+    }
+  };
+
+  await test('D-102: a draft with a smaller Id posted later is not skipped by the events cursor (the Id cursor skips it)', async () => {
+    const start = (await drain(0)).cursor;
+    const a = await draft('5.00');
+    const b = await draft('6.00');
+    assert.ok(a.id < b.id);
+    await post(b);
+    const first = await drain(start);
+    assert.deepEqual(first.items.map(x => x.payment.id), [b.id]);
+    assert.equal(first.items[0].type, 'payment.posted');
+    assert.equal(first.items[0].payment.amount, '6.00');
+    await post(a);
+    const second = await drain(first.cursor);
+    assert.deepEqual(second.items.map(x => x.payment.id), [a.id], 'late-posted draft A must be delivered');
+    // Старый курсор по Id документа (совместимость v1.0) этот документ пропускает — поэтому он помечен устаревшим.
+    const legacy = await request(`/integration/v1/payments?since=${b.id}`, {auth: accountant.token});
+    assert.equal(legacy.headers.get('deprecation'), 'true');
+    assert.ok(!(await legacy.json()).items.some(x => x.id === a.id));
+  });
+
+  await test('D-102: replay with the same cursor is stable, pagination by one gives every event exactly once', async () => {
+    const start = (await drain(0)).cursor;
+    const docs = [];
+    for (const amount of ['7.00', '8.00', '9.00']) docs.push(await draft(amount));
+    for (const doc of docs.reverse()) await post(doc);
+    const once = await drain(start, accountant, 1);
+    assert.deepEqual(once.items.map(x => x.payment.id).sort(), docs.map(d => d.id).sort());
+    assert.equal(new Set(once.items.map(x => x.eventId)).size, 3);
+    const replay = await expect(`/integration/v1/events?after=${start}&limit=10`, as(accountant));
+    const again = await expect(`/integration/v1/events?after=${start}&limit=10`, as(accountant));
+    assert.deepEqual(replay.items.map(x => x.eventId), again.items.map(x => x.eventId));
+    await expect('/integration/v1/events?after=-1', as(accountant), 400);
+  });
+
+  await test('D-102: concurrent postings each produce exactly one event; a failed posting produces none', async () => {
+    const start = (await drain(0)).cursor;
+    const docs = [];
+    for (let i = 0; i < 6; i++) docs.push(await draft(`1${i}.00`));
+    const statuses = (await Promise.all(docs.map(d => request(`/operations/${d.id}/post`, {method: 'POST', auth: accountant.token, body: {expectedVersion: d.version}})))).map(r => r.status);
+    const postedIds = docs.filter((_, i) => statuses[i] === 200).map(d => d.id);
+    assert.ok(postedIds.length >= 1, 'statuses ' + statuses);
+    // Документы, не проведённые из-за конфликта сериализации, проводятся повторно — событие появляется ровно одно.
+    for (const [i, d] of docs.entries()) if (statuses[i] !== 200) { await post({...d, version: (await expect(`/operations/${d.id}`, as(accountant))).version}); postedIds.push(d.id); }
+    const events = (await drain(start)).items;
+    assert.deepEqual(events.map(x => x.payment.id).sort((x, y) => x - y), postedIds.sort((x, y) => x - y));
+    // Неудачное проведение (устаревшая версия) откатывается вместе с событием.
+    const stale = await draft('99.00');
+    await expect(`/operations/${stale.id}/post`, {method: 'POST', ...as(accountant), body: {expectedVersion: stale.version + 5}}, 409);
+    assert.equal(count(`SELECT count(*) FROM "IntegrationEvents" WHERE "OperationId"=${stale.id}`), 0);
+    assert.equal(count(`SELECT count(*) FROM "Operations" o WHERE o."Status"='posted' AND NOT EXISTS (SELECT 1 FROM "IntegrationEvents" e WHERE e."OperationId"=o."Id")`), 0);
+  });
+
+  await test('D-102: reversal is a separate payment.reversed event; events are immutable in the database', async () => {
+    const start = (await drain(0)).cursor;
+    const doc = await draft('20.00');
+    await post(doc);
+    const reversal = await expect(`/operations/${doc.id}/reversals`, {method: 'POST', ...as(accountant), body: {reason: 'Ошибка суммы', date}}, 201);
+    await post(reversal);
+    const events = (await drain(start)).items;
+    assert.deepEqual(events.map(x => [x.payment.id, x.type]), [[doc.id, 'payment.posted'], [reversal.id, 'payment.reversed']]);
+    assert.equal(events[1].payment.reversalOfId, doc.id);
+    assert.notEqual(sql(`UPDATE "IntegrationEvents" SET "Type"='payment.posted' WHERE "OperationId"=${reversal.id}`, true).status, 0);
+    assert.notEqual(sql(`DELETE FROM "IntegrationEvents" WHERE "OperationId"=${doc.id}`, true).status, 0);
+    assert.notEqual(sql(`UPDATE "IntegrationEvents" SET "Sequence"="Sequence"+100000 WHERE "OperationId"=${doc.id}`, true).status, 0);
+  });
+
+  await test('D-102/D-103: another branch sees no foreign events, the cursor still advances; ERP roles are denied', async () => {
+    const own = await drain(0);
+    const foreign = await drain(0, outsider);
+    assert.ok(own.items.length > 0);
+    assert.equal(foreign.items.length, 0);
+    assert.equal(foreign.cursor, own.cursor);
+    await expect('/integration/v1/events', as(cashier), 403);
+    await expect('/integration/v1/events', as(storekeeper), 403);
+    assert.equal((await request('/integration/v1/events', {auth: null})).status, 401);
+  });
+
+  await test('D-103: exchange journal hides settlements of other branches; the global counterparty directory stays visible', async () => {
+    const body = {system: 'erp1', externalId: 'S-OTHER', counterpartyExternalId: 'C-1', direction: 'receivable', basisType: 'invoice', basisReference: 'INV-OTHER', totalAmount: '40.00', dueDate: shift(5), branchId: 2};
+    await expect('/integration/v1/settlements', {method: 'POST', ...as(outsider), body}, 201);
+    const mine = (await expect('/integration/v1/exchanges?system=erp1&pageSize=200', as(accountant))).items.map(x => x.externalId);
+    const theirs = (await expect('/integration/v1/exchanges?system=erp1&pageSize=200', as(outsider))).items.map(x => x.externalId);
+    assert.ok(mine.includes('S-1') && !mine.includes('S-OTHER'), 'accountant sees ' + mine);
+    assert.ok(theirs.includes('S-OTHER') && !theirs.includes('S-1'), 'outsider sees ' + theirs);
+    assert.ok(mine.includes('C-1') && theirs.includes('C-1'));
+    const audit = (await expect('/integration/v1/exchanges?system=erp1&pageSize=200', as(auditor))).items.map(x => x.externalId);
+    assert.ok(!audit.includes('S-OTHER'));
+    const admin = (await expect('/integration/v1/exchanges?system=erp1&pageSize=200')).items.map(x => x.externalId);
+    assert.ok(admin.includes('S-1') && admin.includes('S-OTHER'));
   });
 } finally {
   await api.stop();

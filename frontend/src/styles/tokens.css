@@ -69,7 +69,9 @@ th { background: var(--surface-2); color: var(--muted); font-size: var(--fs-xs);
 td { font-size: var(--fs-md); }
 tbody tr { transition: background var(--dur-fast); }
 tbody tr:hover td { background: color-mix(in srgb, var(--soft) 55%, transparent); }
-.badge { font-size: var(--fs-xs); border-radius: var(--radius-full); padding: 3px 10px; font-weight: 650; }
+.badge { align-self: flex-start; flex: 0 0 auto; height: fit-content; line-height: 1.5; font-size: var(--fs-xs); border-radius: var(--radius-full); padding: 3px 10px; font-weight: 650; }
+.badge.status-active { background: var(--brand-100); color: var(--income); }
+.badge.status-inactive { background: var(--soft); color: var(--muted); }
 .badge.posted, .badge.status-posted, .badge.status-approved { background: var(--brand-100); color: var(--income); }
 .badge.draft, .badge.status-draft { background: var(--yellow-100); color: var(--warning); }
 .badge.status-pending { background: var(--blue-100); color: var(--info); }

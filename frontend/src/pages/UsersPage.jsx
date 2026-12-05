@@ -4,6 +4,7 @@ import {Pager,Empty} from '../components/ui';
 import {usersPageContract} from '../services/contracts.js';
 import {rolesText} from '../utils/format.js';
 import {t} from '../i18n/index.js';
+import {StatusBadge} from '../components/StatusBadge.jsx';
 
 export function UsersPage({data,user,boxes=[],access=[],onModal,onToggle,onRevoke,onResetPassword,onResetTwoFactor,onPage}) {
   const page=usersPageContract(data);
@@ -20,7 +21,7 @@ export function UsersPage({data,user,boxes=[],access=[],onModal,onToggle,onRevok
           <td><strong>{row.fullName||t('Имя не указано')}</strong></td>
           <td>{row.login}</td>
           <td>{rolesText(row.roles)}</td>
-          <td><span className={'badge '+(row.active?'posted':'archived')}>{row.active?t('Активен'):t('Отключён')}</span></td>
+          <td><StatusBadge status={row.active?'active':'inactive'}/></td>
           <td>{assignments.length?assignments.map(item=>{
             const boxName=boxes.find(box=>box.id===item.cashboxId)?.name||`${t('Касса №')}${item.cashboxId}`;
             return <div className="access-assignment" key={`${item.userId}:${item.cashboxId}`}>

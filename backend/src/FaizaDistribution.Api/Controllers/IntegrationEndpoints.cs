@@ -15,7 +15,7 @@ namespace FaizaDistribution.Api;
 // возвращает тот же объект, с другими — 409 integration_conflict; каждая попытка фиксируется в журнале обмена.
 public static partial class ApiEndpoints
 {
-    const string IntegrationVersion = "1.0";
+    const string IntegrationVersion = "1.1";
 
     static string PayloadHash(object payload) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload))));
 
@@ -53,7 +53,9 @@ public static partial class ApiEndpoints
             authentication = "Bearer JWT служебной учётной записи (роль accountant; справочники — admin или accountant), обязательная 2FA при выдаче токена",
             idempotency = "(system, entityType, externalId): повтор с теми же данными — 200 и тот же entityId; с другими — 409 integration_conflict",
             money = "Суммы — строки с двумя знаками (\"100.10\"), валюта организации TJS, даты — yyyy-MM-dd по Asia/Dushanbe",
-            endpoints = new[] { "POST /counterparties", "POST /settlements", "GET /payments?since=&from=&limit=", "GET /exchanges" }
+            cursor = "GET /events?after=<cursor>: сохраняйте значение cursor из ответа и передавайте его в следующем запросе; события упорядочены по Sequence публикации, сторно — отдельное событие payment.reversed",
+            deprecated = new[] { "GET /payments (курсор по Id документа может пропустить поздно проведённый черновик; используйте /events)" },
+            endpoints = new[] { "POST /counterparties", "POST /settlements", "GET /events?after=&limit=", "GET /payments?since=&from=&limit=", "GET /exchanges" }
         }));
 
         g.MapPost("/counterparties", [Authorize(Roles = FinanceWriters)] async (IntegrationCounterpartyInput x, HttpContext ctx, CashDb db, Audit audit) =>
@@ -103,18 +105,58 @@ public static partial class ApiEndpoints
             return Results.Created($"/api/integration/v1/exchanges/{row.Id}", new { exchangeId = row.Id, entityType = "settlement", entityId = row.EntityId, externalId, replayed = false });
         });
 
-        // Выгрузка проведённых денежных документов для внешней системы: курсор по возрастанию Id, безопасный повтор запроса.
+        // Устаревшая выгрузка (v1.0): курсор по Id документа. Черновик с меньшим Id, проведённый позже, сюда не попадёт —
+        // поведение сохранено для совместимости старых клиентов, новые клиенты используют GET /events (заголовки Deprecation/Link).
         g.MapGet("/payments", [Authorize(Roles = FinanceWriters + "," + Auditor)] async (long? since, DateOnly? from, int? limit, HttpContext ctx, CashDb db, ICashboxAccess access) =>
         {
             var boxes = await access.AllowedCashboxes(ctx.UserId(), ctx.RequestAborted);
             var take = Math.Clamp(limit ?? 200, 1, 1000);
             var rows = await db.Operations.AsNoTracking().Where(o => o.Status == "posted" && o.Id > (since ?? 0) && (from == null || o.Date >= from) && boxes.Contains(o.CashboxId)).OrderBy(o => o.Id).Take(take)
                 .Select(o => new { o.Id, o.DocumentNumber, o.Date, o.Type, o.Amount, o.CashboxId, o.CounterpartyId, o.CategoryId, o.IsReversal, o.ReversalOfId, o.TransferId, o.PostedAt }).ToListAsync(ctx.RequestAborted);
+            ctx.Response.Headers["Deprecation"] = "true";
+            ctx.Response.Headers.Link = "</api/integration/v1/events>; rel=\"successor-version\"";
             return Results.Ok(new { version = IntegrationVersion, items = rows, next = rows.Count == take ? rows[^1].Id : (long?)null });
         });
 
-        g.MapGet("/exchanges", [Authorize(Roles = FinanceWriters + "," + Auditor)] async (string? system, CashDb db, HttpContext ctx, int page = 1, int pageSize = 50) =>
-            await Paged(db.IntegrationExchanges.AsNoTracking().Where(e => system == null || e.System == system).OrderByDescending(e => e.Id), page, pageSize,
-                e => new { e.Id, e.System, e.EntityType, e.ExternalId, e.EntityId, e.Status, e.Error, e.Attempts, e.CreatedAt, e.UpdatedAt }));
+        // D-102: журнал событий проведения (transactional outbox). Курсор — глобальный Sequence публикации: документ,
+        // проведённый позже, получает больший номер независимо от своего Id, поэтому клиент ничего не пропускает.
+        // Повторный запрос с тем же after безопасен; сторно — отдельное событие payment.reversed.
+        g.MapGet("/events", [Authorize(Roles = FinanceWriters + "," + Auditor)] async (long? after, int? limit, HttpContext ctx, CashDb db, ICashboxAccess access) =>
+        {
+            if (after is < 0) return Results.Problem("Курсор after не может быть отрицательным.", statusCode: 400);
+            var ct = ctx.RequestAborted;
+            await IntegrationOutbox.PublishPending(db, ct);
+            var boxes = await access.AllowedCashboxes(ctx.UserId(), ct);
+            var take = Math.Clamp(limit ?? 200, 1, 1000);
+            var cursor = after ?? 0;
+            // Окно просмотра считается по всем опубликованным событиям, а фильтр касс применяется после:
+            // курсор продвигается и через чужие события, не раскрывая их содержимого.
+            var window = await db.IntegrationEvents.AsNoTracking().Where(e => e.Sequence > cursor).OrderBy(e => e.Sequence).Take(take)
+                .Select(e => new { Sequence = e.Sequence!.Value, e.CashboxId }).ToListAsync(ct);
+            var last = window.Count > 0 ? window[^1].Sequence : cursor;
+            var items = await db.IntegrationEvents.AsNoTracking().Where(e => e.Sequence > cursor && e.Sequence <= last && boxes.Contains(e.CashboxId))
+                .OrderBy(e => e.Sequence)
+                .Join(db.Operations, e => e.OperationId, o => o.Id, (e, o) => new
+                {
+                    e.EventId, sequence = e.Sequence, e.Version, e.Type, e.CreatedAt, e.PublishedAt,
+                    payment = new { o.Id, o.DocumentNumber, o.Date, o.Type, o.Amount, o.CashboxId, o.CounterpartyId, o.CategoryId, o.IsReversal, o.ReversalOfId, o.TransferId, o.PostedAt },
+                }).ToListAsync(ct);
+            return Results.Ok(new { version = IntegrationVersion, items, cursor = last, hasMore = window.Count == take });
+        });
+
+        // D-103: журнал обмена ограничен областью доступа. Контрагенты — глобальный справочник (D-018), задолженности —
+        // только видимых филиалов (и общие для организации); записи других типов видит лишь администратор.
+        g.MapGet("/exchanges", [Authorize(Roles = FinanceWriters + "," + Auditor)] async (string? system, CashDb db, HttpContext ctx, ICashboxAccess access, int page = 1, int pageSize = 50) =>
+        {
+            var branches = await BranchScope.Allowed(ctx, db, access);
+            var query = db.IntegrationExchanges.AsNoTracking().Where(e => system == null || e.System == system);
+            if (branches is not null)
+            {
+                var settlements = db.Settlements.Visible(branches).Select(s => (long?)s.Id);
+                query = query.Where(e => e.EntityType == "counterparty" || e.EntityType == "settlement" && settlements.Contains(e.EntityId));
+            }
+            return await Paged(query.OrderByDescending(e => e.Id), page, pageSize,
+                e => new { e.Id, e.System, e.EntityType, e.ExternalId, e.EntityId, e.Status, e.Error, e.Attempts, e.CreatedAt, e.UpdatedAt });
+        });
     }
 }

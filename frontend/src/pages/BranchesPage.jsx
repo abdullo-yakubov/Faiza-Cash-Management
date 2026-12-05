@@ -5,6 +5,7 @@ import {Field} from '../components/ui';
 import {Loading} from '../components/PageParts.jsx';
 import {ExportButtons, usePeriod} from '../components/Finance.jsx';
 import {t} from '../i18n/index.js';
+import {StatusBadge} from '../components/StatusBadge.jsx';
 
 export function BranchesPage({admin, onChange}) {
   const [rows, setRows] = useState(null);
@@ -62,7 +63,7 @@ export function BranchesPage({admin, onChange}) {
       const own = boxes.filter(x => x.branchId === branch.id);
       return <article className="v5-card" key={branch.id}>
         <div className="v5-card-top"><div><small>{branch.code}</small><h3>{branch.name}</h3><p>{branch.city}</p></div>
-          <span className={'badge ' + (branch.active ? 'posted' : 'draft')}>{branch.active ? t('Активен') : t('Отключён')}</span></div>
+          <StatusBadge status={branch.active ? 'active' : 'inactive'}/></div>
         <strong>{t('Касс:')} {own.length}</strong>
         <div className="v5-muted">{own.map(x => x.name).join(' · ') || t('Доступных касс нет')}</div>
         {own.length > 0 && <ExportButtons path="branch" name={`Faiza-Branch-${branch.code}`} query={new URLSearchParams({...period, branchId: branch.id}).toString()} onError={setError}/>}

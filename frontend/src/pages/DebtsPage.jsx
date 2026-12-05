@@ -4,6 +4,7 @@ import {dateText, money, today} from '../utils/format.js';
 import {Loading, Select, basisLabels} from '../components/PageParts.jsx';
 import {CancelDialog, ExportButtons} from '../components/Finance.jsx';
 import {Pager} from '../components/ui.jsx';
+import {Check} from '../components/icons.jsx';
 import {t} from '../i18n/index.js';
 
 const directions = [['receivable', t('К получению')], ['payable', t('К оплате')]];
@@ -110,7 +111,7 @@ export function DebtsPage({parties, boxes, users = [], currency = 'TJS', canWrit
       <Select label={t('Направление')} value={filters.direction} onChange={filter('direction')} options={directions} placeholder={t('Все')} required={false}/>
       <Select label={t('Состояние')} value={filters.status} onChange={filter('status')} options={statuses} placeholder={t('Все')} required={false}/>
       <Select label={t('Ответственный')} value={filters.responsibleId} onChange={filter('responsibleId')} options={users.map(x => [x.id, x.fullName])} placeholder={t('Все')} required={false}/>
-      <label><input type="checkbox" checked={filters.overdueOnly} onChange={e => filter('overdueOnly')(e.target.checked)}/> {t('Только просроченные')}</label>
+      <label className="fz-overdue-filter"><input type="checkbox" checked={filters.overdueOnly} onChange={e => filter('overdueOnly')(e.target.checked)}/><span className="fz-overdue-check" aria-hidden="true"><Check size={13}/></span><span>{t('Только просроченные')}</span></label>
     </div>
     {mode === 'create' && <form className="v5-form" onSubmit={e => {e.preventDefault(); run('/settlements', {...form, counterpartyId: Number(form.counterpartyId), branchId: Number(form.branchId) || null, responsibleId: form.responsibleId || null}, t('Задолженность создана.'));}}>
       <Select label={t('Контрагент')} value={form.counterpartyId} onChange={set('counterpartyId')} options={parties.filter(x => x.active).map(x => [x.id, x.name])}/>
